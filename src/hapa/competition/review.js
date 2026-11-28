@@ -84,6 +84,10 @@ export function checkReview(review, pack, seat, verification) {
   // scope: in model-assisted shortlist play, cards/abilities, funding and responses without a prepared
   // counter were heuristic; a review that credits itself with them is attributing another producer's action
   const own = [review.strategy, ...['worked', 'decisive_moments', 'changes'].flatMap((k) => (review[k] ?? []).map((x) => x.claim ?? x.note ?? x.change ?? ''))].join(' ');
+  // ownership: party/member IDs carry their seat; "my A.mount.C3" from seat B misattributes the opponent's party
+  const texts = [review.strategy, review.outcome, ...['decisive_moments', 'worked', 'failed', 'expectation_gaps', 'changes'].flatMap((k) => (review[k] ?? []).map((x) => x.note ?? x.claim ?? x.change ?? ''))].join(' ');
+  const wrong = [...texts.matchAll(/\bmy\s+([AB])\.(?:mount|C\d)[\w.]*/gi)].filter((m) => m[1] !== seat).map((m) => m[0]);
+  if (wrong.length) flags.push(`calls the opponent's party its own (${[...new Set(wrong)].join(', ')})`);
   if (/\b(i|my)\b[^.]{0,60}\b(ember strike|blue denial|ability|abilities|cast|burn(ed|ing)? (a |my )?card|load(ed)? supply|fund(ed|ing))\b/i.test(own)) flags.push('credits itself with card, ability or funding actions that were heuristic-controlled in this action scope');
   return { refs: refs.length, unresolved, flags, ok: !unresolved.length && !flags.length };
 }

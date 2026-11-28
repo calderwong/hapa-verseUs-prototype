@@ -217,5 +217,7 @@ document.addEventListener('keydown', (e) => {
 });
 setInterval(() => { if (ui.playing && ui.frames) { if (ui.tick >= ui.frames.frames.length - 1) ui.playing = false; go(ui.tick + 1); } }, 700);
 setInterval(() => { if (ui.run?.running && !ui.match) load(); }, 3000);
+const fromHash = () => { const [r, m] = location.hash.slice(1).split('/'); if (r === ui.runId && (m ?? null) === (ui.matchId ?? null)) return; ui.runId = r || null; ui.matchId = m || null; ui.match = null; ui.frames = null; ui.run = null; load(); };
+window.addEventListener('hashchange', fromHash);
 [ui.runId, ui.matchId] = location.hash.slice(1).split('/');
 load();
