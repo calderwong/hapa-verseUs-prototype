@@ -1,0 +1,519 @@
+{
+ "runId": "run-8e07ecf4-e535-4ae9-b7ef-1ec5a0ba09af",
+ "label": "bounded batch · alpha (model) vs heuristic baseline · seeds 5,6",
+ "purpose": "evaluation",
+ "source": {
+  "commit": "36325c4fb1cf189325fadc4d8d82f840566f7694",
+  "dirty": false,
+  "owner": "harness"
+ },
+ "owner": {
+  "kind": "openai-compatible",
+  "model": "qwen/qwen3.8-27b",
+  "digest": "4b2b715ef5cbea4f85f9e0dc4ade6524866fb6ff57d4af27b4e521b44d1ebbf1"
+ },
+ "limits": {
+  "ticksPerGame": 80,
+  "decisionCalls": 200,
+  "reviewCalls": 8,
+  "games": 4,
+  "wallMs": 7200000,
+  "concurrency": 1
+ },
+ "deadlines": {
+  "plan": 120000,
+  "response": 60000,
+  "review": 240000
+ },
+ "records": 569,
+ "startedAt": "2026-11-28T20:19:51.280Z",
+ "lastAt": "2026-11-28T20:33:00.883Z",
+ "matches": [
+  {
+   "matchId": "match-1855447e-2c09-4b07-847e-0dccacb92cb1",
+   "pairId": "pair-4833ccd0-ec8a-49e2-93fc-9b17f76a9904",
+   "seats": {
+    "A": "alpha",
+    "B": "baseline"
+   },
+   "seed": 5,
+   "admitted": true,
+   "notAdmitted": null,
+   "termination": {
+    "reason": "rules",
+    "outcome": "win",
+    "winner": "A",
+    "ticks": 27,
+    "at": "2026-11-28T20:22:03.605Z"
+   },
+   "wallMin": 2.1,
+   "verified": {
+    "ok": true,
+    "status": "terminal",
+    "problem": null
+   },
+   "producers": {
+    "A": {
+     "model": 17,
+     "heuristic": 15,
+     "heuristicFallback": 0,
+     "ruleForced": 0,
+     "interrupted": 0,
+     "inferenceHeld": 0
+    },
+    "B": {
+     "model": 0,
+     "heuristic": 28,
+     "heuristicFallback": 0,
+     "ruleForced": 4,
+     "interrupted": 0,
+     "inferenceHeld": 0
+    }
+   },
+   "commands": {
+    "A": {
+     "total": 51,
+     "model": 20,
+     "heuristic": 31
+    },
+    "B": {
+     "total": 52,
+     "model": 0,
+     "heuristic": 52
+    }
+   },
+   "explanations": {
+    "A": {
+     "declared": 17,
+     "remarkOnly": 0,
+     "none": 15
+    },
+    "B": {
+     "declared": 0,
+     "remarkOnly": 0,
+     "none": 32
+    }
+   },
+   "calls": {
+    "settled": 17,
+    "outcomes": {
+     "settled/proposal": 17
+    },
+    "latencyMs": {
+     "p50": 7152,
+     "p90": 9171,
+     "max": 9979
+    },
+    "tokensIn": 13037,
+    "tokensOut": 3329
+   },
+   "fallbacks": [],
+   "reviews": [
+    {
+     "seat": "A",
+     "status": "reviewed",
+     "reason": null,
+     "selection": "complete",
+     "citations": 85,
+     "check": {
+      "ok": true,
+      "refs": 30,
+      "unresolved": [],
+      "flags": []
+     },
+     "latencyMs": 41018,
+     "usage": [
+      4781,
+      1034
+     ]
+    },
+    {
+     "seat": "B",
+     "status": "not-applicable",
+     "reason": "not applicable: a heuristic contestant has no reviewer",
+     "selection": "complete",
+     "citations": 68,
+     "check": null,
+     "latencyMs": null,
+     "usage": null
+    }
+   ],
+   "lessons": 2,
+   "reopened": 1,
+   "reconciled": 0,
+   "unreconciled": 0
+  },
+  {
+   "matchId": "match-c491369c-cf24-4bcd-80ad-a16f6ec4a11b",
+   "pairId": "pair-4833ccd0-ec8a-49e2-93fc-9b17f76a9904",
+   "seats": {
+    "A": "baseline",
+    "B": "alpha"
+   },
+   "seed": 5,
+   "admitted": true,
+   "notAdmitted": null,
+   "termination": {
+    "reason": "rules",
+    "outcome": "win",
+    "winner": "A",
+    "ticks": 19,
+    "at": "2026-11-28T20:25:20.228Z"
+   },
+   "wallMin": 2.6,
+   "verified": {
+    "ok": true,
+    "status": "terminal",
+    "problem": null
+   },
+   "producers": {
+    "A": {
+     "model": 0,
+     "heuristic": 19,
+     "heuristicFallback": 0,
+     "ruleForced": 2,
+     "interrupted": 0,
+     "inferenceHeld": 0
+    },
+    "B": {
+     "model": 17,
+     "heuristic": 4,
+     "heuristicFallback": 0,
+     "ruleForced": 0,
+     "interrupted": 0,
+     "inferenceHeld": 0
+    }
+   },
+   "commands": {
+    "A": {
+     "total": 45,
+     "model": 0,
+     "heuristic": 45
+    },
+    "B": {
+     "total": 53,
+     "model": 22,
+     "heuristic": 31
+    }
+   },
+   "explanations": {
+    "A": {
+     "declared": 0,
+     "remarkOnly": 0,
+     "none": 21
+    },
+    "B": {
+     "declared": 17,
+     "remarkOnly": 0,
+     "none": 4
+    }
+   },
+   "calls": {
+    "settled": 17,
+    "outcomes": {
+     "settled/proposal": 17
+    },
+    "latencyMs": {
+     "p50": 7587,
+     "p90": 13758,
+     "max": 15503
+    },
+    "tokensIn": 13833,
+    "tokensOut": 4231
+   },
+   "fallbacks": [],
+   "reviews": [
+    {
+     "seat": "A",
+     "status": "not-applicable",
+     "reason": "not applicable: a heuristic contestant has no reviewer",
+     "selection": "complete",
+     "citations": 50,
+     "check": null,
+     "latencyMs": null,
+     "usage": null
+    },
+    {
+     "seat": "B",
+     "status": "reviewed",
+     "reason": null,
+     "selection": "complete",
+     "citations": 67,
+     "check": {
+      "ok": true,
+      "refs": 37,
+      "unresolved": [],
+      "flags": []
+     },
+     "latencyMs": 43529,
+     "usage": [
+      4755,
+      1125
+     ]
+    }
+   ],
+   "lessons": 3,
+   "reopened": 1,
+   "reconciled": 0,
+   "unreconciled": 0
+  },
+  {
+   "matchId": "match-9328120e-0813-4826-9394-3676ef83e5a7",
+   "pairId": "pair-591945b6-1cac-4eea-a64c-c7e6a90bbaa4",
+   "seats": {
+    "A": "alpha",
+    "B": "baseline"
+   },
+   "seed": 6,
+   "admitted": true,
+   "notAdmitted": null,
+   "termination": {
+    "reason": "rules",
+    "outcome": "win",
+    "winner": "B",
+    "ticks": 41,
+    "at": "2026-11-28T20:28:26.301Z"
+   },
+   "wallMin": 2.4,
+   "verified": {
+    "ok": true,
+    "status": "terminal",
+    "problem": null
+   },
+   "producers": {
+    "A": {
+     "model": 19,
+     "heuristic": 27,
+     "heuristicFallback": 0,
+     "ruleForced": 3,
+     "interrupted": 0,
+     "inferenceHeld": 0
+    },
+    "B": {
+     "model": 0,
+     "heuristic": 46,
+     "heuristicFallback": 0,
+     "ruleForced": 4,
+     "interrupted": 0,
+     "inferenceHeld": 0
+    }
+   },
+   "commands": {
+    "A": {
+     "total": 57,
+     "model": 21,
+     "heuristic": 36
+    },
+    "B": {
+     "total": 68,
+     "model": 0,
+     "heuristic": 68
+    }
+   },
+   "explanations": {
+    "A": {
+     "declared": 19,
+     "remarkOnly": 0,
+     "none": 30
+    },
+    "B": {
+     "declared": 0,
+     "remarkOnly": 0,
+     "none": 50
+    }
+   },
+   "calls": {
+    "settled": 19,
+    "outcomes": {
+     "settled/proposal": 19
+    },
+    "latencyMs": {
+     "p50": 6924,
+     "p90": 9558,
+     "max": 13212
+    },
+    "tokensIn": 14277,
+    "tokensOut": 3713
+   },
+   "fallbacks": [],
+   "reviews": [
+    {
+     "seat": "A",
+     "status": "reviewed",
+     "reason": null,
+     "selection": "complete",
+     "citations": 100,
+     "check": {
+      "ok": false,
+      "refs": 48,
+      "unresolved": [],
+      "flags": [
+       "credits itself with card, ability or funding actions that were heuristic-controlled in this action scope"
+      ]
+     },
+     "latencyMs": 50681,
+     "usage": [
+      5613,
+      1296
+     ]
+    },
+    {
+     "seat": "B",
+     "status": "not-applicable",
+     "reason": "not applicable: a heuristic contestant has no reviewer",
+     "selection": "complete",
+     "citations": 82,
+     "check": null,
+     "latencyMs": null,
+     "usage": null
+    }
+   ],
+   "lessons": 3,
+   "reopened": 1,
+   "reconciled": 0,
+   "unreconciled": 0
+  },
+  {
+   "matchId": "match-68da9e97-930d-42ec-a9fa-e2296b8f1e4e",
+   "pairId": "pair-591945b6-1cac-4eea-a64c-c7e6a90bbaa4",
+   "seats": {
+    "A": "baseline",
+    "B": "alpha"
+   },
+   "seed": 6,
+   "admitted": true,
+   "notAdmitted": null,
+   "termination": {
+    "reason": "rules",
+    "outcome": "win",
+    "winner": "B",
+    "ticks": 25,
+    "at": "2026-11-28T20:32:13.746Z"
+   },
+   "wallMin": 2.9,
+   "verified": {
+    "ok": true,
+    "status": "terminal",
+    "problem": null
+   },
+   "producers": {
+    "A": {
+     "model": 0,
+     "heuristic": 26,
+     "heuristicFallback": 0,
+     "ruleForced": 2,
+     "interrupted": 0,
+     "inferenceHeld": 0
+    },
+    "B": {
+     "model": 22,
+     "heuristic": 4,
+     "heuristicFallback": 0,
+     "ruleForced": 2,
+     "interrupted": 0,
+     "inferenceHeld": 0
+    }
+   },
+   "commands": {
+    "A": {
+     "total": 54,
+     "model": 0,
+     "heuristic": 54
+    },
+    "B": {
+     "total": 64,
+     "model": 26,
+     "heuristic": 38
+    }
+   },
+   "explanations": {
+    "A": {
+     "declared": 0,
+     "remarkOnly": 0,
+     "none": 28
+    },
+    "B": {
+     "declared": 22,
+     "remarkOnly": 0,
+     "none": 6
+    }
+   },
+   "calls": {
+    "settled": 22,
+    "outcomes": {
+     "settled/proposal": 22
+    },
+    "latencyMs": {
+     "p50": 7409,
+     "p90": 11497,
+     "max": 12164
+    },
+    "tokensIn": 17187,
+    "tokensOut": 4670
+   },
+   "fallbacks": [],
+   "reviews": [
+    {
+     "seat": "A",
+     "status": "not-applicable",
+     "reason": "not applicable: a heuristic contestant has no reviewer",
+     "selection": "complete",
+     "citations": 45,
+     "check": null,
+     "latencyMs": null,
+     "usage": null
+    },
+    {
+     "seat": "B",
+     "status": "reviewed",
+     "reason": null,
+     "selection": "complete",
+     "citations": 67,
+     "check": {
+      "ok": true,
+      "refs": 35,
+      "unresolved": [],
+      "flags": []
+     },
+     "latencyMs": 46219,
+     "usage": [
+      5083,
+      1188
+     ]
+    }
+   ],
+   "lessons": 3,
+   "reopened": 1,
+   "reconciled": 0,
+   "unreconciled": 0
+  }
+ ],
+ "budgetEnd": {
+  "limits": {
+   "games": 4,
+   "ticksPerGame": 80,
+   "decisionCalls": 200,
+   "reviewCalls": 8,
+   "wallMs": 7200000,
+   "concurrency": 1
+  },
+  "games": 4,
+  "decisionCalls": {
+   "charged": 75,
+   "unknown": 0,
+   "released": 0
+  },
+  "reviewCalls": {
+   "charged": 4,
+   "reserved": 0,
+   "unknown": 0
+  },
+  "holding": 0,
+  "tokens": {
+   "input": 78566,
+   "output": 20586,
+   "callsWithoutUsage": 0
+  },
+  "wallMs": 789603
+ }
+}

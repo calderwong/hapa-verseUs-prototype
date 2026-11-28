@@ -20,6 +20,8 @@ A fresh local browser review rendered Red, Falka, Leo and Thor, verified consist
 
 The [music-environment response](../reviews/2026-11-28-music-environment-response.md) implements [Addendum 12](../requirements/2026-11-28-human-feedback-addendum-12.md) on main (`98557f1`, `b68b95c`): a v2 music frame with separate onsets, swell and texture (no tempo claimed); rail pulses, terrace ripples and a turning lantern swell visible from Home; music for local No figure games through the same single Soundtrack. No new executable; CJ's aesthetic acceptance is pending.
 
+The [AI competition response](../reviews/2026-11-28-ai-competition-response.md) implements the first slice of [Addendum 13](../requirements/2026-11-28-human-feedback-addendum-13.md) on main (`293ffdb`…`e1b50d9`) with Harness `8274db0`: a presentation-free async coordinator over `resolveTick`, an append-only Hypercore journal with recovery, explanations, verified replay, stats, two independent cited post-mortems, lesson hypotheses, the CLI/dev-host API and a recorded-game viewer. Real-model pair, recovery witness and a 4-game batch are evidence of the pipeline; strength, learning and CJ acceptance are not claimed.
+
 The immutable Base Node and connectivity bundles remain unchanged. This review publication changes documentation/evidence only; it does not change product code, publish a new executable or update local Overwatch state. The current pointers above supersede historical current-status wording below.
 
 ## Historical Review 18 checkpoint

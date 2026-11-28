@@ -1,0 +1,305 @@
+{
+ "runId": "run-6175e7d9-75eb-4b03-b6f9-6d1dac45ac1e",
+ "label": "qualification pair · seed 3 · model vs model",
+ "purpose": "evaluation",
+ "source": {
+  "commit": "293ffdb7f4ffdada71da7c8894091b40c63ece10",
+  "dirty": false,
+  "owner": "harness"
+ },
+ "owner": {
+  "kind": "openai-compatible",
+  "model": "qwen/qwen3.8-27b",
+  "digest": "4b2b715ef5cbea4f85f9e0dc4ade6524866fb6ff57d4af27b4e521b44d1ebbf1"
+ },
+ "limits": {
+  "ticksPerGame": 80,
+  "decisionCalls": 120,
+  "reviewCalls": 4,
+  "games": 2,
+  "wallMs": 7200000,
+  "concurrency": 1
+ },
+ "deadlines": {
+  "plan": 120000,
+  "response": 60000,
+  "review": 240000
+ },
+ "records": 534,
+ "startedAt": "2026-11-28T19:58:43.182Z",
+ "lastAt": "2026-11-28T20:14:04.363Z",
+ "matches": [
+  {
+   "matchId": "match-b15346da-2e3b-4c70-95eb-fd4058a08b46",
+   "pairId": "pair-04924848-55d3-441e-8fe1-483183b195e7",
+   "seats": {
+    "A": "alpha",
+    "B": "beta"
+   },
+   "seed": 3,
+   "admitted": true,
+   "notAdmitted": null,
+   "termination": {
+    "reason": "rules",
+    "outcome": "win",
+    "winner": "A",
+    "ticks": 50,
+    "at": "2026-11-28T20:04:46.969Z"
+   },
+   "wallMin": 6,
+   "verified": {
+    "ok": true,
+    "status": "terminal",
+    "problem": null
+   },
+   "producers": {
+    "A": {
+     "model": 25,
+     "heuristic": 30,
+     "heuristicFallback": 0,
+     "ruleForced": 0,
+     "interrupted": 0,
+     "inferenceHeld": 0
+    },
+    "B": {
+     "model": 20,
+     "heuristic": 35,
+     "heuristicFallback": 0,
+     "ruleForced": 0,
+     "interrupted": 0,
+     "inferenceHeld": 0
+    }
+   },
+   "commands": {
+    "A": {
+     "total": 77,
+     "model": 28,
+     "heuristic": 49
+    },
+    "B": {
+     "total": 59,
+     "model": 27,
+     "heuristic": 32
+    }
+   },
+   "explanations": {
+    "A": {
+     "declared": 25,
+     "remarkOnly": 0,
+     "none": 30
+    },
+    "B": {
+     "declared": 20,
+     "remarkOnly": 0,
+     "none": 35
+    }
+   },
+   "calls": {
+    "settled": 45,
+    "outcomes": {
+     "settled/proposal": 45
+    },
+    "latencyMs": {
+     "p50": 7281,
+     "p90": 10814,
+     "max": 13972
+    },
+    "tokensIn": 33455,
+    "tokensOut": 9623
+   },
+   "fallbacks": [],
+   "reviews": [
+    {
+     "seat": "A",
+     "status": "reviewed",
+     "reason": null,
+     "selection": "complete",
+     "citations": 102,
+     "check": {
+      "ok": true,
+      "refs": 36,
+      "unresolved": [],
+      "flags": []
+     },
+     "latencyMs": 44031,
+     "usage": [
+      6268,
+      1001
+     ]
+    },
+    {
+     "seat": "B",
+     "status": "reviewed",
+     "reason": null,
+     "selection": "complete",
+     "citations": 97,
+     "check": {
+      "ok": true,
+      "refs": 58,
+      "unresolved": [],
+      "flags": []
+     },
+     "latencyMs": 56694,
+     "usage": [
+      5941,
+      1623
+     ]
+    }
+   ],
+   "lessons": 7,
+   "reopened": 1,
+   "reconciled": 0,
+   "unreconciled": 0
+  },
+  {
+   "matchId": "match-48477fde-c60f-4d5e-ac49-1a6309152c4c",
+   "pairId": "pair-04924848-55d3-441e-8fe1-483183b195e7",
+   "seats": {
+    "A": "beta",
+    "B": "alpha"
+   },
+   "seed": 3,
+   "admitted": true,
+   "notAdmitted": null,
+   "termination": {
+    "reason": "rules",
+    "outcome": "win",
+    "winner": "A",
+    "ticks": 50,
+    "at": "2026-11-28T20:12:30.978Z"
+   },
+   "wallMin": 6,
+   "verified": {
+    "ok": true,
+    "status": "terminal",
+    "problem": null
+   },
+   "producers": {
+    "A": {
+     "model": 25,
+     "heuristic": 30,
+     "heuristicFallback": 0,
+     "ruleForced": 0,
+     "interrupted": 0,
+     "inferenceHeld": 0
+    },
+    "B": {
+     "model": 20,
+     "heuristic": 35,
+     "heuristicFallback": 0,
+     "ruleForced": 0,
+     "interrupted": 0,
+     "inferenceHeld": 0
+    }
+   },
+   "commands": {
+    "A": {
+     "total": 77,
+     "model": 28,
+     "heuristic": 49
+    },
+    "B": {
+     "total": 59,
+     "model": 27,
+     "heuristic": 32
+    }
+   },
+   "explanations": {
+    "A": {
+     "declared": 25,
+     "remarkOnly": 0,
+     "none": 30
+    },
+    "B": {
+     "declared": 20,
+     "remarkOnly": 0,
+     "none": 35
+    }
+   },
+   "calls": {
+    "settled": 45,
+    "outcomes": {
+     "settled/proposal": 45
+    },
+    "latencyMs": {
+     "p50": 7423,
+     "p90": 11314,
+     "max": 14637
+    },
+    "tokensIn": 33455,
+    "tokensOut": 9610
+   },
+   "fallbacks": [],
+   "reviews": [
+    {
+     "seat": "A",
+     "status": "reviewed",
+     "reason": null,
+     "selection": "complete",
+     "citations": 102,
+     "check": {
+      "ok": true,
+      "refs": 32,
+      "unresolved": [],
+      "flags": []
+     },
+     "latencyMs": 44127,
+     "usage": [
+      6263,
+      1008
+     ]
+    },
+    {
+     "seat": "B",
+     "status": "reviewed",
+     "reason": null,
+     "selection": "complete",
+     "citations": 97,
+     "check": {
+      "ok": true,
+      "refs": 47,
+      "unresolved": [],
+      "flags": []
+     },
+     "latencyMs": 47853,
+     "usage": [
+      5941,
+      1334
+     ]
+    }
+   ],
+   "lessons": 6,
+   "reopened": 1,
+   "reconciled": 0,
+   "unreconciled": 0
+  }
+ ],
+ "budgetEnd": {
+  "limits": {
+   "games": 2,
+   "ticksPerGame": 80,
+   "decisionCalls": 120,
+   "reviewCalls": 4,
+   "wallMs": 7200000,
+   "concurrency": 1
+  },
+  "games": 2,
+  "decisionCalls": {
+   "charged": 90,
+   "unknown": 0,
+   "released": 0
+  },
+  "reviewCalls": {
+   "charged": 4,
+   "reserved": 0,
+   "unknown": 0
+  },
+  "holding": 0,
+  "tokens": {
+   "input": 91323,
+   "output": 24199,
+   "callsWithoutUsage": 0
+  },
+  "wallMs": 921181
+ }
+}

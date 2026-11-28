@@ -1,7 +1,7 @@
 # Human feedback addendum 13 — AI competition and inspectable match artifacts
 
 **Date:** 28 November 2026, America/Los_Angeles.  
-**Status:** Research/design handoff. CJ's requested outcomes are recorded below; implementation details and sequencing are reviewer recommendations. No competition, model calls, automatic learning or new service is activated by this publication.  
+**Status:** Research/design handoff. CJ's requested outcomes are recorded below; implementation details and sequencing are reviewer recommendations. No competition, model calls, automatic learning or new service is activated by this publication. **First slice implemented on main** in the [AI competition response](../reviews/2026-11-28-ai-competition-response.md) (Versus `293ffdb`…`e1b50d9`, Harness `8274db0`); strength, learning and CJ acceptance are not claimed.  
 **Design:** [AI competition and learning v1](../integrations/ai-competition-and-learning-v1.md).  
 **Reviewed Versus source:** `e86dcbbbb1df57da5d7956f147e57a763072d5d5`.
 

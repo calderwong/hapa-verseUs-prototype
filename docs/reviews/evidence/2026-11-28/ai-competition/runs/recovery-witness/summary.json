@@ -1,0 +1,217 @@
+{
+ "runId": "run-b5d84da4-ed80-4f2a-abec-1d21ba146c6a",
+ "label": "recovery witness · Tick limit 12 · crash mid-call then resume",
+ "purpose": "development",
+ "source": {
+  "commit": "bf7161e5cbae90136448fe4b1bc7e1e348ddbd98",
+  "dirty": false,
+  "owner": "harness"
+ },
+ "owner": {
+  "kind": "openai-compatible",
+  "model": "qwen/qwen3.8-27b",
+  "digest": "4b2b715ef5cbea4f85f9e0dc4ade6524866fb6ff57d4af27b4e521b44d1ebbf1"
+ },
+ "limits": {
+  "ticksPerGame": 12,
+  "decisionCalls": 40,
+  "reviewCalls": 2,
+  "games": 1,
+  "wallMs": 1800000,
+  "concurrency": 1
+ },
+ "deadlines": {
+  "plan": 120000,
+  "response": 60000,
+  "review": 240000
+ },
+ "records": 94,
+ "startedAt": "2026-11-28T20:14:54.446Z",
+ "lastAt": "2026-11-28T20:19:42.036Z",
+ "matches": [
+  {
+   "matchId": "match-c8dd94b0-ea03-4e21-9fcd-88adb744b8e0",
+   "pairId": "pair-6e9afda0-bc99-4f8c-8ce1-bfbe2061e961",
+   "seats": {
+    "A": "alpha",
+    "B": "beta"
+   },
+   "seed": 4,
+   "admitted": true,
+   "notAdmitted": null,
+   "termination": {
+    "reason": "tick_budget",
+    "outcome": "unfinished",
+    "winner": null,
+    "ticks": 12,
+    "at": "2026-11-28T20:18:44.916Z"
+   },
+   "wallMin": 3.7,
+   "verified": {
+    "ok": true,
+    "status": "nonterminal",
+    "problem": null
+   },
+   "producers": {
+    "A": {
+     "model": 10,
+     "heuristic": 2,
+     "heuristicFallback": 0,
+     "ruleForced": 0,
+     "interrupted": 0,
+     "inferenceHeld": 0
+    },
+    "B": {
+     "model": 8,
+     "heuristic": 3,
+     "heuristicFallback": 0,
+     "ruleForced": 0,
+     "interrupted": 1,
+     "inferenceHeld": 0
+    }
+   },
+   "commands": {
+    "A": {
+     "total": 36,
+     "model": 10,
+     "heuristic": 26
+    },
+    "B": {
+     "total": 38,
+     "model": 13,
+     "heuristic": 25
+    }
+   },
+   "explanations": {
+    "A": {
+     "declared": 10,
+     "remarkOnly": 0,
+     "none": 2
+    },
+    "B": {
+     "declared": 8,
+     "remarkOnly": 0,
+     "none": 4
+    }
+   },
+   "calls": {
+    "settled": 18,
+    "outcomes": {
+     "settled/proposal": 18
+    },
+    "latencyMs": {
+     "p50": 7544,
+     "p90": 11680,
+     "max": 12906
+    },
+    "tokensIn": 15053,
+    "tokensOut": 3699
+   },
+   "fallbacks": [],
+   "reviews": [
+    {
+     "seat": "A",
+     "status": "reviewed",
+     "reason": null,
+     "selection": "complete",
+     "citations": 17,
+     "check": {
+      "ok": true,
+      "refs": 10,
+      "unresolved": [],
+      "flags": []
+     },
+     "latencyMs": 17040,
+     "usage": [
+      1930,
+      437
+     ]
+    },
+    {
+     "seat": "B",
+     "status": "reviewed",
+     "reason": null,
+     "selection": "complete",
+     "citations": 15,
+     "check": {
+      "ok": true,
+      "refs": 38,
+      "unresolved": [],
+      "flags": []
+     },
+     "latencyMs": 39311,
+     "usage": [
+      2070,
+      1200
+     ]
+    }
+   ],
+   "lessons": 5,
+   "reopened": 2,
+   "reconciled": 1,
+   "unreconciled": 0
+  },
+  {
+   "matchId": "match-03b56aa3-4f70-4b4d-adf3-171291b32884",
+   "pairId": "pair-6e9afda0-bc99-4f8c-8ce1-bfbe2061e961",
+   "seats": {
+    "A": "beta",
+    "B": "alpha"
+   },
+   "seed": 4,
+   "admitted": false,
+   "notAdmitted": "game limit reached",
+   "termination": null,
+   "wallMin": null,
+   "verified": null,
+   "producers": null,
+   "commands": null,
+   "explanations": null,
+   "calls": {
+    "settled": 0,
+    "outcomes": {},
+    "latencyMs": {
+     "p50": null,
+     "p90": null,
+     "max": null
+    },
+    "tokensIn": 0,
+    "tokensOut": 0
+   },
+   "fallbacks": [],
+   "reviews": [],
+   "lessons": 0,
+   "reopened": 0,
+   "reconciled": 0,
+   "unreconciled": 0
+  }
+ ],
+ "budgetEnd": {
+  "limits": {
+   "games": 1,
+   "ticksPerGame": 12,
+   "decisionCalls": 40,
+   "reviewCalls": 2,
+   "wallMs": 1800000,
+   "concurrency": 1
+  },
+  "games": 1,
+  "decisionCalls": {
+   "charged": 19,
+   "unknown": 0,
+   "released": 0
+  },
+  "reviewCalls": {
+   "charged": 2,
+   "reserved": 0,
+   "unknown": 0
+  },
+  "holding": 0,
+  "tokens": {
+   "input": 19053,
+   "output": 5336,
+   "callsWithoutUsage": 1
+  },
+  "wallMs": 287590
+ }
+}

@@ -1,0 +1,14 @@
+npm run check — AI competition candidate e1b50d9, 2026-11-28
+ℹ tests 214
+ℹ suites 0
+ℹ pass 214
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+  "allAgreed": true,
+  "allAgreed": true,
+ "peersAgree": true
+✔ bot-versus-bot smoke match (1326 ms)
+✔ two-process peer-verified match (3005 ms)
+✔ build (500 ms)
+(peer final hash varies per run: the match id includes Date.now())

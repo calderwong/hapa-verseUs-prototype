@@ -1,0 +1,22 @@
+✔ HF13: a same-scenario seat-swapped pair produces all four artifacts; the replay verifies without any controller (7410.083ms)
+✔ HF13-02: rejected or unavailable proposals play the stored fallback, attributed; the attempt is kept, not attached (579.702166ms)
+✔ design §8: an unknown call keeps its reservation and the single slot until the owner reports it released (248.690417ms)
+✔ C13-03: a crash after dispatch reopens without re-inference; admitted decisions are reused and the result is unchanged (5790.384667ms)
+✔ capabilities are negotiated, never substituted: no review operation → reviews unavailable; an unadmitted identity is refused (3303.965292ms)
+✔ budgets: both post-mortems are reserved before a match starts; a heuristic baseline has no reviewer (5712.791958ms)
+✔ the Hypercore journal is durable: reopened records and chain are identical (160.106833ms)
+✔ options() is side-effect free: the heuristic plan is unchanged by asking for its shortlist (15.015209ms)
+✔ an admitted proposal: one request, an immutable bound packet, and a plan the shared validator accepts (19.731334ms)
+✔ invalid output never plays: unknown keys, a repeated decision and a mismatched receipt fall back (51.151792ms)
+✔ late: the host deadline plays the fallback, cancels, and a later reply is receipted and ignored (373.730791ms)
+✔ unavailable: a Harness that cannot be reached plays the fallback (10.190625ms)
+✔ stale and duplicate: a reset during the request, or a consumed request, is fenced out (25.429833ms)
+✔ joint selections that cannot all be funded are not admitted: the stored fallback plays with a reason (135.283667ms)
+✔ malformed and empty proposals use the exact stored fallback, with a receipt (36.081833ms)
+✔ responses are bound like plans: input digest, exactly one recognized choice, prepared fallback otherwise (35.321417ms)
+✔ dispose cancels an outstanding request at once; the result is the stored fallback, never admitted (42.370708ms)
+✔ a successful HTTP reply that is not a JSON object (null, a list, a number, unparsable) settles through the stored fallback (R11-03) (158.844209ms)
+✔ a null wrapper for a response choice returns the prepared counter; a late null after the deadline is ignored quietly (289.871792ms)
+ℹ tests 19
+ℹ pass 19
+ℹ fail 0

@@ -1,0 +1,210 @@
+{
+ "kind": "retrospective audit (current host checks applied to recorded reviews; the journal is unchanged)",
+ "at": "2026-11-28T20:34:20.283Z",
+ "reviews": [
+  {
+   "runId": "run-6175e7d9-75eb-4b03-b6f9-6d1dac45ac1e",
+   "matchId": "match-b15346da-2e3b-4c70-95eb-fd4058a08b46",
+   "seat": "A",
+   "agentKey": "alpha",
+   "recordedCheck": {
+    "refs": 36,
+    "unresolved": [],
+    "flags": [],
+    "ok": true
+   },
+   "retrospectiveCheck": {
+    "refs": 36,
+    "unresolved": [],
+    "flags": [
+     "credits itself with card, ability or funding actions that were heuristic-controlled in this action scope"
+    ],
+    "ok": false
+   }
+  },
+  {
+   "runId": "run-6175e7d9-75eb-4b03-b6f9-6d1dac45ac1e",
+   "matchId": "match-b15346da-2e3b-4c70-95eb-fd4058a08b46",
+   "seat": "B",
+   "agentKey": "beta",
+   "recordedCheck": {
+    "refs": 58,
+    "unresolved": [],
+    "flags": [],
+    "ok": true
+   },
+   "retrospectiveCheck": {
+    "refs": 58,
+    "unresolved": [],
+    "flags": [
+     "calls the opponent's party its own (My A.mount.C3)",
+     "credits itself with card, ability or funding actions that were heuristic-controlled in this action scope"
+    ],
+    "ok": false
+   }
+  },
+  {
+   "runId": "run-6175e7d9-75eb-4b03-b6f9-6d1dac45ac1e",
+   "matchId": "match-48477fde-c60f-4d5e-ac49-1a6309152c4c",
+   "seat": "A",
+   "agentKey": "beta",
+   "recordedCheck": {
+    "refs": 32,
+    "unresolved": [],
+    "flags": [],
+    "ok": true
+   },
+   "retrospectiveCheck": {
+    "refs": 32,
+    "unresolved": [],
+    "flags": [
+     "credits itself with card, ability or funding actions that were heuristic-controlled in this action scope"
+    ],
+    "ok": false
+   }
+  },
+  {
+   "runId": "run-6175e7d9-75eb-4b03-b6f9-6d1dac45ac1e",
+   "matchId": "match-48477fde-c60f-4d5e-ac49-1a6309152c4c",
+   "seat": "B",
+   "agentKey": "alpha",
+   "recordedCheck": {
+    "refs": 47,
+    "unresolved": [],
+    "flags": [],
+    "ok": true
+   },
+   "retrospectiveCheck": {
+    "refs": 47,
+    "unresolved": [],
+    "flags": [
+     "credits itself with card, ability or funding actions that were heuristic-controlled in this action scope"
+    ],
+    "ok": false
+   }
+  },
+  {
+   "runId": "run-b5d84da4-ed80-4f2a-abec-1d21ba146c6a",
+   "matchId": "match-c8dd94b0-ea03-4e21-9fcd-88adb744b8e0",
+   "seat": "A",
+   "agentKey": "alpha",
+   "recordedCheck": {
+    "refs": 10,
+    "unresolved": [],
+    "flags": [],
+    "ok": true
+   },
+   "retrospectiveCheck": {
+    "refs": 10,
+    "unresolved": [],
+    "flags": [],
+    "ok": true
+   }
+  },
+  {
+   "runId": "run-b5d84da4-ed80-4f2a-abec-1d21ba146c6a",
+   "matchId": "match-c8dd94b0-ea03-4e21-9fcd-88adb744b8e0",
+   "seat": "B",
+   "agentKey": "beta",
+   "recordedCheck": {
+    "refs": 38,
+    "unresolved": [],
+    "flags": [],
+    "ok": true
+   },
+   "retrospectiveCheck": {
+    "refs": 38,
+    "unresolved": [],
+    "flags": [],
+    "ok": true
+   }
+  },
+  {
+   "runId": "run-8e07ecf4-e535-4ae9-b7ef-1ec5a0ba09af",
+   "matchId": "match-1855447e-2c09-4b07-847e-0dccacb92cb1",
+   "seat": "A",
+   "agentKey": "alpha",
+   "recordedCheck": {
+    "refs": 30,
+    "unresolved": [],
+    "flags": [],
+    "ok": true
+   },
+   "retrospectiveCheck": {
+    "refs": 30,
+    "unresolved": [],
+    "flags": [],
+    "ok": true
+   }
+  },
+  {
+   "runId": "run-8e07ecf4-e535-4ae9-b7ef-1ec5a0ba09af",
+   "matchId": "match-c491369c-cf24-4bcd-80ad-a16f6ec4a11b",
+   "seat": "B",
+   "agentKey": "alpha",
+   "recordedCheck": {
+    "refs": 37,
+    "unresolved": [],
+    "flags": [],
+    "ok": true
+   },
+   "retrospectiveCheck": {
+    "refs": 37,
+    "unresolved": [],
+    "flags": [
+     "calls the opponent's party its own (My A.mount.C3, My A.mount.C4, My A.mount.C7)"
+    ],
+    "ok": false
+   }
+  },
+  {
+   "runId": "run-8e07ecf4-e535-4ae9-b7ef-1ec5a0ba09af",
+   "matchId": "match-9328120e-0813-4826-9394-3676ef83e5a7",
+   "seat": "A",
+   "agentKey": "alpha",
+   "recordedCheck": {
+    "refs": 48,
+    "unresolved": [],
+    "flags": [
+     "credits itself with card, ability or funding actions that were heuristic-controlled in this action scope"
+    ],
+    "ok": false
+   },
+   "retrospectiveCheck": {
+    "refs": 48,
+    "unresolved": [],
+    "flags": [
+     "credits itself with card, ability or funding actions that were heuristic-controlled in this action scope"
+    ],
+    "ok": false
+   }
+  },
+  {
+   "runId": "run-8e07ecf4-e535-4ae9-b7ef-1ec5a0ba09af",
+   "matchId": "match-68da9e97-930d-42ec-a9fa-e2296b8f1e4e",
+   "seat": "B",
+   "agentKey": "alpha",
+   "recordedCheck": {
+    "refs": 35,
+    "unresolved": [],
+    "flags": [],
+    "ok": true
+   },
+   "retrospectiveCheck": {
+    "refs": 35,
+    "unresolved": [],
+    "flags": [],
+    "ok": true
+   }
+  }
+ ],
+ "summary": {
+  "reviews": 10,
+  "recordedFlagged": 1,
+  "retrospectiveFlagged": 6,
+  "flags": {
+   "credits itself with card, ability or funding actions that were heuristic-controlled in this action scope": 5,
+   "calls the opponent's party its own": 2
+  }
+ }
+}

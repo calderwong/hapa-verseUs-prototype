@@ -52,6 +52,11 @@ claim new implementation or replace pending CJ acceptance. Preserve the existing
 Off/Still controls, gameplay semantics and current owner/lifecycle fixes. The [music-environment response](docs/reviews/2026-11-28-music-environment-response.md)
 implements it on main (`98557f1`, `b68b95c`; not in friend.9): further tuning follows CJ's watch-and-listen feedback.
 
+[Addendum 13](docs/requirements/2026-11-28-human-feedback-addendum-13.md) (AI competition) has a first slice on main: the
+[AI competition response](docs/reviews/2026-11-28-ai-competition-response.md). Competition code lives in `src/hapa/competition/`
+(no rules changes); inference goes through Hapa Harness's participant-game view (v2 and `game-review`, Harness `8274db0`),
+which is a separate owner repository. Keep runs frozen, contestants explicitly identified and results out of human standings.
+
 The `.docx` originals stay local in `reference_documents/` (ignored: large binaries).
 
 ## Check for recent work first
