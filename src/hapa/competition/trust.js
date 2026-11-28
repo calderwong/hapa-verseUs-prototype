@@ -149,10 +149,13 @@ export function auditRecords(records, verifyOf) {
 export function reviewState(records, matchId, seat) {
   const audits = new Map(records.filter((r) => r.type === 'review_audit' && r.matchId === matchId).map((r) => [r.reviewId, r]));
   const attempts = records.filter((r) => r.type === 'review_settled' && r.matchId === matchId && r.seat === seat).map((r) => {
+    // the current assessment is the latest audit (append-only, newer check revisions supersede); the
+    // assessment recorded with the review stays visible as what was known at the time
     const audit = audits.get(r.reviewId);
-    const acceptance = r.acceptance ?? audit?.acceptance ?? (r.review ? 'unassessed' : null);
-    const check = r.check?.revision ? r.check : audit?.check ?? r.check ?? null;
-    return { reviewId: r.reviewId, seq: r.seq, at: r.at, status: r.status === 'reviewed' ? 'received' : r.status, acceptance, check, legacyCheck: r.check?.revision ? null : r.check ?? null, audited: !!audit, predecessor: r.predecessor ?? null,
+    const acceptance = audit?.acceptance ?? r.acceptance ?? (r.review ? 'unassessed' : null);
+    const check = audit?.check ?? r.check ?? null;
+    const recorded = r.review ? { acceptance: r.acceptance ?? null, revision: r.check?.revision ?? 'review-checks/1', flags: (r.check?.flags ?? []).map((f) => (typeof f === 'string' ? f : `${f.category}: ${f.detail}`)) } : null;
+    return { reviewId: r.reviewId, seq: r.seq, at: r.at, status: r.status === 'reviewed' ? 'received' : r.status, acceptance, check, recorded, legacyCheck: r.check?.revision ? null : r.check ?? null, audited: !!audit, auditRevision: audit?.checksRevision ?? null, predecessor: r.predecessor ?? null,
       evidenceRevision: r.evidenceRevision ?? 'evidence-pack/1', reason: r.reason ?? null, retry: !!r.retry };
   });
   const latest = attempts.at(-1) ?? null;
