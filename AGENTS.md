@@ -56,6 +56,9 @@ implements it on main (`98557f1`, `b68b95c`; not in friend.9): further tuning fo
 [AI competition response](docs/reviews/2026-11-28-ai-competition-response.md). Competition code lives in `src/hapa/competition/`
 (no rules changes); inference goes through Hapa Harness's participant-game view (v2 and `game-review`, Harness `8274db0`),
 which is a separate owner repository. Keep runs frozen, contestants explicitly identified and results out of human standings.
+[AI competition response 02](docs/reviews/2026-11-28-ai-competition-response-02.md) adds review acceptance and lesson quarantine (`trust.js`,
+`npm run compete -- audit`), behavior fingerprints and integrity gates: only eligible lessons may feed any later experiment, and
+history is corrected by appending audits, never by rewriting journals.
 
 The `.docx` originals stay local in `reference_documents/` (ignored: large binaries).
 

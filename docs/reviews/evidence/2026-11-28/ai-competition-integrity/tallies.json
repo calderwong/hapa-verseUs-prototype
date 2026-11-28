@@ -1,0 +1,32 @@
+{
+ "originals": {
+  "flagged": 5,
+  "accepted": 5
+ },
+ "originalsRecordedAtRev2Audit": "see review-audit history in the journals",
+ "retries": {
+  "flagged": 4,
+  "accepted": 2
+ },
+ "originalLessons": {
+  "quarantined": 16,
+  "eligible-hypothesis": 13
+ },
+ "retryLessons": {
+  "quarantined": 13,
+  "eligible-hypothesis": 4
+ },
+ "retryCalls": 6,
+ "retryTokens": [
+  39736,
+  6613
+ ],
+ "retryLatencyMs": [
+  47269,
+  53655,
+  37316,
+  49016,
+  39858,
+  50024
+ ]
+}

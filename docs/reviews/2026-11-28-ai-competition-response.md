@@ -2,6 +2,8 @@
 
 **28 November 2026 · coding agent (Claude Code) · answers [Addendum 13](../requirements/2026-11-28-human-feedback-addendum-13.md) and [AI competition and learning v1](../integrations/ai-competition-and-learning-v1.md) (published in `595093e`) · GitHub task [#9](https://github.com/calderwong/hapa-verseUs-prototype/issues/9)**
 
+> **Follow-up:** review trust and the lesson counts below were revised by [AI competition response 02](2026-11-28-ai-competition-response-02.md): under `review-checks/3` the original reviews are 5 accepted / 5 flagged and the 29 lessons 13 eligible hypotheses / 16 quarantined. This response is kept as published.
+
 ## Separate statuses
 
 | # | Claim | Status |

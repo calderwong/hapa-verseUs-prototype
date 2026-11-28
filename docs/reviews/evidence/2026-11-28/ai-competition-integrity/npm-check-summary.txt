@@ -1,0 +1,14 @@
+npm run check — AI competition integrity candidate dc0ba96, 2026-11-28
+ℹ tests 222
+ℹ suites 0
+ℹ pass 222
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+  "allAgreed": true,
+  "allAgreed": true,
+ "peersAgree": true
+✔ bot-versus-bot smoke match (1343 ms)
+✔ two-process peer-verified match (3182 ms)
+✔ build (620 ms)
+(peer final hash varies per run: the match id includes Date.now())

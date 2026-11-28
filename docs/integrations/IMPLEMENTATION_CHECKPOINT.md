@@ -22,6 +22,8 @@ The [music-environment response](../reviews/2026-11-28-music-environment-respons
 
 The [AI competition response](../reviews/2026-11-28-ai-competition-response.md) implements the first slice of [Addendum 13](../requirements/2026-11-28-human-feedback-addendum-13.md) on main (`293ffdb`…`e1b50d9`) with Harness `8274db0`: a presentation-free async coordinator over `resolveTick`, an append-only Hypercore journal with recovery, explanations, verified replay, stats, two independent cited post-mortems, lesson hypotheses, the CLI/dev-host API and a recorded-game viewer. Real-model pair, recovery witness and a 4-game batch are evidence of the pipeline; strength, learning and CJ acceptance are not claimed.
 
+[AI competition response 02](../reviews/2026-11-28-ai-competition-response-02.md) answers review 01 / assignment 01 (`59c5e61`, `4c42369`, `dc0ba96`): producer/owner-attributed evidence, versioned review checks with accepted/flagged reports and eligible/quarantined lessons (historical runs audited by appended records), linked review retries without replay, frozen behavior fingerprints, review-reservation and token/storage ceilings, monotonic Start/Stop and integrity gating. 222/222.
+
 The immutable Base Node and connectivity bundles remain unchanged. This review publication changes documentation/evidence only; it does not change product code, publish a new executable or update local Overwatch state. The current pointers above supersede historical current-status wording below.
 
 ## Historical Review 18 checkpoint

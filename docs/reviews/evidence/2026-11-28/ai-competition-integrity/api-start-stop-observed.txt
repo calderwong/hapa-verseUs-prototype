@@ -1,0 +1,12 @@
+Live dev host (127.0.0.1:5199), competition API, fixture owner (not a model), 2026-11-28T22:54Z
+run: "fixture API check" (6-Tick limit), created through POST /competition-api/runs
+
+POST /runs/<id>/start  -> 202 {"startRequested":true,"gen":1,"confirmed":false,"note":"requested; the journal confirms when the run has started"}
+POST /runs/<id>/stop   -> 200 {"stopRequested":true,"gen":1,"confirmed":false}   (9 ms later: start.json 22:54:17.531Z, stop.json 22:54:17.540Z)
+GET  /runs/<id>        -> state "stopped", control {startGen:1, stopGen:1, requested:"stop requested", confirmed:"stopped", pid:null}
+journal: run_created, run_stopped ("stop requested before this run began"); decision_intent: 0; run_started: 0
+POST /runs/<id>/start  -> 202 {"gen":2}   (a later explicit Resume)
+GET  /runs/<id>        -> state "finished", confirmed "finished", startGen 2 / stopGen 1; both matches "verified (nonterminal)" (6-Tick limit)
+
+The deterministic reproduction with a delayed child (HAPA_COMPETE_START_DELAY_MS=1200) is the focused test
+"AI-R05: a Stop recorded before a delayed child starts prevents any inference; a later Resume runs".
