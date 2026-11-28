@@ -1,0 +1,67 @@
+/**
+ * The inference owner, as the competition sees it (design §7). Host-side only: the bearer token is
+ * read by the Node host from the Harness's own state root and never reaches page code or records.
+ *
+ * Capabilities are negotiated from `game-status`, never assumed:
+ * - `decision.explained`  — the owner offers `hapa.versus.decision-request/v2` (a declared reason per
+ *   choice, written with the choice, and an exact agent/profile identity in the receipt);
+ * - `review`              — the owner offers a separate completed-game review operation;
+ * - `admits(participant)` — the owner's private configuration admits that participant identity.
+ * An absent capability is reported as such; the competition never substitutes a different producer.
+ */
+export const DECISION_V1 = 'hapa.versus.decision-request/v1';
+export const DECISION_V2 = 'hapa.versus.decision-request/v2';
+export const REVIEW_V1 = 'hapa.versus.game-review-request/v1';
+
+/** What an owner status says it can do (pure; also used for fixtures and the viewer). */
+export function capabilitiesOf(status) {
+  const ops = status?.operations ?? {};
+  return {
+    configured: !!status?.configured,
+    provider: status?.provider ?? null,
+    viewDigest: status?.view_digest ?? null,
+    explained: !!ops['game-decision']?.schemas?.includes(DECISION_V2),
+    review: !!ops['game-review'],
+    limits: { decision: ops['game-decision'] ?? null, review: ops['game-review'] ?? null },
+    participants: [...(status?.avatars ?? []), ...(status?.participants ?? [])],
+  };
+}
+
+export class HarnessClient {
+  /** @param {{ url: string, token: string, fetchImpl?: typeof fetch }} o */
+  constructor(o) { this.url = o.url.replace(/\/$/, ''); this.token = o.token; this.fetch = o.fetchImpl ?? globalThis.fetch; }
+  async _post(op, body, timeoutMs) {
+    const ctl = new AbortController();
+    const timer = timeoutMs ? setTimeout(() => ctl.abort(), timeoutMs) : null;
+    try {
+      const r = await this.fetch(`${this.url}/v1/harness/${op}`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.token}` }, body: JSON.stringify(body) });
+      const raw = await r.json().catch(() => undefined);
+      const j = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
+      if (!r.ok) throw Object.assign(Error(j?.error?.message ?? j?.error ?? j?.code ?? `harness ${r.status}`), { code: j?.error?.code ?? j?.code ?? `http_${r.status}` });
+      if (!j) throw Object.assign(Error('malformed harness reply'), { code: 'malformed-reply' });
+      return j;
+    } finally { clearTimeout(timer); }
+  }
+  status() { return this._post('game-status', {}, 5000); }
+  /**
+   * One decision. Settles as { status: 'arrived'|'deadline'|'unavailable'|'malformed'|'refused', proposal, receipt, ms, error }.
+   * The owner's own deadline is the authority; the host waits a little longer before treating the
+   * call as unknown (an unknown call keeps its reservation until reconciled).
+   */
+  async decide(request, deadlineMs) { return this._call('game-decision', { request, deadline_ms: deadlineMs }, deadlineMs, 'proposal'); }
+  async review(request, deadlineMs) { return this._call('game-review', { request, deadline_ms: deadlineMs }, deadlineMs, 'review'); }
+  cancel(requestId) { return this._post('game-decision-cancel', { request_id: requestId }, 5000).catch(() => null); }
+  async _call(op, body, deadlineMs, field) {
+    const t0 = performance.now();
+    try {
+      const j = await this._post(op, body, deadlineMs + 5000);
+      return { status: 'arrived', [field]: j[field] ?? null, receipt: j.receipt ?? null, ms: performance.now() - t0 };
+    } catch (e) {
+      const ms = performance.now() - t0;
+      if (e.name === 'AbortError') return { status: 'unknown', error: 'no reply within the owner deadline + 5 s', ms };
+      if (e.code === 'malformed-reply') return { status: 'malformed', error: e.message, ms };
+      if (/^(http_4|participant_|decision_|review_|invalid_)/.test(e.code ?? '')) return { status: 'refused', error: e.code, ms };
+      return { status: 'unavailable', error: e.code ?? e.message, ms };
+    }
+  }
+}

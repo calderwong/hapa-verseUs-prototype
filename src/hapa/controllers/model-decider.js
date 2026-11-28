@@ -40,6 +40,74 @@ export function proposalShape(p, max) {
   return null;
 }
 
+/** The permitted view at a decision boundary: public board facts for one seat (shared by the table's decider and the competition agent). */
+export function seatView(state, ctx, seat) {
+  const alive = Object.values(state.parties).filter((p) => p.alive && !p.retired);
+  const party = (p) => ({ piece: piece(p), at: at(p.region), members: Object.values(p.slots).filter((id) => id && state.members[id]?.alive).length, ...(p.commander ? { commander: true } : {}), ...(p.owner === seat ? { supply: Math.round((supplyOf(p) / ctx.U) * 10) / 10 } : {}) });
+  const cmd = (s) => Object.values(state.members).find((m) => m.commander && m.owner === s);
+  const capital = ctx.geo.toGlobal(other(seat), ctx.profile.board.capitalColumn, 1);
+  return {
+    seat, tick: state.tick, goal: `Win by moving a party center into the enemy Capital at ${at(capital)} or by killing the enemy Commander.`,
+    my_commander_hp: cmd(seat)?.alive ? Math.round(cmd(seat).hp / ctx.U) : 0, enemy_commander_hp: cmd(other(seat))?.alive ? Math.round(cmd(other(seat)).hp / ctx.U) : 0,
+    my_parties: alive.filter((p) => p.owner === seat).slice(0, 16).map(party),
+    enemy_parties: alive.filter((p) => p.owner !== seat).slice(0, 16).map(party),
+  };
+}
+
+/**
+ * The bounded plan decision for one seat: the heuristic's legal, fundable destination shortlist
+ * (at most 8 parties) as decisions with option keys, and the map back to the bot's option keys.
+ * Returns null when no party has a destination choice this Tick.
+ */
+export function planPacket(state, ctx, bot) {
+  const shortlist = bot.options(state, ctx).slice(0, 8);
+  if (!shortlist.length) return null;
+  const keyMap = new Map(); // `${decision}:${option}` → bot option key
+  const decisions = shortlist.map((d, i) => {
+    const p = state.parties[d.partyId];
+    const id = `d${i + 1}`;
+    keyMap.set(`${id}:hold`, 'hold');
+    return { id, subject: `${piece(p)}${p.commander ? ' (Commander)' : ''} at ${at(p.region)}`, options: [{ key: 'hold', text: 'no new destination this Tick' },
+      ...d.options.map((o, j) => { keyMap.set(`${id}:o${j + 1}`, o.key); return { key: `o${j + 1}`, text: `move to R${o.row}C${o.column}${o.attack ? ', attacking the enemy there' : ''}${o.joins ? ', picking up a Pawn on the way' : ''} (route cost ${o.cost})` }; })] };
+  });
+  return { shortlist, decisions, keyMap };
+}
+
+/**
+ * Realize a proposal's choices into the seat's plan, faithfully or not at all: every selected
+ * destination must be in the plan and the plan must pass the shared validator. Returns
+ * { commands, choice } or { outcome, reason } (never a partial application).
+ */
+export function realizePlanChoice(state, ctx, seat, bot, packet, choices) {
+  const choice = {};
+  const seen = new Set();
+  for (const c of choices) {
+    const key = packet.keyMap.get(`${c.decision}:${c.option}`);
+    if (!key || seen.has(c.decision)) return { outcome: 'rejected-invalid-choice' };
+    seen.add(c.decision);
+    choice[packet.shortlist[Number(c.decision.slice(1)) - 1].partyId] = key;
+  }
+  const commands = bot.plan(state, ctx, choice);
+  const missing = Object.entries(choice).filter(([partyId, key]) => {
+    const dest = commands.find((c) => c.type === 'set_destination' && c.partyId === partyId);
+    if (key === 'hold') return !!dest;
+    const [col, row, via] = key.split('_');
+    return !dest || dest.target.column !== Number(col) || dest.target.row !== Number(row) || (via ?? null) !== (dest.via ?? null);
+  }).map(([partyId]) => partyId);
+  if (missing.length) return { outcome: 'rejected-unfulfilled-choice', reason: `selected destinations not all realizable together (${missing.join(', ')})` };
+  const v = validatePlan(state, ctx, seat, commands);
+  if (v.errors.length) return { outcome: 'rejected-invalid-plan', errors: v.errors.map((e) => e.error) };
+  return { commands, choice };
+}
+
+/** The bounded response decision: Pass or the heuristic's prepared counter (null when none is prepared). */
+export function responsePacket(state, ctx, req, prepared) {
+  if (!prepared || prepared.pass) return null;
+  const top = req.stack[req.stack.length - 1];
+  const def = ctx.catalog.cards[state.cards[prepared.cardId]?.abilityId];
+  return [{ id: 'd1', subject: `the opponent's ${ctx.catalog.cards[top.defId]?.title ?? top.defId} is waiting to resolve`, options: [{ key: 'pass', text: 'let it resolve' }, { key: 'counter', text: `counter it with ${def?.title ?? 'a response'}${prepared.burns?.length ? `, burning ${prepared.burns.length} card(s)` : ''}` }] }];
+}
+
 /** The receipt outcome for a request that did not arrive as a usable reply. */
 const notArrived = (status) => ({ deadline: 'deadline-fallback', cancelled: 'cancelled-fallback', malformed: 'rejected-malformed-reply' })[status] ?? 'unavailable-fallback';
 
@@ -58,19 +126,7 @@ export class ModelDecider {
   }
 
   /** The permitted view at the decision boundary: public board facts for this seat. */
-  _view(state, ctx) {
-    const seat = this.seat;
-    const alive = Object.values(state.parties).filter((p) => p.alive && !p.retired);
-    const party = (p) => ({ piece: piece(p), at: at(p.region), members: Object.values(p.slots).filter((id) => id && state.members[id]?.alive).length, ...(p.commander ? { commander: true } : {}), ...(p.owner === seat ? { supply: Math.round((supplyOf(p) / ctx.U) * 10) / 10 } : {}) });
-    const cmd = (s) => Object.values(state.members).find((m) => m.commander && m.owner === s);
-    const capital = ctx.geo.toGlobal(other(seat), ctx.profile.board.capitalColumn, 1);
-    return {
-      seat, tick: state.tick, goal: `Win by moving a party center into the enemy Capital at ${at(capital)} or by killing the enemy Commander.`,
-      my_commander_hp: cmd(seat)?.alive ? Math.round(cmd(seat).hp / ctx.U) : 0, enemy_commander_hp: cmd(other(seat))?.alive ? Math.round(cmd(other(seat)).hp / ctx.U) : 0,
-      my_parties: alive.filter((p) => p.owner === seat).slice(0, 16).map(party),
-      enemy_parties: alive.filter((p) => p.owner !== seat).slice(0, 16).map(party),
-    };
-  }
+  _view(state, ctx) { return seatView(state, ctx, this.seat); }
 
   _ref(app, kind, phaseId, choiceId, input) {
     return {
@@ -154,16 +210,9 @@ export class ModelDecider {
   async plan(app, bot) {
     const state = app.state, ctx = app.ctx, gen = app.generation, fp = stateFingerprint(state);
     const fallback = freeze(bot.plan(state, ctx)); // stored before any request
-    const shortlist = bot.options(state, ctx).slice(0, 8);
-    if (!shortlist.length) return { commands: fallback, source: 'fallback', receipt: this._record({ kind: 'plan', tick: state.tick, outcome: 'no-decision', note: 'no party had a destination choice this Tick; no model request' }) };
-    const keyMap = new Map(); // `${decision}:${option}` → bot option key
-    const decisions = shortlist.map((d, i) => {
-      const p = state.parties[d.partyId];
-      const id = `d${i + 1}`;
-      keyMap.set(`${id}:hold`, 'hold');
-      return { id, subject: `${piece(p)}${p.commander ? ' (Commander)' : ''} at ${at(p.region)}`, options: [{ key: 'hold', text: 'no new destination this Tick' },
-        ...d.options.map((o, j) => { keyMap.set(`${id}:o${j + 1}`, o.key); return { key: `o${j + 1}`, text: `move to R${o.row}C${o.column}${o.attack ? ', attacking the enemy there' : ''}${o.joins ? ', picking up a Pawn on the way' : ''} (route cost ${o.cost})` }; })] };
-    });
+    const packet = planPacket(state, ctx, bot);
+    if (!packet) return { commands: fallback, source: 'fallback', receipt: this._record({ kind: 'plan', tick: state.tick, outcome: 'no-decision', note: 'no party had a destination choice this Tick; no model request' }) };
+    const { decisions } = packet;
     const view = this._view(state, ctx);
     const request = freeze({ schema: 'hapa.versus.decision-request/v1', ref: this._ref(app, 'plan', 'plan', null, { view, decisions }), view, decisions });
     const res = await this._ask(request, this.deadlines.plan);
@@ -180,26 +229,9 @@ export class ModelDecider {
       if (shape) return fallBack(`rejected-${res.proposal ? 'malformed' : res.receipt?.outcome ?? 'empty'}`, { reason: shape, proposal: res.proposal ?? null });
       // explicit abstention: no choices means "no requested destination", which is the fallback, not a model move
       if (!res.proposal.choices.length) return fallBack('abstained', { proposal: res.proposal });
-      const choice = {};
-      const seen = new Set();
-      for (const c of res.proposal.choices) {
-        const key = keyMap.get(`${c.decision}:${c.option}`);
-        if (!key || seen.has(c.decision)) return fallBack('rejected-invalid-choice', { proposal: res.proposal });
-        seen.add(c.decision);
-        choice[shortlist[Number(c.decision.slice(1)) - 1].partyId] = key;
-      }
-      const commands = bot.plan(state, ctx, choice);
-      // faithful application: every selected destination must be in the plan (joint funding can
-      // make a second choice unaffordable); otherwise the proposal is not admitted at all
-      const missing = Object.entries(choice).filter(([partyId, key]) => {
-        const dest = commands.find((c) => c.type === 'set_destination' && c.partyId === partyId);
-        if (key === 'hold') return !!dest;
-        const [col, row, via] = key.split('_');
-        return !dest || dest.target.column !== Number(col) || dest.target.row !== Number(row) || (via ?? null) !== (dest.via ?? null);
-      }).map(([partyId]) => partyId);
-      if (missing.length) return fallBack('rejected-unfulfilled-choice', { proposal: res.proposal, reason: `selected destinations not all realizable together (${missing.join(', ')})` });
-      const v = validatePlan(state, ctx, this.seat, commands);
-      if (v.errors.length) return fallBack('rejected-invalid-plan', { proposal: res.proposal, errors: v.errors.map((e) => e.error) });
+      const real = realizePlanChoice(state, ctx, this.seat, bot, packet, res.proposal.choices);
+      if (!real.commands) return fallBack(real.outcome, { proposal: res.proposal, ...(real.reason ? { reason: real.reason } : {}), ...(real.errors ? { errors: real.errors } : {}) });
+      const { commands, choice } = real;
       return { commands, source: 'model', receipt: this._record({ ...base, outcome: 'admitted', admitted: true, proposal: res.proposal, choice, commands: commands.length }) };
     } catch (e) {
       return fallBack('rejected-error', { error: e.message });
@@ -213,10 +245,8 @@ export class ModelDecider {
   async respond(app, bot, req) {
     const state = app.state, ctx = app.ctx, gen = app.generation, fp = stateFingerprint(state);
     const fallback = freeze(bot.choose(req, state, ctx));
-    if (fallback.pass) return fallback; // nothing to decide: no counter is available
-    const top = req.stack[req.stack.length - 1];
-    const def = ctx.catalog.cards[state.cards[fallback.cardId]?.abilityId];
-    const decisions = [{ id: 'd1', subject: `the opponent's ${ctx.catalog.cards[top.defId]?.title ?? top.defId} is waiting to resolve`, options: [{ key: 'pass', text: 'let it resolve' }, { key: 'counter', text: `counter it with ${def?.title ?? 'a response'}${fallback.burns?.length ? `, burning ${fallback.burns.length} card(s)` : ''}` }] }];
+    const decisions = responsePacket(state, ctx, req, fallback);
+    if (!decisions) return fallback; // nothing to decide: no counter is available
     const view = this._view(state, ctx);
     const request = freeze({ schema: 'hapa.versus.decision-request/v1', ref: this._ref(app, 'response', req.choiceId.replace(/[^A-Za-z0-9:._-]/g, '.'), req.choiceId, { view, decisions }), view, decisions });
     const res = await this._ask(request, this.deadlines.response);

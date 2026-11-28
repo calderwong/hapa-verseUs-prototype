@@ -1,0 +1,93 @@
+/**
+ * Independent player post-mortems and lesson hypotheses (design §4.4, §6; HF13-05/06).
+ *
+ * After verification, each seat gets its own bounded evidence pack: the verified result, the
+ * statistics, that seat's own frozen decision notes, and selected public events, every item with a
+ * short citation ID. The two reviews are generated separately (neither sees the other's). A review
+ * may cite only IDs in its own pack; the owner enforces that with an enum, and this host checks it
+ * again, together with basic factual consistency against the verified result. Axioms become lesson
+ * records with status `hypothesis`; nothing here changes a contestant.
+ */
+import { canonical, hashOf, newId } from './contract.js';
+import { REVIEW_V1 } from './harness.js';
+
+export const EVIDENCE_REVISION = 'evidence-pack/1';
+const MAX_BYTES = 22000, MAX_CITES = 150;
+const bytes = (s) => new TextEncoder().encode(s).length;
+const cut = (s, n) => (typeof s === 'string' && s.length > n ? `${s.slice(0, n - 1)}…` : s ?? '');
+export const decisionRef = (d) => (d.kind === 'plan' ? `D-T${d.tick}-${d.seat}` : `D-T${d.tick}-${d.seat}-${d.decisionId.slice(d.decisionId.indexOf(`.T${d.tick}.`) + `.T${d.tick}.`.length)}`);
+export const eventRef = (e) => `E-${e.seq}`;
+export const tickRef = (t) => `T-${t}`;
+
+/**
+ * Build one seat's evidence pack. Returns { evidence, citations, index, selection }.
+ * `index` maps each citation to { kind, tick, decisionId?, eventSeq? } for links back into the replay.
+ */
+export function evidencePack({ seat, stats, decisions, events, manifest, agents, termination }) {
+  const own = decisions.filter((d) => d.seat === seat);
+  const index = {};
+  const ownerOf = (memberId) => (memberId?.startsWith('A.') ? 'A' : memberId?.startsWith('B.') ? 'B' : null);
+  // key public events (both sides): contacts, defeats, Commander deaths, breaches, the end
+  const keyTypes = new Set(['contact', 'party_defeated', 'breach_advanced', 'match_ended', 'ability_announced', 'response_announced']);
+  let keyEvents = events.filter((e) => keyTypes.has(e.type) || (e.type === 'member_died' && e.commander));
+  // per-Tick casualty rows (both sides)
+  const byTick = new Map();
+  for (const e of events) if (e.type === 'member_died') { const r = byTick.get(e.tick) ?? { A: 0, B: 0 }; r[ownerOf(e.memberId)]++; byTick.set(e.tick, r); }
+  const tickRows = [...byTick.entries()].map(([t, r]) => ({ ref: tickRef(t), tick: t, casualties: r }));
+  const decRow = (d) => ({ ref: decisionRef(d), tick: d.tick, kind: d.kind, producer: d.producer, outcome: d.outcome,
+    summary: cut(d.explanation?.summary ?? d.explanation?.reason ?? '', 140),
+    choices: (d.explanation?.choices ?? []).slice(0, 4).map((c) => ({ subject: cut(c.subject, 50), chosen: cut(c.chosen, 70), why: cut(c.why ?? '', 100), expect: cut(c.expect ?? '', 70) })),
+    ...(d.explanation?.attempted ? { attempted_not_executed: cut(d.explanation.attempted.summary, 100) } : {}) });
+  let ownRows = own.filter((d) => d.producer === 'model' || d.explanation?.attempted || d.kind === 'response').map(decRow);
+  const result = stats.result;
+  const pack = () => ({
+    revision: EVIDENCE_REVISION, seat, opponent_seat: seat === 'A' ? 'B' : 'A',
+    match: { id: manifest.matchId, profile: manifest.profile.id ?? manifest.profile.profileId ?? null, rules: manifest.rulesVersion, ticks: stats.ticks },
+    you: { agent: agents[seat].key, scope: 'model-assisted shortlist play: you chose destinations among a legal shortlist and Pass/counter; funding, cards and formation were heuristic' },
+    opponent: { agent: agents[seat === 'A' ? 'B' : 'A'].key },
+    verified_result: { ...result, replay_verified: stats.verification.ok, termination: termination?.reason ?? null, you_won: result?.winner === seat, you_lost: !!result?.winner && result.winner !== seat },
+    stats: { casualties: stats.game.casualties, first_engagement_tick: stats.game.firstEngagementTick, supply_loaded: stats.game.supplyLoaded, mana_burned: stats.game.manaBurned, merges: stats.game.merges, engagements: stats.game.engagements,
+      your_decisions: { model: stats.agent[seat].producers.model, fallback: stats.agent[seat].producers.heuristicFallback, heuristic: stats.agent[seat].producers.heuristic } },
+    your_decisions: ownRows,
+    events: keyEvents.map((e) => ({ ref: eventRef(e), tick: e.tick, type: e.type, ...(e.type === 'contact' ? { a: e.a, b: e.b } : {}), ...(e.type === 'party_defeated' ? { party: e.partyId } : {}), ...(e.type === 'member_died' ? { commander_of: ownerOf(e.memberId) } : {}), ...(e.type === 'match_ended' ? { result: e.result, winner: e.winner, reasons: (e.reasons ?? []).map((r) => r.reason) } : {}), ...(e.title ? { card: e.title, by: e.seat } : {}) })),
+    casualties_by_tick: tickRows,
+  });
+  // keep the pack within the owner's bounds: thin decisions evenly, then events, keeping the ends
+  let selection = 'complete';
+  const thin = (xs, n) => { if (xs.length <= n) return xs; const out = []; for (let i = 0; i < n; i++) out.push(xs[Math.round((i * (xs.length - 1)) / (n - 1))]); return [...new Set(out)]; };
+  let p = pack();
+  const count = (x) => x.your_decisions.length + x.events.length + x.casualties_by_tick.length;
+  for (let n = ownRows.length; (bytes(canonical(p)) > MAX_BYTES || count(p) > MAX_CITES) && n > 6; n = Math.floor(n * 0.8)) { ownRows = thin(ownRows, n); selection = 'selected'; p = pack(); }
+  for (let n = keyEvents.length; (bytes(canonical(p)) > MAX_BYTES || count(p) > MAX_CITES) && n > 8; n = Math.floor(n * 0.8)) { keyEvents = thin(keyEvents, n); selection = 'selected'; p = pack(); }
+  p.selection = selection === 'complete' ? 'complete: every own model-related decision and every key event' : 'selected: decisions and events thinned evenly to fit the owner bounds (the review did not see every moment)';
+  for (const d of p.your_decisions) index[d.ref] = { kind: 'decision', tick: d.tick, decisionId: own.find((x) => decisionRef(x) === d.ref)?.decisionId };
+  for (const e of p.events) index[e.ref] = { kind: 'event', tick: e.tick, eventSeq: Number(e.ref.slice(2)) };
+  for (const r of p.casualties_by_tick) index[r.ref] = { kind: 'tick', tick: r.tick };
+  return { evidence: p, citations: Object.keys(index), index, selection };
+}
+
+export function reviewRequest({ runId, matchId, seat, agent, pack, verification, reviewId }) {
+  return { schema: REVIEW_V1, ref: { run_id: runId, match_id: matchId, seat, participant_id: agent.participantId, participant_revision: agent.participantRevision, agent_instance_id: agent.instanceId, agent_config_hash: agent.configHash,
+    review_id: reviewId, evidence_hash: hashOf(pack.evidence), verified_final_fingerprint: verification.finalFingerprint, verified_result: verification.outcome ? `${verification.outcome.result}${verification.outcome.winner ? `:${verification.outcome.winner}` : ''}` : 'unfinished' },
+  evidence: pack.evidence, citations: pack.citations };
+}
+
+/** Host-side checks: every reference resolves in this seat's pack; the stated outcome agrees with the verified one. */
+export function checkReview(review, pack, seat, verification) {
+  const refs = [...review.decisive_moments.map((m) => m.ref), ...['worked', 'failed', 'expectation_gaps', 'changes', 'axioms'].flatMap((k) => (review[k] ?? []).flatMap((x) => x.refs ?? []))];
+  const unresolved = refs.filter((r) => !pack.index[r]);
+  const flags = [];
+  const won = verification.outcome?.winner === seat, lost = !!verification.outcome?.winner && !won;
+  const said = `${review.outcome} ${review.strategy}`.toLowerCase();
+  if (won && /\b(i|we) (lost|was defeated)\b|\bmy (loss|defeat)\b/.test(said)) flags.push('says it lost; the verified result is a win');
+  if (lost && /\b(i|we) won\b|\bmy (win|victory)\b/.test(said)) flags.push('says it won; the verified result is a loss');
+  return { refs: refs.length, unresolved, flags, ok: !unresolved.length && !flags.length };
+}
+
+/** Lesson hypotheses from a review's axioms (never promoted here). */
+export function lessonsFrom(review, { runId, matchId, seat, agent, reviewId, index, profileId }) {
+  return (review.axioms ?? []).map((a) => ({ lessonId: newId('lesson'), claim: a.claim, when_applicable: a.when, suggested_action: a.action,
+    supporting_refs: (a.refs ?? []).map((r) => ({ ref: r, matchId, ...index[r] })), counterexamples: [], rules_profile: profileId, agent_revision: agent.configHash, agent_key: agent.key, seat,
+    status: 'hypothesis', confidence: 'unknown (self-proposed from one game)', parent_or_supersedes: null, source: { runId, matchId, reviewId },
+    test_plan: 'compare a revision that applies this lesson against the frozen control on held-out seeds, both seat assignments' }));
+}

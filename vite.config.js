@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { HARBOR_PATHS, MESH_PLAYERS, matchOwnerRoute, readToken } from './src/hapa/host/owner-routes.js';
+import { competitionApi } from './src/hapa/host/competition-api.js';
 
 const ROOT = import.meta.dirname;
 const PORT = 5199;
@@ -70,14 +71,18 @@ function ownerProxies() {
 
 // The Versus page imports Luminati's engine straight from the vendored Hapa fork. The dev server
 // binds 127.0.0.1 only.
+// The AI competition API (issue #9): read-only artifacts plus create/start/stop through the CLI.
+const competition = { name: 'hapa-competition-api', configureServer: (s) => { s.middlewares.use(competitionApi(ROOT, crossSite)); }, configurePreviewServer: (s) => { s.middlewares.use(competitionApi(ROOT, crossSite)); } };
+
 export default defineConfig({
   root: ROOT,
+  plugins: [competition],
   server: { host: '127.0.0.1', port: PORT, strictPort: true, open: false, fs: { allow: [ROOT] }, proxy: ownerProxies() },
   preview: { host: '127.0.0.1', port: 5200, strictPort: true, proxy: ownerProxies() },
   build: {
     outDir: 'dist',
     target: 'es2022',
     chunkSizeWarningLimit: 2500,
-    rollupOptions: { input: { index: resolve(ROOT, 'index.html'), versus: resolve(ROOT, 'versus.html'), redFrame: resolve(ROOT, 'red-frame.html'), meshFrame: resolve(ROOT, 'mesh-frame.html') } },
+    rollupOptions: { input: { index: resolve(ROOT, 'index.html'), versus: resolve(ROOT, 'versus.html'), redFrame: resolve(ROOT, 'red-frame.html'), meshFrame: resolve(ROOT, 'mesh-frame.html'), competition: resolve(ROOT, 'competition.html') } },
   },
 });

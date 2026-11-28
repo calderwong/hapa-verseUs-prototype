@@ -1,0 +1,221 @@
+/**
+ * The recorded-game viewer (Addendum 13 HF13-03; issue #9). It opens a run's exact journal
+ * projection, recomputes each Tick from the recorded plans and answers through the shared rules,
+ * and shows both players' declared decisions, the statistics and the two post-mortems, with every
+ * citation linked back to its moment. It never constructs a controller or calls an inference owner:
+ * a recorded game plays here even when the model and the Harness are offline.
+ */
+import { h } from '../presentation/dom.js';
+import { createContext } from '../rules/context.js';
+import { initializeMatch, stateFingerprint } from '../rules/state.js';
+import { beginCount, runTick, replayChooser } from '../rules/match.js';
+import { decisionRef } from './review.js';
+
+const api = (path, opts) => fetch(`/competition-api/${path}`, opts).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error ?? r.status); return j; });
+const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-hapa-intent': 'first-party' }, body: JSON.stringify(body ?? {}) });
+const app = document.getElementById('app');
+const ui = { runs: [], runId: null, run: null, matchId: null, match: null, frames: null, tick: 0, tab: 'decisions', playing: false, focus: null, error: null };
+const seatCls = (s) => `seat${s}`;
+const badge = (p) => h('span', { class: `badge p-${p}` }, p);
+const fmt = (x) => (x == null ? '—' : typeof x === 'number' ? (Number.isInteger(x) ? String(x) : x.toFixed(2)) : String(x));
+
+/** Recompute every Tick's state from the recorded inputs (rules only; no controller). */
+function recompute(replay) {
+  const ctx = createContext(replay.manifest), state = initializeMatch(replay.manifest);
+  const snap = (events) => ({ tick: state.tick, fp: stateFingerprint(state), outcome: state.outcome ?? null, events,
+    members: Object.values(state.members).filter((m) => m.alive).map((m) => ({ x: m.x / ctx.geo.pitch, y: m.y / ctx.geo.pitch, owner: m.owner, commander: m.commander, hp: m.hp / m.maxHp })),
+    parties: Object.values(state.parties).filter((p) => p.alive && !p.retired).map((p) => ({ id: p.id, owner: p.owner, piece: p.mount ?? 'pawn', x: p.x / ctx.geo.pitch, y: p.y / ctx.geo.pitch, dest: p.destination ? { c: p.destination.column, r: p.destination.row } : null })) });
+  const frames = [snap([])];
+  let ok = stateFingerprint(state) === replay.initialFingerprint, problem = ok ? null : 'initial state differs';
+  for (const t of replay.ticks) {
+    const minted = beginCount(state, ctx);
+    const r = runTick(state, ctx, t.plans, replayChooser(t.choices));
+    const f = snap([...minted, ...r.events]);
+    if (ok && f.fp !== t.fingerprint) { ok = false; problem = `checkpoint differs at Tick ${t.tick}`; }
+    frames.push(f);
+  }
+  if (ok && replay.finalFingerprint && frames.at(-1).fp !== replay.finalFingerprint) { ok = false; problem = 'final fingerprint differs'; }
+  return { frames, ok, problem, ctx };
+}
+
+function drawBoard(canvas) {
+  const f = ui.frames?.frames[ui.tick]; if (!f) return;
+  const { ctx } = ui.frames, cols = ctx.geo.columns, rows = ctx.geo.rows, cell = 44, W = cols * cell, H = rows * cell;
+  canvas.width = W * 2; canvas.height = H * 2;
+  const g = canvas.getContext('2d'); g.scale(2, 2);
+  g.fillStyle = '#0c1116'; g.fillRect(0, 0, W, H);
+  // row 1 is seat A's home (drawn at the bottom); capitals marked
+  const yOf = (y) => H - y * cell, xOf = (x) => x * cell;
+  for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) { g.strokeStyle = '#223040'; g.strokeRect(c * cell + 0.5, r * cell + 0.5, cell - 1, cell - 1); }
+  const cap = ctx.profile.board.capitalColumn;
+  g.strokeStyle = '#e8c46a'; g.lineWidth = 2;
+  g.strokeRect((cap - 1) * cell + 2, H - cell + 2, cell - 4, cell - 4); g.strokeRect((cols - cap) * cell + 2, 2, cell - 4, cell - 4); g.lineWidth = 1;
+  // this Tick's contacts and deaths
+  for (const e of f.events) if (e.type === 'member_died') { /* drawn after */ }
+  for (const p of f.parties) if (p.dest) { g.strokeStyle = p.owner === 'A' ? 'rgba(111,180,255,.35)' : 'rgba(255,154,106,.35)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(xOf(p.x), yOf(p.y)); g.lineTo((p.dest.c - 0.5) * cell, H - (p.dest.r - 0.5) * cell); g.stroke(); g.setLineDash([]); }
+  for (const m of f.members) {
+    g.fillStyle = m.owner === 'A' ? '#6fb4ff' : '#ff9a6a'; g.globalAlpha = 0.35 + 0.65 * m.hp;
+    g.beginPath(); g.arc(xOf(m.x), yOf(m.y), m.commander ? 5 : 3, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    if (m.commander) { g.strokeStyle = '#e8c46a'; g.lineWidth = 2; g.beginPath(); g.arc(xOf(m.x), yOf(m.y), 7, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1; }
+  }
+  g.font = '10px system-ui'; g.fillStyle = '#e6e1d6';
+  for (const p of f.parties) g.fillText(p.piece[0].toUpperCase(), xOf(p.x) + 6, yOf(p.y) - 6);
+  const deaths = f.events.filter((e) => e.type === 'member_died').length, contacts = f.events.filter((e) => e.type === 'contact').length;
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(4, 4, 210, 18); g.fillStyle = '#e6e1d6';
+  g.fillText(`Tick ${f.tick}${f.outcome ? ` · ${f.outcome.result} ${f.outcome.winner ?? ''}` : ''} · contacts ${contacts} · casualties ${deaths}`, 8, 17);
+}
+
+function go(tick, focus = null) { ui.tick = Math.max(0, Math.min(ui.frames.frames.length - 1, tick)); if (focus) ui.focus = focus; render(); }
+
+/** A citation link from a review (or the stats) back to its moment. */
+function cite(ref, index, seat) {
+  const ix = index?.[ref];
+  if (!ix) return h('span', { class: 'badge', title: 'not in this pack' }, `${ref}?`);
+  return h('button', { class: 'link mono', title: `${ix.kind} at Tick ${ix.tick}`, onclick: () => { ui.tab = ix.kind === 'decision' ? 'decisions' : ui.tab; go(ix.tick, ix.decisionId ?? `${seat}:${ref}`); } }, ref);
+}
+
+function decisionCard(d) {
+  const e = d.explanation ?? {}, x = d.execution;
+  return h('div', { class: `dec ${ui.focus === d.decisionId ? 'focus' : ''}`, id: d.decisionId },
+    h('div', {}, h('b', { class: seatCls(d.seat) }, `${d.seat} · ${d.agentKey}`), ' ', h('span', { class: 'dim' }, `${d.kind} · `), badge(d.producer), h('span', { class: 'dim small' }, d.outcome), ' ', h('span', { class: 'mono dim' }, decisionRef(d))),
+    e.kind === 'declared' || e.kind === 'remark-only' ? h('div', {},
+      e.summary ? h('div', {}, h('i', {}, e.summary)) : null,
+      ...(e.choices ?? []).map((c) => h('div', { class: 'choice' }, h('b', {}, c.subject), ' → ', c.chosen, c.why ? h('div', { class: 'small' }, `why: ${c.why}`, c.expect ? ` · expect: ${c.expect}` : '', c.risk ? ` · risk: ${c.risk}` : '') : null)),
+      e.alternative ? h('div', { class: 'small dim' }, `alternative: ${e.alternative}`) : null,
+      e.missing ? h('div', { class: 'note small' }, `missing: ${e.missing}`) : null) : null,
+    e.kind === 'none' ? h('div', { class: 'small dim' }, e.reason) : null,
+    e.attempted ? h('div', { class: 'note small' }, 'Attempted, not executed: ', h('i', {}, e.attempted.summary || '(no summary)'), ' — ', (e.attempted.choices ?? []).map((c) => `${c.subject} → ${c.chosen}`).join('; ')) : null,
+    d.reason ? h('div', { class: 'small dim' }, `reason: ${d.reason}`) : null,
+    d.commandProducers?.length ? h('div', { class: 'small dim' }, `commands: ${d.commandProducers.map((c) => `${c.type.replace('set_', '')}${c.producer === 'model' ? '*' : ''}`).join(', ')} (* model-chosen)`) : null,
+    x ? h('div', { class: 'small dim' }, `call: ${x.status}${x.receiptOutcome ? ` / ${x.receiptOutcome}` : ''} · ${fmt(x.latencyMs ?? x.ms)} ms${x.usage ? ` · ${x.usage.prompt_tokens}→${x.usage.completion_tokens} tokens` : ' · usage not reported'}${x.served?.model ? ` · served ${x.served.model}` : ''}`) : null);
+}
+
+function reviewPanel(seat) {
+  const all = ui.match.reviews[seat] ?? [];
+  const r = all.at(-1);
+  if (!r) return h('p', { class: 'dim' }, 'No review record yet (pending).');
+  const head = h('div', { class: 'kv small' }, h('span', {}, 'status'), h('span', {}, r.status, r.reason ? ` — ${r.reason}` : ''), h('span', {}, 'agent'), h('span', {}, `${r.agentKey} (${r.agentInstanceId})`),
+    h('span', {}, 'evidence'), h('span', {}, `${r.selection} · ${r.citations} citations · `, h('span', { class: 'mono' }, r.evidenceHash.slice(0, 16))),
+    r.receipt ? h('span', {}, 'call') : null, r.receipt ? h('span', {}, `${r.receipt.outcome} · ${fmt(r.receipt.latency_ms ?? r.ms)} ms · ${r.receipt.usage ? `${r.receipt.usage.prompt_tokens}→${r.receipt.usage.completion_tokens} tokens` : 'usage not reported'}${r.receipt.served?.model ? ` · ${r.receipt.served.model}` : ''}`) : null,
+    r.check ? h('span', {}, 'checked') : null, r.check ? h('span', {}, r.check.ok ? `every citation resolves (${r.check.refs})` : `unresolved ${r.check.unresolved.join(', ') || '—'}; ${r.check.flags.join('; ')}`) : null,
+    all.length > 1 ? h('span', {}, 'attempts') : null, all.length > 1 ? h('span', {}, all.map((x) => x.status).join(' → ')) : null);
+  const v = r.review;
+  if (!v) return h('div', {}, head);
+  const claims = (title, xs, k = 'claim') => (xs?.length ? h('div', {}, h('h3', {}, title), ...xs.map((c) => h('div', { class: 'choice' }, c[k], ' ', ...(c.refs ?? []).map((x) => cite(x, r.index, seat)), c.assumption ? h('div', { class: 'small dim' }, `assumes: ${c.assumption}`) : null))) : null);
+  return h('div', {}, head,
+    h('p', { class: 'small dim' }, `Written by seat ${seat} from its own evidence pack, without seeing the other review. Declared reflection, not a transcript of internal reasoning; alternatives are hypotheses.`),
+    h('h3', {}, 'Strategy'), h('div', {}, v.strategy), h('h3', {}, 'Outcome'), h('div', {}, v.outcome),
+    h('h3', {}, 'Decisive moments'), ...v.decisive_moments.map((m) => h('div', { class: 'choice' }, cite(m.ref, r.index, seat), ' ', m.note)),
+    claims('What worked', v.worked), claims('What failed', v.failed), claims('Expectation vs outcome', v.expectation_gaps), claims('What I would change', v.changes, 'change'),
+    v.axioms?.length ? h('div', {}, h('h3', {}, 'Candidate axioms (hypotheses)'), ...v.axioms.map((a) => h('div', { class: 'choice' }, h('b', {}, a.claim), h('div', { class: 'small' }, `when: ${a.when} · do: ${a.action} `, ...(a.refs ?? []).map((x) => cite(x, r.index, seat)))))) : null,
+    v.uncertainties?.length ? h('div', {}, h('h3', {}, 'Uncertainties'), ...v.uncertainties.map((u) => h('div', { class: 'choice small' }, u))) : null);
+}
+
+function statsPanel() {
+  const s = ui.match.stats; if (!s) return h('p', { class: 'dim' }, 'Statistics not projected yet.');
+  const seats = ['A', 'B'], a = s.agent;
+  const row = (label, f) => h('tr', {}, h('th', {}, label), ...seats.map((x) => h('td', {}, fmt(f(a[x], x)))));
+  return h('div', {},
+    h('div', { class: 'kv' }, h('span', {}, 'result'), h('span', {}, s.result ? `${s.result.result}${s.result.winner ? ` — ${s.result.winner} (${a[s.result.winner].agentKey})` : ''}` : 'none'),
+      h('span', {}, 'termination'), h('span', {}, `${s.termination.reason}${s.termination.note ? ` — ${s.termination.note}` : ''}`), h('span', {}, 'Ticks'), h('span', {}, s.ticks),
+      h('span', {}, 'replay'), h('span', {}, `${s.verification.status}${s.verification.ok ? ' · verified' : ` · ${s.verification.problem}`}`)),
+    h('h3', {}, 'Game (from verified events)'),
+    h('table', {}, h('tr', {}, h('th', {}), ...seats.map((x) => h('th', { class: seatCls(x) }, `${x} · ${a[x].agentKey}`))),
+      row('casualties', (_, x) => s.game.casualties[x]), row('Supply loaded', (_, x) => s.game.supplyLoaded[x]), row('Mana burned', (_, x) => s.game.manaBurned[x]), row('Mana expired', (_, x) => s.game.manaExpired[x]), row('unused cards replaced', (_, x) => s.game.replacedUnused[x])),
+    h('div', { class: 'small dim' }, `first engagement Tick ${fmt(s.game.firstEngagementTick)} · engagements ${s.game.engagements} · merges ${s.game.merges} · damage physical ${fmt(s.game.damage.physical)} / magic ${fmt(s.game.damage.magic)}`),
+    h('h3', {}, 'Agents (from decision records and receipts)'),
+    h('table', {}, h('tr', {}, h('th', {}), ...seats.map((x) => h('th', { class: seatCls(x) }, x))),
+      row('decisions (plan / response)', (q) => `${q.decisions} (${q.planDecisions} / ${q.responseDecisions})`), row('model-eligible / requested', (q) => `${q.modelEligible} / ${q.requested}`),
+      row('producers', (q) => Object.entries(q.producers).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ')), row('fallback rate (of requested)', (q) => q.fallbackRate),
+      row('commands model / heuristic', (q) => `${q.commands.model} / ${q.commands.heuristic}`), row('latency p50 / p90 / max ms', (q) => (q.latencyMs ? `${q.latencyMs.p50} / ${q.latencyMs.p90} / ${q.latencyMs.max}` : null)),
+      row('tokens in → out', (q) => (q.tokens ? `${q.tokens.input} → ${q.tokens.output}${q.tokens.unreportedCalls ? ` (+${q.tokens.unreportedCalls} unreported)` : ''}` : null)),
+      row('explanations declared / remark / none', (q) => `${q.explanations.declared} / ${q.explanations.remarkOnly} / ${q.explanations.none}`)),
+    h('p', { class: 'small dim' }, 'Experiment statistics: not human or online standings.'));
+}
+
+function matchView() {
+  const m = ui.match, fr = ui.frames, f = fr.frames[ui.tick];
+  const canvas = h('canvas', { 'aria-label': `Board at Tick ${f.tick}`, role: 'img' });
+  const here = m.decisions.filter((d) => d.tick === f.tick);
+  const tabs = [['decisions', 'Decisions'], ['stats', 'Stats'], ['A', 'Player A review'], ['B', 'Player B review'], ['lessons', 'Lessons'], ['all', 'All decisions'], ['replay', 'Replay & identity']];
+  const body = ui.tab === 'decisions' ? h('div', {}, h('p', { class: 'small dim' }, `Tick ${f.tick}: declared decision notes (written with the choice, before its result). Producers are attributed separately.`), ...(here.length ? here.map(decisionCard) : [h('p', { class: 'dim' }, ui.tick === 0 ? 'The opening position (no decisions yet).' : 'No decisions recorded for this Tick.')]))
+    : ui.tab === 'stats' ? statsPanel() : ui.tab === 'A' || ui.tab === 'B' ? reviewPanel(ui.tab)
+    : ui.tab === 'lessons' ? h('div', {}, h('p', { class: 'small dim' }, 'Lesson hypotheses proposed by the reviews. None is applied to any contestant; applying one would create a new agent revision.'), ...(m.lessons.length ? m.lessons.map((l) => h('div', { class: 'dec' }, h('b', {}, l.claim), h('div', { class: 'small' }, `when: ${l.when_applicable} · do: ${l.suggested_action}`), h('div', { class: 'small dim' }, `${l.status} · ${l.agent_key} (seat ${l.seat}) · confidence ${l.confidence} · `, ...l.supporting_refs.map((r) => h('button', { class: 'link mono', onclick: () => go(r.tick, r.decisionId) }, r.ref)), ` · test: ${l.test_plan}`))) : [h('p', { class: 'dim' }, 'None.')]))
+    : ui.tab === 'all' ? h('div', { class: 'list' }, h('table', {}, h('tr', {}, h('th', {}, 'Tick'), h('th', {}, 'seat'), h('th', {}, 'kind'), h('th', {}, 'producer'), h('th', {}, 'summary')), ...m.decisions.map((d) => h('tr', {}, h('td', {}, h('button', { class: 'link', onclick: () => { ui.tab = 'decisions'; go(d.tick, d.decisionId); } }, d.tick)), h('td', { class: seatCls(d.seat) }, d.seat), h('td', {}, d.kind), h('td', {}, badge(d.producer)), h('td', { class: 'small' }, d.explanation?.summary ?? d.explanation?.reason ?? '')))))
+    : h('div', { class: 'kv small' }, h('span', {}, 'match'), h('span', { class: 'mono' }, m.match.matchId), h('span', {}, 'pair'), h('span', { class: 'mono' }, m.match.pairId), h('span', {}, 'scenario'), h('span', {}, `game seed ${m.match.scenario.gameSeed}, heuristic seeds A ${m.match.scenario.botSeeds.A} / B ${m.match.scenario.botSeeds.B}`),
+      h('span', {}, 'replay (recorded)'), h('span', {}, m.verification ? `${m.verification.status} · ${m.verification.ok ? 'verified by the runner' : m.verification.problem}` : 'not verified yet'),
+      h('span', {}, 'replay (recomputed here)'), h('span', {}, fr.ok ? `every checkpoint matches · final ${fr.frames.at(-1).fp.slice(7, 23)}…` : `DIFFERS: ${fr.problem}`),
+      h('span', {}, 'replay hash'), h('span', { class: 'mono' }, m.replayHash), h('span', {}, 'adapter'), h('span', {}, `${m.run.adapter} — ${m.run.actionScope.label}`),
+      h('span', {}, 'planning'), h('span', {}, `${m.run.planningSchedule}; agreement ${m.run.game.agreementPolicy}`), h('span', {}, 'rules'), h('span', {}, `${m.run.game.profileId} · ${m.run.game.rulesVersion}`),
+      ...['A', 'B'].flatMap((s) => { const a = m.run.agents[m.match.seats[s]]; return [h('span', { class: seatCls(s) }, `seat ${s}`), h('span', { class: 'mono' }, `${m.match.seats[s]} · ${a.mode} · ${a.participantId}@${a.participantRevision} · config ${a.configHash.slice(0, 16)}`)]; }),
+      h('span', {}, 'owner'), h('span', {}, m.run.owner ? `${m.run.owner.capabilities.provider?.model} (${m.run.owner.capabilities.provider?.kind}) · explained ${m.run.owner.capabilities.explained} · review ${m.run.owner.capabilities.review}` : 'none (heuristic only)'),
+      h('span', {}, 'opened'), h('span', {}, `${m.opened} time(s) (a reopen replays the record without re-inference)`));
+  const out = h('section', {},
+    h('div', { class: 'row' }, h('button', { onclick: () => { ui.matchId = null; ui.match = null; history.replaceState(null, '', `#${ui.runId}`); render(); } }, '← Run'), ' ',
+      h('b', {}, `${m.match.seats.A} (A) vs ${m.match.seats.B} (B)`), h('span', { class: 'dim' }, ` · seed ${m.match.scenario.gameSeed} · ${m.termination ? `${m.termination.outcome.result}${m.termination.outcome.winner ? ` ${m.termination.outcome.winner}` : ''} at Tick ${m.termination.ticks} (${m.termination.reason})` : 'in progress'}`)),
+    h('div', { class: 'match' },
+      h('div', { class: 'board' }, canvas,
+        h('div', { class: 'transport' },
+          h('button', { 'aria-label': 'First Tick', onclick: () => go(0) }, '⏮'), h('button', { 'aria-label': 'Previous Tick', onclick: () => go(ui.tick - 1) }, '◀'),
+          h('button', { 'aria-label': ui.playing ? 'Pause' : 'Play', onclick: () => { ui.playing = !ui.playing; render(); } }, ui.playing ? '⏸' : '▶'),
+          h('button', { 'aria-label': 'Next Tick', onclick: () => go(ui.tick + 1) }, '▶|'), h('button', { 'aria-label': 'Last Tick', onclick: () => go(fr.frames.length - 1) }, '⏭'),
+          h('input', { type: 'range', min: 0, max: fr.frames.length - 1, value: ui.tick, 'aria-label': 'Tick', oninput: (e) => go(Number(e.target.value)) }), h('span', { class: 'mono' }, `${f.tick}/${fr.frames.length - 1}`)),
+        h('p', { class: 'small dim' }, 'Recomputed here from the recorded plans and answers through the shared rules — no controller or model is called. ← → step, space plays. A at the bottom (blue), B at the top (orange); gold rings mark Commanders and Capitals.')),
+      h('div', {}, h('div', { class: 'tabs', role: 'tablist' }, ...tabs.map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(ui.tab === k), onclick: () => { ui.tab = k; render(); } }, l))), body)));
+  requestAnimationFrame(() => { drawBoard(canvas); if (ui.focus) document.getElementById(ui.focus)?.scrollIntoView({ block: 'nearest' }); });
+  return out;
+}
+
+function runView() {
+  const r = ui.run, b = r.budget;
+  return h('section', {},
+    h('h2', {}, r.label ?? r.runId, ' ', h('span', { class: 'dim small' }, `${r.purpose} · ${r.state}${r.running ? ` · running (pid ${r.running})` : ''}${r.stopRequested ? ' · stop requested' : ''}`)),
+    h('div', { class: 'row' }, h('button', { class: 'primary', disabled: !!r.running || r.state === 'finished', onclick: async () => { await post(`runs/${r.runId}/start`).catch((e) => alert(e.message)); setTimeout(load, 800); } }, r.state === 'finished' ? 'Finished' : r.records > 1 ? 'Resume' : 'Start'), ' ',
+      h('button', { disabled: !r.running, onclick: async () => { await post(`runs/${r.runId}/stop`); load(); } }, 'Stop at next safe point'), ' ', h('button', { onclick: load }, 'Refresh')),
+    h('p', { class: 'small dim' }, `Budget: decision calls ${b.decisionCalls.charged}/${b.limits.decisionCalls} (unknown ${b.decisionCalls.unknown}) · reviews ${b.reviewCalls.charged} used, ${b.reviewCalls.reserved} reserved of ${b.limits.reviewCalls} · tokens ${b.tokens.input}→${b.tokens.output}${b.tokens.callsWithoutUsage ? ` (+${b.tokens.callsWithoutUsage} calls without usage)` : ''} · games ${b.games}/${b.limits.games} · Tick limit ${b.limits.ticksPerGame} · holding ${b.holding} · journal ${r.records} records, chain ${r.chainBreak == null ? 'intact' : `broken at ${r.chainBreak}`}`),
+    h('table', {}, h('tr', {}, ...['match', 'pair', 'A', 'B', 'seed', 'status', 'result', 'Ticks', 'decisions', 'replay', 'stats', 'review A', 'review B', ''].map((x) => h('th', {}, x))),
+      ...r.matches.map((m) => { const s = r.summary.rows.find((x) => x.matchId === m.matchId); return h('tr', {}, h('td', { class: 'mono' }, m.matchId.slice(6, 14)), h('td', { class: 'mono' }, m.pairId.slice(5, 11)), h('td', { class: 'seatA' }, m.seats.A), h('td', { class: 'seatB' }, m.seats.B), h('td', {}, m.scenario.gameSeed), h('td', {}, s.status), h('td', {}, s.result ? `${s.result.result} ${s.result.winner ?? ''}` : '—'), h('td', {}, fmt(s.ticks)),
+        h('td', {}, m.artifacts.decisions), h('td', {}, m.artifacts.replay), h('td', {}, m.artifacts.stats), h('td', {}, m.artifacts.reviewA), h('td', {}, m.artifacts.reviewB),
+        h('td', {}, m.artifacts.decisions ? h('button', { onclick: () => openMatch(m.matchId) }, 'Open') : null)); })),
+    h('h3', {}, 'Agents across this run'), h('table', {}, h('tr', {}, ...['agent', 'games', 'completed', 'wins', 'losses', 'draws', 'unfinished', 'as A (wins/games)', 'as B'].map((x) => h('th', {}, x))),
+      ...Object.entries(r.summary.agents).map(([k, a]) => h('tr', {}, h('td', {}, k), h('td', {}, a.games), h('td', {}, a.completed), h('td', {}, a.wins), h('td', {}, a.losses), h('td', {}, a.draws), h('td', {}, a.unfinished), h('td', {}, `${a.asA.wins}/${a.asA.games}`), h('td', {}, `${a.asB.wins}/${a.asB.games}`)))),
+    h('p', { class: 'small dim' }, r.summary.note));
+}
+
+function newRunForm() {
+  const f = { seeds: h('input', { value: '3', size: 8, 'aria-label': 'Scenario seeds' }), ticks: h('input', { value: '80', size: 4, type: 'number', 'aria-label': 'Tick limit per game' }), calls: h('input', { value: '200', size: 5, type: 'number', 'aria-label': 'Decision-call budget' }),
+    reviews: h('input', { value: '4', size: 3, type: 'number', 'aria-label': 'Review-call budget' }), owner: h('select', { 'aria-label': 'Inference owner' }, h('option', { value: 'harness' }, 'Hapa Harness (local model)'), h('option', { value: 'fixture' }, 'Fixture (not a model)')), label: h('input', { placeholder: 'label', size: 14, 'aria-label': 'Run label' }) };
+  return h('details', {}, h('summary', {}, 'New run…'), h('div', { class: 'form' },
+    h('label', {}, 'seeds (each played twice, seats swapped)', f.seeds), h('label', {}, 'Tick limit', f.ticks), h('label', {}, 'decision calls', f.calls), h('label', {}, 'review calls', f.reviews), h('label', {}, 'owner', f.owner), h('label', {}, 'label', f.label),
+    h('button', { class: 'primary', onclick: async () => { try { const r = await post('runs', { seeds: f.seeds.value, ticks: f.ticks.value, decisionCalls: f.calls.value, reviewCalls: f.reviews.value, owner: f.owner.value, label: f.label.value }); ui.runId = r.runId; history.replaceState(null, '', `#${r.runId}`); await load(); } catch (e) { alert(`Not created: ${e.message}`); } } }, 'Create')),
+    h('p', { class: 'small dim' }, 'Agents alpha and beta: model-assisted shortlist play through the owner-admitted participant identity, empty strategy memory, frozen for the run. Creation refuses (never substitutes) when the owner lacks the identity or capability.'));
+}
+
+function render() {
+  const runSel = h('select', { 'aria-label': 'Run', onchange: (e) => { ui.runId = e.target.value; ui.matchId = null; ui.match = null; history.replaceState(null, '', `#${ui.runId}`); load(); } },
+    h('option', { value: '' }, ui.runs.length ? 'Choose a run…' : 'No runs yet'), ...ui.runs.map((r) => h('option', { value: r.runId, selected: r.runId === ui.runId }, `${r.label ?? r.runId.slice(4, 12)} · ${r.games} games · ${r.owner}${r.running ? ' · running' : ''}`)));
+  app.replaceChildren(h('header', {}, h('h1', {}, 'Hapa Versus · AI competition'), runSel, h('span', { class: 'small dim' }, 'Model-assisted shortlist play · an experiment mode, separate from human play')),
+    h('main', {}, ui.error ? h('section', { class: 'note' }, ui.error) : null, newRunForm(), ui.match && ui.frames ? matchView() : ui.run ? runView() : h('section', {}, h('p', { class: 'dim' }, 'Choose or create a run.'))));
+}
+
+async function openMatch(id) {
+  ui.matchId = id; ui.match = await api(`runs/${ui.runId}/matches/${id}`);
+  ui.frames = recompute(ui.match.replay); ui.tick = 0; ui.focus = null; ui.tab = 'decisions';
+  history.replaceState(null, '', `#${ui.runId}/${id}`); render();
+}
+async function load() {
+  try {
+    ui.runs = await api('runs'); ui.error = null;
+    if (ui.runId) ui.run = await api(`runs/${ui.runId}`);
+    if (ui.matchId && !ui.match) await openMatch(ui.matchId);
+  } catch (e) { ui.error = `The competition API is unavailable here (${e.message}). It runs on the local dev host: npm run dev.`; }
+  render();
+}
+document.addEventListener('keydown', (e) => {
+  if (!ui.frames || !ui.match || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+  if (e.key === 'ArrowRight') go(ui.tick + 1); else if (e.key === 'ArrowLeft') go(ui.tick - 1); else if (e.key === ' ') { e.preventDefault(); ui.playing = !ui.playing; render(); }
+});
+setInterval(() => { if (ui.playing && ui.frames) { if (ui.tick >= ui.frames.frames.length - 1) ui.playing = false; go(ui.tick + 1); } }, 700);
+setInterval(() => { if (ui.run?.running && !ui.match) load(); }, 3000);
+[ui.runId, ui.matchId] = location.hash.slice(1).split('/');
+load();

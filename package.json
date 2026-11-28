@@ -23,6 +23,7 @@
     "lobby:serve": "node tools/hapa/lobby-serve.mjs",
     "online": "node tools/hapa/online.mjs",
     "owners": "node tools/hapa/owners.mjs",
+    "compete": "node tools/hapa/compete.mjs",
     "desktop:make:win": "HAPA_TARGET_PLATFORM=win32 HAPA_TARGET_ARCH=x64 electron-forge make --platform=win32 --arch=x64"
   },
   "dependencies": {
