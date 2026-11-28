@@ -11,7 +11,7 @@
 import { canonical, hashOf, newId } from './contract.js';
 import { REVIEW_V1 } from './harness.js';
 
-export const EVIDENCE_REVISION = 'evidence-pack/1';
+export const EVIDENCE_REVISION = 'evidence-pack/2'; // /2: producer and owner beside every event and own action (AI-R01)
 const MAX_BYTES = 22000, MAX_CITES = 150;
 const bytes = (s) => new TextEncoder().encode(s).length;
 const cut = (s, n) => (typeof s === 'string' && s.length > n ? `${s.slice(0, n - 1)}…` : s ?? '');
@@ -23,13 +23,22 @@ export const tickRef = (t) => `T-${t}`;
  * Build one seat's evidence pack. Returns { evidence, citations, index, selection }.
  * `index` maps each citation to { kind, tick, decisionId?, eventSeq? } for links back into the replay.
  */
-export function evidencePack({ seat, stats, decisions, events, manifest, agents, termination }) {
+export function evidencePack({ seat, stats, decisions, events, manifest, agents, termination, attrib = null }) {
   const own = decisions.filter((d) => d.seat === seat);
   const index = {};
+  const tally = (cps) => { const t = {}; for (const c of cps) { const k = `${c.producer}:${c.type.replace('set_', '')}`; t[k] = (t[k] ?? 0) + 1; } return Object.entries(t).map(([k, n]) => `${k} x${n}`).join(', '); };
+  const byOf = (e) => { const a = attrib(e); return { by: a.producer, owner: a.owner ?? undefined, ...(a.parties ? { owners: a.parties } : {}) }; };
+  const yourActions = (() => { if (!attrib) return null; const t = {}; for (const e of events) { const a = attrib(e); if (a.owner !== seat || !a.action) continue; const k = `${a.producer}:${a.action}`; t[k] = (t[k] ?? 0) + 1; } return t; })();
   const ownerOf = (memberId) => (memberId?.startsWith('A.') ? 'A' : memberId?.startsWith('B.') ? 'B' : null);
   // key public events (both sides): contacts, defeats, Commander deaths, breaches, the end
   const keyTypes = new Set(['contact', 'party_defeated', 'breach_advanced', 'match_ended', 'ability_announced', 'response_announced']);
   let keyEvents = events.filter((e) => keyTypes.has(e.type) || (e.type === 'member_died' && e.commander));
+  if (attrib) {
+    // /2: the seat's own funding actions (heuristic in this scope), thinned to 16, so a claim about them can be checked
+    const own = events.filter((e) => ['supply_loaded', 'card_burned'].includes(e.type) && e.seat === seat);
+    const pick = own.length <= 16 ? own : Array.from({ length: 16 }, (_, i) => own[Math.round((i * (own.length - 1)) / 15)]);
+    keyEvents = [...new Set([...keyEvents, ...pick])].sort((x, y) => x.seq - y.seq);
+  }
   // per-Tick casualty rows (both sides)
   const byTick = new Map();
   for (const e of events) if (e.type === 'member_died') { const r = byTick.get(e.tick) ?? { A: 0, B: 0 }; r[ownerOf(e.memberId)]++; byTick.set(e.tick, r); }
@@ -37,19 +46,21 @@ export function evidencePack({ seat, stats, decisions, events, manifest, agents,
   const decRow = (d) => ({ ref: decisionRef(d), tick: d.tick, kind: d.kind, producer: d.producer, outcome: d.outcome,
     summary: cut(d.explanation?.summary ?? d.explanation?.reason ?? '', 140),
     choices: (d.explanation?.choices ?? []).slice(0, 4).map((c) => ({ subject: cut(c.subject, 50), chosen: cut(c.chosen, 70), why: cut(c.why ?? '', 100), expect: cut(c.expect ?? '', 70) })),
-    ...(d.explanation?.attempted ? { attempted_not_executed: cut(d.explanation.attempted.summary, 100) } : {}) });
+    ...(d.explanation?.attempted ? { attempted_not_executed: cut(d.explanation.attempted.summary, 100) } : {}),
+    ...(attrib ? { commands_by: tally(d.commandProducers ?? []) } : {}) });
   let ownRows = own.filter((d) => d.producer === 'model' || d.explanation?.attempted || d.kind === 'response').map(decRow);
   const result = stats.result;
   const pack = () => ({
     revision: EVIDENCE_REVISION, seat, opponent_seat: seat === 'A' ? 'B' : 'A',
     match: { id: manifest.matchId, profile: manifest.profile.id ?? manifest.profile.profileId ?? null, rules: manifest.rulesVersion, ticks: stats.ticks },
-    you: { agent: agents[seat].key, scope: 'model-assisted shortlist play: you chose destinations among a legal shortlist and Pass/counter; funding, cards and formation were heuristic' },
+    you: { agent: agents[seat].key, scope: 'model-assisted shortlist play: you chose destinations among a legal shortlist and Pass/counter; funding, cards and formation were heuristic',
+      ...(attrib ? { attribution: 'every event and decision below says who produced it (by: model | heuristic | heuristic-fallback | rule-forced | rules) and whose it is (owner: A | B). Only "by: model" actions of your own seat were your choices. Party and member IDs start with their owner\'s seat letter.', your_actions: yourActions } : {}) },
     opponent: { agent: agents[seat === 'A' ? 'B' : 'A'].key },
     verified_result: { ...result, replay_verified: stats.verification.ok, termination: termination?.reason ?? null, you_won: result?.winner === seat, you_lost: !!result?.winner && result.winner !== seat },
     stats: { casualties: stats.game.casualties, first_engagement_tick: stats.game.firstEngagementTick, supply_loaded: stats.game.supplyLoaded, mana_burned: stats.game.manaBurned, merges: stats.game.merges, engagements: stats.game.engagements,
       your_decisions: { model: stats.agent[seat].producers.model, fallback: stats.agent[seat].producers.heuristicFallback, heuristic: stats.agent[seat].producers.heuristic } },
     your_decisions: ownRows,
-    events: keyEvents.map((e) => ({ ref: eventRef(e), tick: e.tick, type: e.type, ...(e.type === 'contact' ? { a: e.a, b: e.b } : {}), ...(e.type === 'party_defeated' ? { party: e.partyId } : {}), ...(e.type === 'member_died' ? { commander_of: ownerOf(e.memberId) } : {}), ...(e.type === 'match_ended' ? { result: e.result, winner: e.winner, reasons: (e.reasons ?? []).map((r) => r.reason) } : {}), ...(e.title ? { card: e.title, by: e.seat } : {}) })),
+    events: keyEvents.map((e) => ({ ref: eventRef(e), tick: e.tick, type: e.type, ...(attrib ? byOf(e) : {}), ...(e.type === 'supply_loaded' ? { party: e.partyId } : {}), ...(e.type === 'contact' ? { a: e.a, b: e.b } : {}), ...(e.type === 'party_defeated' ? { party: e.partyId } : {}), ...(e.type === 'member_died' ? { commander_of: ownerOf(e.memberId) } : {}), ...(e.type === 'match_ended' ? { result: e.result, winner: e.winner, reasons: (e.reasons ?? []).map((r) => r.reason) } : {}), ...(e.title ? { card: e.title, by: e.seat } : {}) })),
     casualties_by_tick: tickRows,
   });
   // keep the pack within the owner's bounds: thin decisions evenly, then events, keeping the ends

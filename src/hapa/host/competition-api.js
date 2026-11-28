@@ -8,9 +8,10 @@ import { existsSync, readFileSync, readdirSync, writeFileSync, openSync, mkdirSy
 import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { spawn, execFile } from 'node:child_process';
-import { MemoryJournal } from '../competition/journal.js';
+import { MemoryJournal, integrityOf } from '../competition/journal.js';
 import { status, exportMatch } from '../competition/run.js';
 import { hashOf } from '../competition/contract.js';
+import { readControl, requestStart, requestStop } from '../competition/control.js';
 
 const ROOT = () => resolve(process.env.HAPA_COMPETITION_DIR ?? join(homedir(), '.hapa-versus-competition'));
 const RUN_ID = /^run-[0-9a-f-]{36}$/, MATCH_ID = /^match-[0-9a-f-]{36}$/;
@@ -19,11 +20,19 @@ function journalOf(id) {
   const file = join(ROOT(), 'runs', id, 'records.ndjson');
   if (!existsSync(file)) return null;
   const j = new MemoryJournal();
-  j.cache = readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  // an unparsable line stays in place as a marked record so the integrity check reports it
+  j.cache = readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l, i) => { try { return JSON.parse(l); } catch { return { seq: null, type: 'unparsable', at: i }; } });
   j.head = j.cache.length ? hashOf(j.cache.at(-1)) : null;
   return j;
 }
-const running = (id) => { const f = join(ROOT(), 'runs', id, 'RUNNING'); if (!existsSync(f)) return null; const pid = Number(readFileSync(f, 'utf8')); try { process.kill(pid, 0); return pid; } catch { return null; } };
+const running = (id) => { const f = join(ROOT(), 'runs', id, 'RUNNING'); if (!existsSync(f)) return null; let pid; try { const v = JSON.parse(readFileSync(f, 'utf8')); pid = typeof v === 'number' ? v : v.pid; } catch { pid = Number(readFileSync(f, 'utf8')); } try { process.kill(pid, 0); return pid; } catch { return null; } };
+/** Requested vs confirmed (AI-R05): intents come from the control files, confirmation from the journal. */
+function controlState(id, st) {
+  const c = readControl(join(ROOT(), 'runs', id)), pid = running(id);
+  const requested = c.startGen > c.stopGen ? 'start requested' : c.stopGen > 0 ? 'stop requested' : 'none';
+  const confirmed = pid ? 'running' : st.state;
+  return { ...c, pid, requested, confirmed, stopping: !!pid && c.stopGen >= c.startGen };
+}
 
 /** @param {string} repo the Versus checkout (for the CLI) */
 export function competitionApi(repo, isCrossSite) {
@@ -51,17 +60,27 @@ export function competitionApi(repo, isCrossSite) {
       if (!RUN_ID.test(id ?? '')) return send(res, 400, { error: 'bad run id' });
       const j = journalOf(id);
       if (!j) return send(res, 404, { error: 'no such run' });
-      if (req.method === 'GET' && !sub) return send(res, 200, { ...status(j), running: running(id), stopRequested: existsSync(join(ROOT(), 'runs', id, 'STOP')) });
-      if (req.method === 'GET' && sub === 'matches' && MATCH_ID.test(mid ?? '')) return send(res, 200, exportMatch(j.all(), mid));
+      const integrity = integrityOf(j.all());
+      if (req.method === 'GET' && !sub) {
+        if (!integrity.ok && !j.all()[0]?.manifest) return send(res, 200, { runId: id, integrity, state: 'quarantined', matches: [] });
+        const st = status(j);
+        return send(res, 200, { ...st, running: running(id), control: controlState(id, st) });
+      }
+      if (req.method === 'GET' && sub === 'matches' && MATCH_ID.test(mid ?? '')) {
+        if (!integrity.ok) return send(res, 409, { error: `quarantined: the run's record projection fails its integrity check (${integrity.faults[0].fault}, record ${integrity.faults[0].at}); not shown as verified`, integrity });
+        return send(res, 200, exportMatch(j.all(), mid));
+      }
       if (req.method === 'POST' && (sub === 'start' || sub === 'stop')) {
         if (req.headers['x-hapa-intent'] !== 'first-party') return send(res, 403, { error: 'first-party intent required' });
-        if (sub === 'stop') { writeFileSync(join(ROOT(), 'runs', id, 'STOP'), new Date().toISOString()); return send(res, 200, { stopRequested: true }); }
+        const dir = join(ROOT(), 'runs', id);
+        if (sub === 'stop') { const gen = requestStop(dir, 'api'); return send(res, 200, { stopRequested: true, gen, confirmed: false, note: 'requested; the journal confirms when the run has stopped (or that it stopped before beginning)' }); }
+        if (!integrity.ok) return send(res, 409, { error: 'quarantined: integrity fault; no inference proceeds from this run', integrity });
         if (running(id)) return send(res, 409, { error: 'already running', pid: running(id) });
-        mkdirSync(join(ROOT(), 'runs', id), { recursive: true });
-        const log = openSync(join(ROOT(), 'runs', id, 'run.log'), 'a');
-        const child = spawn(process.execPath, [cli, 'run', id], { cwd: repo, env: { ...process.env }, detached: true, stdio: ['ignore', log, log] });
+        const gen = requestStart(dir, 'api');
+        const log = openSync(join(dir, 'run.log'), 'a');
+        const child = spawn(process.execPath, [cli, 'run', id, '--gen', String(gen)], { cwd: repo, env: { ...process.env }, detached: true, stdio: ['ignore', log, log] });
         child.unref();
-        return send(res, 200, { started: true, pid: child.pid });
+        return send(res, 202, { startRequested: true, gen, pid: child.pid, confirmed: false, note: 'requested; the journal confirms when the run has started' });
       }
       return send(res, 404, { error: 'unknown' });
     } catch (e) { return send(res, 500, { error: e.message }); }

@@ -35,7 +35,7 @@ test('HF13: a same-scenario seat-swapped pair produces all four artifacts; the r
   assert.deepEqual([m1.seats, m2.seats], [{ A: 'alpha', B: 'beta' }, { A: 'beta', B: 'alpha' }], 'contestants swap seats; the scenario is the same');
   assert.equal(new Set([manifest.runId, m1.matchId, m2.matchId, m1.pairId]).size, 4, 'unique run/match/pair identities');
   assert.ok(!m1.matchId.includes('seed'), 'match identity is independent of the seed');
-  for (const m of st.matches) assert.deepEqual([m.artifacts.replay, m.artifacts.stats, m.artifacts.reviewA, m.artifacts.reviewB], ['verified (terminal)', 'projected', 'reviewed', 'reviewed']);
+  for (const m of st.matches) assert.deepEqual([m.artifacts.replay, m.artifacts.stats, m.artifacts.reviewA, m.artifacts.reviewB], ['verified (terminal)', 'projected', 'accepted', 'accepted']);
   // the replay is the existing wire shape and the ordinary verifier recomputes it with no owner at all
   const replay = replayFromJournal(journal.all(), m1.matchId);
   assert.deepEqual(Object.keys(replay.ticks[0]).sort(), ['choices', 'fingerprint', 'plans', 'tick']);
@@ -57,8 +57,8 @@ test('HF13: a same-scenario seat-swapped pair produces all four artifacts; the r
   assert.equal(ra.evidence.seat, 'A'); assert.equal(rb.evidence.seat, 'B');
   assert.ok(ra.evidence.your_decisions.every((d) => /^D-T\d+-A(-|$)/.test(d.ref)), 'A\'s pack holds only A\'s decisions');
   assert.notEqual(ra.evidenceHash, rb.evidenceHash);
-  assert.ok(ra.check.ok && rb.check.ok);
-  assert.ok(ex.lessons.length && ex.lessons.every((l) => l.status === 'hypothesis' && l.supporting_refs.every((r) => r.tick)));
+  assert.deepEqual([ra.acceptance, rb.acceptance], ['accepted', 'accepted']);
+  assert.ok(ex.lessons.length && ex.lessons.every((l) => l.status === 'hypothesis' && l.eligibility === 'eligible-hypothesis' && l.supporting_refs.every((r) => r.tick)));
 });
 
 test('HF13-02: rejected or unavailable proposals play the stored fallback, attributed; the attempt is kept, not attached', async () => {

@@ -92,22 +92,32 @@ function decisionCard(d) {
 
 function reviewPanel(seat) {
   const all = ui.match.reviews[seat] ?? [];
-  const r = all.at(-1);
-  if (!r) return h('p', { class: 'dim' }, 'No review record yet (pending).');
-  const head = h('div', { class: 'kv small' }, h('span', {}, 'status'), h('span', {}, r.status, r.reason ? ` — ${r.reason}` : ''), h('span', {}, 'agent'), h('span', {}, `${r.agentKey} (${r.agentInstanceId})`),
-    h('span', {}, 'evidence'), h('span', {}, `${r.selection} · ${r.citations} citations · `, h('span', { class: 'mono' }, r.evidenceHash.slice(0, 16))),
+  const st = ui.match.reviewStates?.[seat];
+  if (!all.length) return h('p', { class: 'dim' }, 'No review record yet (pending).');
+  const pick = ui.reviewPick?.[seat];
+  const r = all.find((x) => x.reviewId === pick) ?? all.find((x) => x.reviewId === st?.accepted?.reviewId) ?? all.at(-1);
+  const att = st?.attempts.find((x) => x.reviewId === r.reviewId);
+  const acc = att?.acceptance;
+  const attempts = h('div', { class: 'attempts small' }, h('b', {}, `Attempts (${all.length}): `), ...all.map((x, i) => { const a = st?.attempts.find((y) => y.reviewId === x.reviewId); return h('button', { class: `badge ${a?.acceptance ? `acc-${a.acceptance}` : ''} ${x.reviewId === r.reviewId ? 'sel' : ''}`, title: `${x.reviewId}${a?.predecessor ? ` · follows ${a.predecessor}` : ''}`, onclick: () => { (ui.reviewPick ??= {})[seat] = x.reviewId; render(); } }, `#${i + 1} ${a?.acceptance ?? a?.status ?? x.status}${x.retry ? ' · retry' : ''}${a?.audited ? ' · audited' : ''}`); }),
+    st ? h('div', { class: 'dim' }, `Latest attempt: ${st.latest?.acceptance ?? st.latest?.status}. Latest accepted: ${st.accepted ? `#${all.findIndex((x) => x.reviewId === st.accepted.reviewId) + 1}` : 'none'}.`) : null);
+  const chk = att?.check;
+  const flagList = chk?.flags?.length ? h('div', { class: 'note small' }, h('b', {}, `Flagged under ${chk.revision}${att.audited ? ' (retrospective audit; the record itself is unchanged)' : ''}:`), ...chk.flags.map((f) => h('div', {}, h('span', { class: 'badge' }, f.category), ' ', f.ref ? cite(f.ref, r.index, seat) : null, ' ', f.detail)), chk.unresolved?.length ? h('div', {}, `unresolved citations: ${chk.unresolved.join(', ')}`) : null) : null;
+  const head = h('div', { class: 'kv small' }, h('span', {}, 'acceptance'), h('span', {}, acc ? h('span', { class: `badge acc-${acc}` }, acc) : '—', acc === 'flagged' ? ' its lessons are quarantined' : acc === 'accepted' ? ' its lessons are eligible hypotheses' : acc === 'unassessed' ? ' recorded before acceptance checks; run `compete audit`' : ''),
+    h('span', {}, 'status'), h('span', {}, att?.status ?? r.status, r.reason ? ` — ${r.reason}` : ''), h('span', {}, 'agent'), h('span', {}, `${r.agentKey} (${r.agentInstanceId})`),
+    h('span', {}, 'evidence'), h('span', {}, `${r.evidenceRevision ?? 'evidence-pack/1'} · ${r.selection ?? ''} · ${r.citations ?? '—'} citations · `, h('span', { class: 'mono' }, (r.evidenceHash ?? '').slice(0, 16))),
     r.receipt ? h('span', {}, 'call') : null, r.receipt ? h('span', {}, `${r.receipt.outcome} · ${fmt(r.receipt.latency_ms ?? r.ms)} ms · ${r.receipt.usage ? `${r.receipt.usage.prompt_tokens}→${r.receipt.usage.completion_tokens} tokens` : 'usage not reported'}${r.receipt.served?.model ? ` · ${r.receipt.served.model}` : ''}`) : null,
-    r.check ? h('span', {}, 'checked') : null, r.check ? h('span', {}, r.check.ok ? `every citation resolves (${r.check.refs})` : `unresolved ${r.check.unresolved.join(', ') || '—'}; ${r.check.flags.join('; ')}`) : null,
-    all.length > 1 ? h('span', {}, 'attempts') : null, all.length > 1 ? h('span', {}, all.map((x) => x.status).join(' → ')) : null);
+    chk ? h('span', {}, 'checks') : null, chk ? h('span', {}, `${chk.revision ?? 'review-checks/1'}: citations ${chk.unresolved?.length ? `${chk.unresolved.length} unresolved` : `all resolve (${chk.refs})`} · ${chk.flags?.length ?? 0} flag(s) · semantic: ${chk.semantic ?? 'not verified'}`) : null,
+    att?.legacyCheck ? h('span', {}, 'original check') : null, att?.legacyCheck ? h('span', { class: 'dim' }, `review-checks/1 at the time: ${att.legacyCheck.flags?.length ? att.legacyCheck.flags.join('; ') : 'no flags'}`) : null,
+    att?.predecessor ? h('span', {}, 'follows') : null, att?.predecessor ? h('span', { class: 'mono' }, att.predecessor) : null);
   const v = r.review;
-  if (!v) return h('div', {}, head);
+  if (!v) return h('div', {}, attempts, head);
   const claims = (title, xs, k = 'claim') => (xs?.length ? h('div', {}, h('h3', {}, title), ...xs.map((c) => h('div', { class: 'choice' }, c[k], ' ', ...(c.refs ?? []).map((x) => cite(x, r.index, seat)), c.assumption ? h('div', { class: 'small dim' }, `assumes: ${c.assumption}`) : null))) : null);
-  return h('div', {}, head,
-    h('p', { class: 'small dim' }, `Written by seat ${seat} from its own evidence pack, without seeing the other review. Declared reflection, not a transcript of internal reasoning; alternatives are hypotheses.`),
+  return h('div', {}, attempts, head, flagList,
+    h('p', { class: 'small dim' }, `Written by seat ${seat} from its own evidence pack, without seeing the other review. Declared reflection, not a transcript of internal reasoning; alternatives are hypotheses. A citation shows the event exists, not that this player caused it — producers are checked separately.`),
     h('h3', {}, 'Strategy'), h('div', {}, v.strategy), h('h3', {}, 'Outcome'), h('div', {}, v.outcome),
     h('h3', {}, 'Decisive moments'), ...v.decisive_moments.map((m) => h('div', { class: 'choice' }, cite(m.ref, r.index, seat), ' ', m.note)),
     claims('What worked', v.worked), claims('What failed', v.failed), claims('Expectation vs outcome', v.expectation_gaps), claims('What I would change', v.changes, 'change'),
-    v.axioms?.length ? h('div', {}, h('h3', {}, 'Candidate axioms (hypotheses)'), ...v.axioms.map((a) => h('div', { class: 'choice' }, h('b', {}, a.claim), h('div', { class: 'small' }, `when: ${a.when} · do: ${a.action} `, ...(a.refs ?? []).map((x) => cite(x, r.index, seat)))))) : null,
+    v.axioms?.length ? h('div', {}, h('h3', {}, `Candidate axioms (${acc === 'accepted' ? 'eligible hypotheses' : 'quarantined'})`), ...v.axioms.map((a) => h('div', { class: 'choice' }, h('b', {}, a.claim), h('div', { class: 'small' }, `when: ${a.when} · do: ${a.action} `, ...(a.refs ?? []).map((x) => cite(x, r.index, seat)))))) : null,
     v.uncertainties?.length ? h('div', {}, h('h3', {}, 'Uncertainties'), ...v.uncertainties.map((u) => h('div', { class: 'choice small' }, u))) : null);
 }
 
@@ -140,7 +150,7 @@ function matchView() {
   const tabs = [['decisions', 'Decisions'], ['stats', 'Stats'], ['A', 'Player A review'], ['B', 'Player B review'], ['lessons', 'Lessons'], ['all', 'All decisions'], ['replay', 'Replay & identity']];
   const body = ui.tab === 'decisions' ? h('div', {}, h('p', { class: 'small dim' }, `Tick ${f.tick}: declared decision notes (written with the choice, before its result). Producers are attributed separately.`), ...(here.length ? here.map(decisionCard) : [h('p', { class: 'dim' }, ui.tick === 0 ? 'The opening position (no decisions yet).' : 'No decisions recorded for this Tick.')]))
     : ui.tab === 'stats' ? statsPanel() : ui.tab === 'A' || ui.tab === 'B' ? reviewPanel(ui.tab)
-    : ui.tab === 'lessons' ? h('div', {}, h('p', { class: 'small dim' }, 'Lesson hypotheses proposed by the reviews. None is applied to any contestant; applying one would create a new agent revision.'), ...(m.lessons.length ? m.lessons.map((l) => h('div', { class: 'dec' }, h('b', {}, l.claim), h('div', { class: 'small' }, `when: ${l.when_applicable} · do: ${l.suggested_action}`), h('div', { class: 'small dim' }, `${l.status} · ${l.agent_key} (seat ${l.seat}) · confidence ${l.confidence} · `, ...l.supporting_refs.map((r) => h('button', { class: 'link mono', onclick: () => go(r.tick, r.decisionId) }, r.ref)), ` · test: ${l.test_plan}`))) : [h('p', { class: 'dim' }, 'None.')]))
+    : ui.tab === 'lessons' ? h('div', {}, h('p', { class: 'small dim' }, 'Lesson hypotheses proposed by the reviews. Only those from an accepted review are eligible hypotheses; a flagged review\'s are quarantined (kept, never offered to a consumer). None is applied to any contestant; applying one would create a new agent revision.'), ...(m.lessons.length ? m.lessons.map((l) => h('div', { class: 'dec' }, h('span', { class: `badge elig-${l.eligibility}` }, l.eligibility), ' ', h('b', {}, l.claim), l.eligibilityReason ? h('div', { class: 'small dim' }, l.eligibilityReason) : null, h('div', { class: 'small' }, `when: ${l.when_applicable} · do: ${l.suggested_action}`), h('div', { class: 'small dim' }, `${l.status} · ${l.agent_key} (seat ${l.seat}) · confidence ${l.confidence} · `, ...l.supporting_refs.map((r) => h('button', { class: 'link mono', onclick: () => go(r.tick, r.decisionId) }, r.ref)), ` · test: ${l.test_plan}`))) : [h('p', { class: 'dim' }, 'None.')]))
     : ui.tab === 'all' ? h('div', { class: 'list' }, h('table', {}, h('tr', {}, h('th', {}, 'Tick'), h('th', {}, 'seat'), h('th', {}, 'kind'), h('th', {}, 'producer'), h('th', {}, 'summary')), ...m.decisions.map((d) => h('tr', {}, h('td', {}, h('button', { class: 'link', onclick: () => { ui.tab = 'decisions'; go(d.tick, d.decisionId); } }, d.tick)), h('td', { class: seatCls(d.seat) }, d.seat), h('td', {}, d.kind), h('td', {}, badge(d.producer)), h('td', { class: 'small' }, d.explanation?.summary ?? d.explanation?.reason ?? '')))))
     : h('div', { class: 'kv small' }, h('span', {}, 'match'), h('span', { class: 'mono' }, m.match.matchId), h('span', {}, 'pair'), h('span', { class: 'mono' }, m.match.pairId), h('span', {}, 'scenario'), h('span', {}, `game seed ${m.match.scenario.gameSeed}, heuristic seeds A ${m.match.scenario.botSeeds.A} / B ${m.match.scenario.botSeeds.B}`),
       h('span', {}, 'replay (recorded)'), h('span', {}, m.verification ? `${m.verification.status} · ${m.verification.ok ? 'verified by the runner' : m.verification.problem}` : 'not verified yet'),
@@ -169,14 +179,17 @@ function matchView() {
 function runView() {
   const r = ui.run, b = r.budget;
   return h('section', {},
-    h('h2', {}, r.label ?? r.runId, ' ', h('span', { class: 'dim small' }, `${r.purpose} · ${r.state}${r.running ? ` · running (pid ${r.running})` : ''}${r.stopRequested ? ' · stop requested' : ''}`)),
-    h('div', { class: 'row' }, h('button', { class: 'primary', disabled: !!r.running || r.state === 'finished', onclick: async () => { await post(`runs/${r.runId}/start`).catch((e) => alert(e.message)); setTimeout(load, 800); } }, r.state === 'finished' ? 'Finished' : r.records > 1 ? 'Resume' : 'Start'), ' ',
-      h('button', { disabled: !r.running, onclick: async () => { await post(`runs/${r.runId}/stop`); load(); } }, 'Stop at next safe point'), ' ', h('button', { onclick: load }, 'Refresh')),
+    r.integrity && !r.integrity.ok ? h('div', { class: 'note' }, h('b', {}, 'Quarantined: '), `this run's record projection fails its integrity check (${r.integrity.faults[0]?.fault}, record ${r.integrity.faults[0]?.at}). Nothing from it is shown as verified and no inference proceeds; reopening the run's primary Hypercore rebuilds the projection.`) : null,
+    h('h2', {}, r.label ?? r.runId, ' ', h('span', { class: 'dim small' }, `${r.purpose} · ${r.state}${r.control ? ` · ${r.control.confirmed === 'running' ? `running (pid ${r.control.pid})` : 'not running'}${r.control.stopping ? ' · stop requested, waiting for a safe point' : r.control.requested === 'start requested' && !r.control.pid ? ' · start requested' : ''}` : ''}`)),
+    h('div', { class: 'row' }, h('button', { class: 'primary', disabled: !!r.running || r.state === 'finished' || (r.integrity && !r.integrity.ok), onclick: async () => { const x = await post(`runs/${r.runId}/start`).catch((e) => alert(e.message)); if (x) ui.notice = `Start requested (generation ${x.gen}); the journal confirms when it begins.`; setTimeout(load, 800); } }, r.state === 'finished' ? 'Finished' : r.records > 1 ? 'Resume' : 'Start'), ' ',
+      h('button', { disabled: !r.running, onclick: async () => { const x = await post(`runs/${r.runId}/stop`); ui.notice = `Stop requested (generation ${x.gen}); the run stops at its next safe point.`; load(); } }, 'Stop at next safe point'), ' ', h('button', { onclick: load }, 'Refresh')),
+    ui.notice ? h('p', { class: 'small' }, ui.notice) : null,
+    h('p', { class: 'small dim' }, `Frozen behavior: ${r.behavior?.digest ? r.behavior.digest.slice(0, 16) : r.behavior?.revision ?? '—'} · cohort: ${r.cohort ?? '—'} · lessons: ${r.lessons ? `${r.lessons.eligible} eligible, ${r.lessons.quarantined} quarantined, ${r.lessons.unassessed} unassessed of ${r.lessons.total}` : '—'}`),
     h('p', { class: 'small dim' }, `Budget: decision calls ${b.decisionCalls.charged}/${b.limits.decisionCalls} (unknown ${b.decisionCalls.unknown}) · reviews ${b.reviewCalls.charged} used, ${b.reviewCalls.reserved} reserved of ${b.limits.reviewCalls} · tokens ${b.tokens.input}→${b.tokens.output}${b.tokens.callsWithoutUsage ? ` (+${b.tokens.callsWithoutUsage} calls without usage)` : ''} · games ${b.games}/${b.limits.games} · Tick limit ${b.limits.ticksPerGame} · holding ${b.holding} · journal ${r.records} records, chain ${r.chainBreak == null ? 'intact' : `broken at ${r.chainBreak}`}`),
-    h('table', {}, h('tr', {}, ...['match', 'pair', 'A', 'B', 'seed', 'status', 'result', 'Ticks', 'decisions', 'replay', 'stats', 'review A', 'review B', ''].map((x) => h('th', {}, x))),
+    h('table', {}, h('tr', {}, ...['match', 'pair', 'A', 'B', 'seed', 'status', 'result', 'Ticks', 'decisions', 'replay', 'stats', 'review A', 'review B', 'lessons', ''].map((x) => h('th', {}, x))),
       ...r.matches.map((m) => { const s = r.summary.rows.find((x) => x.matchId === m.matchId); return h('tr', {}, h('td', { class: 'mono' }, m.matchId.slice(6, 14)), h('td', { class: 'mono' }, m.pairId.slice(5, 11)), h('td', { class: 'seatA' }, m.seats.A), h('td', { class: 'seatB' }, m.seats.B), h('td', {}, m.scenario.gameSeed), h('td', {}, s.status), h('td', {}, s.result ? `${s.result.result} ${s.result.winner ?? ''}` : '—'), h('td', {}, fmt(s.ticks)),
-        h('td', {}, m.artifacts.decisions), h('td', {}, m.artifacts.replay), h('td', {}, m.artifacts.stats), h('td', {}, m.artifacts.reviewA), h('td', {}, m.artifacts.reviewB),
-        h('td', {}, m.artifacts.decisions ? h('button', { onclick: () => openMatch(m.matchId) }, 'Open') : null)); })),
+        h('td', {}, m.artifacts.decisions), h('td', {}, m.artifacts.replay), h('td', {}, m.artifacts.stats), h('td', {}, h('span', { class: `badge acc-${m.artifacts.reviewA}` }, m.artifacts.reviewA)), h('td', {}, h('span', { class: `badge acc-${m.artifacts.reviewB}` }, m.artifacts.reviewB)),
+        h('td', {}, `${m.artifacts.eligibleLessons ?? 0}/${m.artifacts.lessons}`), h('td', {}, m.artifacts.decisions ? h('button', { onclick: () => openMatch(m.matchId).catch((e) => { ui.error = e.message; render(); }) }, 'Open') : null)); })),
     h('h3', {}, 'Agents across this run'), h('table', {}, h('tr', {}, ...['agent', 'games', 'completed', 'wins', 'losses', 'draws', 'unfinished', 'as A (wins/games)', 'as B'].map((x) => h('th', {}, x))),
       ...Object.entries(r.summary.agents).map(([k, a]) => h('tr', {}, h('td', {}, k), h('td', {}, a.games), h('td', {}, a.completed), h('td', {}, a.wins), h('td', {}, a.losses), h('td', {}, a.draws), h('td', {}, a.unfinished), h('td', {}, `${a.asA.wins}/${a.asA.games}`), h('td', {}, `${a.asB.wins}/${a.asB.games}`)))),
     h('p', { class: 'small dim' }, r.summary.note));
@@ -200,7 +213,7 @@ function render() {
 
 async function openMatch(id) {
   ui.matchId = id; ui.match = await api(`runs/${ui.runId}/matches/${id}`);
-  ui.frames = recompute(ui.match.replay); ui.tick = 0; ui.focus = null; ui.tab = 'decisions';
+  ui.frames = recompute(ui.match.replay); ui.tick = 0; ui.focus = null; ui.tab = 'decisions'; ui.reviewPick = {};
   history.replaceState(null, '', `#${ui.runId}/${id}`); render();
 }
 async function load() {

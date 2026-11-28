@@ -30,7 +30,7 @@ function commandProducers(commands, choice, decisionId) {
 
 /**
  * Play (or resume) one match. Returns { status: 'terminal'|'unfinished', outcome, reason }.
- * @param {{ journal: any, run: any, match: any, agents: { A: any, B: any }, harness: any|null, budget: any, stopRequested: () => boolean, profile: any, catalog: any, log?: (s: string) => void }} o
+ * @param {{ journal: any, run: any, match: any, agents: { A: any, B: any }, harness: any|null, budget: any, stopRequested: () => boolean, profile: any, catalog: any, log?: (s: string) => void, reconcile?: { tries: number, intervalMs: number } }} o
  */
 export async function playMatch(o) {
   const { journal, run, match, agents, harness, budget, profile, catalog } = o;
@@ -123,22 +123,26 @@ export async function playMatch(o) {
   /** Wait (bounded) for the owner to release an unknown call; the slot stays held otherwise. */
   const reconcile = async (ticket, requestId) => {
     await harness.cancel?.(requestId);
-    for (let i = 0; i < 30; i++) {
+    const rc = o.reconcile ?? { tries: 30, intervalMs: 2000 };
+    for (let i = 0; i < rc.tries; i++) {
       const st = await harness.status?.().catch(() => null);
       if (st && st.active === 0) {
         budget.settle(ticket, 'settled');
         await journal.append('call_reconciled', { runId: run.runId, matchId: match.matchId, ticket, requestId, ledger: 'settled', note: 'the owner reports no active request; backend compute stop is not proven' });
         return true;
       }
-      await new Promise((r) => setTimeout(r, 2000));
+      await new Promise((r) => setTimeout(r, rc.intervalMs));
     }
-    await journal.append('call_unreconciled', { runId: run.runId, matchId: match.matchId, ticket, requestId, note: 'still active after 60 s; the slot stays held' });
+    await journal.append('call_unreconciled', { runId: run.runId, matchId: match.matchId, ticket, requestId, note: `still active after ${Math.round((rc.tries * rc.intervalMs) / 1000)} s; the slot stays held` });
     return false;
   };
 
   while (!state.outcome && state.tick < run.limits.ticksPerGame) {
     if (!live()) return await terminate('stopped', 'stop requested; the game is incomplete');
     if (budget.wallExceeded()) return await terminate('budget', 'wall-time limit reached');
+    budget.bytes = journal.bytes?.() ?? budget.bytes;
+    const storage = budget.storageRefusal(0);
+    if (storage) return await terminate('budget', storage);
     const minted = openTick(session);
     const tick = state.tick;
     // one-pass planning: both observations come from this same boundary (the state does not change while planning)

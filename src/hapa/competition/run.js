@@ -9,14 +9,17 @@ import { profileById } from '../../../fixtures/hapa/profiles.js';
 import { CATALOG } from '../../../fixtures/hapa/content.js';
 import { createSession } from '../rules/session.js';
 import { agreementPolicy } from '../protocol/agreement.js';
-import { COMPETITION_SCHEMA, ADAPTER_REVISION, ACTION_SCOPE, PLANNING_SCHEDULE, OBSERVATION_REVISION, hashOf, newId } from './contract.js';
+import { COMPETITION_SCHEMA, ADAPTER_REVISION, ACTION_SCOPE, PLANNING_SCHEDULE, OBSERVATION_REVISION, HEURISTIC_REVISION, hashOf, newId } from './contract.js';
 import { CompetitionAgent } from './agent.js';
 import { Budget } from './budget.js';
 import { capabilitiesOf } from './harness.js';
 import { playMatch, replayFromJournal } from './coordinator.js';
 import { verifyMatch } from './verify.js';
 import { matchStats, runStats } from './stats.js';
-import { evidencePack, reviewRequest, checkReview, lessonsFrom } from './review.js';
+import { evidencePack, reviewRequest, lessonsFrom, EVIDENCE_REVISION } from './review.js';
+import { attribution, lookupFor, checkReview2, eligibilityOf, auditRecords, reviewState, lessonStates, CHECKS_REVISION } from './trust.js';
+import { behaviorOf, behaviorDiff, ownerBehavior, BEHAVIOR_REVISION } from './behavior.js';
+import { integrityOf } from './journal.js';
 
 export const DEFAULT_DEADLINES = Object.freeze({ plan: 90000, response: 45000, review: 240000 });
 
@@ -34,7 +37,7 @@ function agentsOf(manifest) {
 /**
  * Create and freeze a run. The schedule plays each scenario twice with the contestants' seats
  * reversed; game seed, heuristic seeds and replicate identity are separate fields.
- * @param {{ journal: any, harness?: any, source: any, profileId: string, agents: Record<string, { mode: 'model'|'heuristic', participantId: string, participantRevision: string }>, pairs: [string, string][], scenarios: { gameSeed: number, botSeeds?: { A: number, B: number } }[], limits: any, deadlines?: any, purpose?: 'evaluation'|'development', label?: string }} o
+ * @param {{ journal: any, harness?: any, source: any, sourceDigest?: string|null, profileId: string, agents: Record<string, { mode: 'model'|'heuristic', participantId: string, participantRevision: string }>, pairs: [string, string][], scenarios: { gameSeed: number, botSeeds?: { A: number, B: number } }[], limits: any, deadlines?: any, purpose?: 'evaluation'|'development', label?: string }} o
  */
 export async function createRun(o) {
   const profile = profileById(o.profileId);
@@ -63,6 +66,7 @@ export async function createRun(o) {
     for (const [a, b] of [[x, y], [y, x]]) manifest.schedule.push({ matchId: newId('match'), pairId, replicate: replicate++, scenario, seats: { A: a, B: b } });
   }
   manifest.limits.games = Math.min(manifest.limits.games, manifest.schedule.length);
+  manifest.behavior = behaviorOf({ profileId: o.profileId, agents: manifest.agents, ownerCaps: caps, sourceDigest: o.sourceDigest ?? null });
   manifest.manifestHash = hashOf({ ...manifest, createdAt: undefined });
   await o.journal.append('run_created', { runId, manifest });
   return manifest;
@@ -74,25 +78,31 @@ export const manifestOf = (journal) => journal.all().find((r) => r.type === 'run
  * Play the schedule (or continue it) until done, stopped or out of budget; finalize each match
  * (verify, stats, two independent reviews, lessons). Returns the run status.
  */
-export async function runSchedule({ journal, harness, stopRequested = () => false, log = () => {}, source = null }) {
+export async function runSchedule({ journal, harness, stopRequested = () => false, log = () => {}, source = null, sourceDigest = null, reconcile = undefined }) {
+  // integrity first: no inference proceeds from a broken or mismatched record (AI-R06)
+  const integ = integrityOf(journal.all());
+  if (!integ.ok) return { ...status(journal), refused: `journal integrity fault: ${integ.faults[0].fault} (record ${integ.faults[0].at})` };
   const manifest = manifestOf(journal);
   const agents = agentsOf(manifest);
   const budget = Budget.fromJournal(manifest.limits, journal.all());
   const profile = profileById(manifest.game.profileId);
-  // frozen evaluation: the owner's model profile and capabilities must be the ones the run recorded
-  if (Object.values(manifest.agents).some((a) => a.mode === 'model')) {
-    const st = await harness?.status().catch((e) => ({ error: e.code ?? e.message }));
-    const caps = st && !st.error ? capabilitiesOf(st) : null;
-    const was = manifest.owner?.capabilities;
-    const why = !caps ? `the inference owner is unavailable (${st?.error ?? 'none'})` : caps.provider?.digest !== was?.provider?.digest ? 'the owner\'s model profile differs from the one this run froze'
-      : caps.explained !== was?.explained || caps.review !== was?.review ? 'the owner\'s capabilities differ from the ones this run froze' : null;
-    if (why) { await journal.append('run_not_started', { runId: manifest.runId, reason: why }); return { ...status(journal), refused: why }; }
-  }
-  await journal.append('run_started', { runId: manifest.runId, budget: budget.snapshot(), source, frozenSource: manifest.source?.commit ?? null });
+  // frozen evaluation: the behavior fingerprint (game, action space, source, owner policy/serving) must match (AI-R03)
+  const gate = async (when) => {
+    const b = await behaviorCheck(manifest, harness, sourceDigest);
+    if (b.ok) return null;
+    await journal.append('run_refused', { runId: manifest.runId, when, reason: b.reason, diff: b.diff, frozenDigest: b.frozen?.digest ?? null, currentDigest: b.current?.digest ?? null });
+    return { ...status(journal), refused: b.reason, diff: b.diff };
+  };
+  const refusedAtStart = await gate('start');
+  if (refusedAtStart) return refusedAtStart;
+  await journal.append('run_started', { runId: manifest.runId, budget: budget.snapshot(), source, frozenSource: manifest.source?.commit ?? null, behaviorDigest: manifest.behavior?.digest ?? null });
   for (const m of manifest.schedule) {
     if (stopRequested()) { await journal.append('run_stopped', { runId: manifest.runId, reason: 'stop requested', budget: budget.snapshot() }); return status(journal); }
     const recs = journal.all().filter((r) => r.matchId === m.matchId);
+    const terminated = recs.some((r) => r.type === 'match_terminated');
+    if (!terminated) { const refused = await gate(recs.some((r) => r.type === 'match_admitted') ? `resume ${m.matchId}` : `admit ${m.matchId}`); if (refused) return refused; }
     if (!recs.some((r) => r.type === 'match_admitted')) {
+      budget.bytes = journal.bytes?.() ?? budget.bytes;
       const ok = budget.admitMatch(m.matchId);
       if (!ok.ok) { await journal.append('match_not_admitted', { runId: manifest.runId, matchId: m.matchId, reason: ok.reason }); continue; }
       const s = createSession({ matchId: m.matchId, profile, catalog: CATALOG, seed: m.scenario.gameSeed,
@@ -103,7 +113,7 @@ export async function runSchedule({ journal, harness, stopRequested = () => fals
     }
     if (!journal.all().some((r) => r.matchId === m.matchId && r.type === 'match_terminated')) {
       const adm = journal.all().find((r) => r.matchId === m.matchId && r.type === 'match_admitted');
-      const r = await playMatch({ journal, run: manifest, match: { ...m, replayManifestHash: adm.replayManifestHash }, agents: { A: agents[m.seats.A], B: agents[m.seats.B] }, harness, budget, profile, catalog: CATALOG, stopRequested, log });
+      const r = await playMatch({ journal, run: manifest, match: { ...m, replayManifestHash: adm.replayManifestHash }, agents: { A: agents[m.seats.A], B: agents[m.seats.B] }, harness, budget, profile, catalog: CATALOG, stopRequested, log, reconcile });
       log(`${m.matchId}: ${r.status} ${JSON.stringify(r.outcome ?? {})}`);
       if (r.status === 'unfinished' && r.reason === 'stopped') { await journal.append('run_stopped', { runId: manifest.runId, reason: 'stop requested mid-game', matchId: m.matchId, budget: budget.snapshot() }); return status(journal); }
     }
@@ -124,35 +134,53 @@ export async function finalizeMatch({ journal, manifest, match, agents, harness,
   const decisions = mine('decision_admitted');
   const stats = matchStats({ replay, verification, decisions, seats: seatAgents, termination });
   if (!mine('stats_projected').length) await journal.append('stats_projected', { runId: manifest.runId, matchId: match.matchId, statsHash: hashOf(stats), stats });
-  // two independent reviews: each sees only its own pack; a failure leaves the verified game intact
+  // two independent reviews: each sees only its own pack; a failure leaves the verified game intact.
+  // Without `retrySeat`, a seat is reviewed once (a pending reservation is dispatched when the slot
+  // frees). With `retrySeat`, an explicit new attempt is made for that seat: a new review ID linked
+  // to its predecessor, the current evidence/check revisions, a finite budget — never a replay.
+  const attrib = attribution(decisions);
   for (const seat of ['A', 'B']) {
     if (retrySeat && retrySeat !== seat) continue;
     const done = mine('review_settled').filter((r) => r.seat === seat);
-    if (done.some((r) => r.status === 'reviewed') || (done.length && !retrySeat)) continue;
+    const latest = done.at(-1);
+    if (!retrySeat && latest && latest.status !== 'pending') continue;
     const agent = seatAgents[seat];
-    const ticket = retrySeat ? `review:${match.matchId}:${seat}:retry${done.length}` : `review:${match.matchId}:${seat}`;
-    const pack = evidencePack({ seat, stats, decisions, events: verification.events, manifest: replay.manifest, agents: seatAgents, termination });
+    const retry = !!retrySeat;
+    const ticket = latest?.status === 'pending' && !retry ? latest.ticket : retry ? `review:${match.matchId}:${seat}:retry${done.length}` : `review:${match.matchId}:${seat}`;
+    const pack = evidencePack({ seat, stats, decisions, events: verification.events, manifest: replay.manifest, agents: seatAgents, termination, attrib });
     const reviewId = newId('review');
-    const base = { runId: manifest.runId, matchId: match.matchId, seat, reviewId, ticket, agentKey: agent.key, agentInstanceId: agent.instanceId, agentConfigHash: agent.configHash, predecessor: done.at(-1)?.reviewId ?? null,
+    const base = { runId: manifest.runId, matchId: match.matchId, seat, reviewId, ticket, retry, agentKey: agent.key, agentInstanceId: agent.instanceId, agentConfigHash: agent.configHash,
+      predecessor: [...done].reverse().find((r) => r.review)?.reviewId ?? latest?.reviewId ?? null, evidenceRevision: EVIDENCE_REVISION, checksRevision: CHECKS_REVISION,
       evidenceHash: hashOf(pack.evidence), selection: pack.selection, citations: pack.citations.length, index: pack.index };
     let why = null;
-    if (agent.mode !== 'model') why = 'not applicable: a heuristic contestant has no reviewer';
+    if (agent.mode !== 'model') why = 'not-applicable: a heuristic contestant has no reviewer';
     else if (!manifest.owner?.capabilities?.review) why = 'unavailable: the inference owner offers no completed-game review operation';
-    else if (!verification.ok) why = 'not requested: the replay did not verify';
-    if (why) { budget.settle(ticket, 'released'); await journal.append('review_settled', { ...base, status: why.split(':')[0].replace(' ', '-'), reason: why, ledger: 'released', review: null, receipt: null, evidence: pack.evidence }); continue; }
-    if (retrySeat && !budget.tickets.has(ticket)) { if (budget.remaining('review') <= 0) { await journal.append('review_settled', { ...base, status: 'not-requested', reason: 'review budget exhausted', ledger: 'released', review: null, receipt: null, evidence: pack.evidence }); continue; } budget.tickets.set(ticket, { kind: 'review', state: 'reserved' }); }
+    else if (!verification.ok) why = 'not-requested: the replay did not verify';
+    if (why) { budget.settle(ticket, 'released'); await journal.append('review_settled', { ...base, status: why.split(':')[0], reason: why, ledger: 'released', review: null, receipt: null, evidence: pack.evidence }); continue; }
+    if (retry) {
+      // a post-hoc artifact: the owner's current review policy is recorded beside the frozen one
+      const st = await harness?.status?.().catch(() => null);
+      base.reviewerNow = st ? ownerBehavior(capabilitiesOf(st))?.reviewOp ?? null : null;
+      base.reviewerFrozen = ownerBehavior(manifest.owner?.capabilities)?.reviewOp ?? null;
+      const res = budget.reserveReview(ticket);
+      if (!res.ok) { await journal.append('review_settled', { ...base, status: 'not-requested', reason: res.reason, ledger: 'released', review: null, receipt: null, evidence: pack.evidence }); continue; }
+      await journal.append('review_reserved', { runId: manifest.runId, matchId: match.matchId, seat, ticket, reviewId });
+    }
     const disp = budget.dispatchReview(ticket);
     if (!disp.ok) { await journal.append('review_settled', { ...base, status: 'pending', reason: disp.reason, ledger: 'reserved', review: null, receipt: null, evidence: pack.evidence }); continue; }
     const request = reviewRequest({ runId: manifest.runId, matchId: match.matchId, seat, agent, pack, verification, reviewId });
     await journal.append('review_dispatched', { ...base });
-    log(`review ${match.matchId} ${seat}…`);
+    log(`review ${match.matchId} ${seat}${retry ? ' (retry)' : ''}…`);
     const res = await harness.review(request, manifest.deadlines.review);
     const ledger = res.status === 'arrived' ? 'settled' : res.status === 'refused' ? 'released' : res.status === 'unknown' || res.receipt?.outcome === 'deadline' ? 'unknown' : 'settled';
     budget.settle(ticket, ledger, res.receipt?.usage ?? null);
     const review = res.status === 'arrived' && res.receipt?.outcome === 'review' && res.receipt?.review_id === reviewId && res.receipt?.evidence_hash === base.evidenceHash ? res.review : null;
-    const check = review ? checkReview(review, pack, seat, verification) : null;
-    await journal.append('review_settled', { ...base, status: review ? 'reviewed' : 'failed', reason: review ? null : (res.receipt?.outcome ?? res.status) + (res.error ? ` (${res.error})` : ''), ledger, review, check, receipt: res.receipt ?? null, ms: Math.round(res.ms ?? 0), evidence: pack.evidence });
-    if (review) for (const l of lessonsFrom(review, { runId: manifest.runId, matchId: match.matchId, seat, agent, reviewId, index: pack.index, profileId: manifest.game.profileId })) await journal.append('lesson_proposed', { runId: manifest.runId, matchId: match.matchId, lesson: l });
+    const check = review ? checkReview2(review, { seat, lookup: lookupFor({ decisions, events: verification.events, seat }), outcome: verification.outcome }) : null;
+    const acceptance = check?.acceptance ?? null;
+    await journal.append('review_settled', { ...base, status: review ? 'received' : 'failed', acceptance, reason: review ? null : (res.receipt?.outcome ?? res.status) + (res.error ? ` (${res.error})` : ''), ledger, review, check, receipt: res.receipt ?? null, ms: Math.round(res.ms ?? 0), evidence: pack.evidence });
+    if (review) for (const l of lessonsFrom(review, { runId: manifest.runId, matchId: match.matchId, seat, agent, reviewId, index: pack.index, profileId: manifest.game.profileId })) {
+      await journal.append('lesson_proposed', { runId: manifest.runId, matchId: match.matchId, lesson: { ...l, eligibility: eligibilityOf(acceptance), eligibilityReason: acceptance === 'accepted' ? `source review accepted under ${CHECKS_REVISION}` : `source review flagged: ${check.flags.map((f) => f.category).join(', ') || 'unresolved citations'}` } });
+    }
   }
   return { verification, stats };
 }
@@ -161,11 +189,20 @@ export async function finalizeMatch({ journal, manifest, match, agents, harness,
 export function status(journal) {
   const all = journal.all();
   const manifest = manifestOf(journal);
+  const integrity = integrityOf(all);
   const stats = all.filter((r) => r.type === 'stats_projected').map((r) => r.stats);
   const budget = Budget.fromJournal(manifest.limits, all).snapshot();
-  const last = [...all].reverse().find((r) => ['run_started', 'run_stopped', 'run_finished'].includes(r.type));
-  return { runId: manifest.runId, label: manifest.label, purpose: manifest.purpose, state: last?.type === 'run_finished' ? 'finished' : last?.type === 'run_stopped' ? 'stopped' : last?.type === 'run_started' ? 'started (or interrupted)' : 'created',
-    records: all.length, chainBreak: journal.checkChain?.() ?? null, budget, summary: runStats(stats, manifest.schedule),
+  const last = [...all].reverse().find((r) => ['run_started', 'run_stopped', 'run_finished', 'run_refused'].includes(r.type));
+  const starts = all.filter((r) => r.type === 'run_started');
+  const sources = [...new Set(starts.map((r) => r.source?.commit).filter(Boolean))];
+  const frozen = manifest.source?.commit ?? null;
+  const lessons = lessonStates(all);
+  return { runId: manifest.runId, label: manifest.label, purpose: manifest.purpose,
+    state: last?.type === 'run_finished' ? 'finished' : last?.type === 'run_stopped' ? 'stopped' : last?.type === 'run_refused' ? `refused: ${last.reason}` : last?.type === 'run_started' ? 'started (or interrupted)' : 'created',
+    records: all.length, chainBreak: integrity.firstFault, integrity, budget, behavior: manifest.behavior ? { revision: manifest.behavior.revision, digest: manifest.behavior.digest } : { revision: 'legacy (recorded before behavior fingerprints)', digest: null },
+    cohort: sources.some((c) => c !== frozen) ? `cross-version: resumed on ${sources.filter((c) => c !== frozen).join(', ')} (frozen ${frozen}); not one pristine evaluation cohort` : 'single source',
+    lessons: { total: lessons.length, eligible: lessons.filter((l) => l.eligibility === 'eligible-hypothesis').length, quarantined: lessons.filter((l) => l.eligibility === 'quarantined').length, unassessed: lessons.filter((l) => l.eligibility === 'unassessed').length },
+    summary: runStats(stats, manifest.schedule),
     matches: manifest.schedule.map((m) => ({ ...m, artifacts: artifacts(all, m.matchId) })) };
 }
 
@@ -173,20 +210,72 @@ export function status(journal) {
 export function artifacts(records, matchId) {
   const r = (t) => records.filter((x) => x.matchId === matchId && x.type === t);
   const term = r('match_terminated')[0], ver = r('replay_verified')[0];
-  const rev = (s) => { const x = r('review_settled').filter((y) => y.seat === s).at(-1); return x ? x.status : term ? 'pending' : 'not yet'; };
+  const rev = (s) => { const st = reviewState(records, matchId, s); return st.label ?? (term ? 'pending' : 'not yet'); };
+  const ls = lessonStates(records, matchId);
   return { decisions: r('decision_admitted').length, replay: term ? (ver ? (ver.ok ? `verified (${ver.status})` : `failed: ${ver.problem ?? ver.reason}`) : 'unverified') : r('tick_resolved').length ? 'in progress' : 'not started',
-    stats: r('stats_projected').length ? 'projected' : 'missing', reviewA: rev('A'), reviewB: rev('B'), lessons: records.filter((x) => x.type === 'lesson_proposed' && x.matchId === matchId).length };
+    stats: r('stats_projected').length ? 'projected' : 'missing', reviewA: rev('A'), reviewB: rev('B'), lessons: ls.length, eligibleLessons: ls.filter((l) => l.eligibility === 'eligible-hypothesis').length };
 }
 
-/** A portable match export: manifest, replay, decisions, stats, both reviews, lessons and an index. */
+/**
+ * A portable match export: manifest, replay, decisions, stats, every review attempt with its
+ * acceptance, lessons with eligibility, audits and an index. Refuses a projection whose integrity
+ * check fails (AI-R06): a broken record is never exported as verified.
+ */
 export function exportMatch(records, matchId) {
+  const integrity = integrityOf(records);
+  if (!integrity.ok) throw Object.assign(new Error(`quarantined: journal integrity fault (${integrity.faults[0].fault}, record ${integrity.faults[0].at})`), { code: 'integrity', integrity });
   const manifest = records.find((r) => r.type === 'run_created').manifest;
   const sched = manifest.schedule.find((m) => m.matchId === matchId);
   const r = (t) => records.filter((x) => x.matchId === matchId && x.type === t);
   const reviews = Object.fromEntries(['A', 'B'].map((s) => [s, r('review_settled').filter((x) => x.seat === s)]));
+  const reviewStates = Object.fromEntries(['A', 'B'].map((s) => [s, reviewState(records, matchId, s)]));
   const replay = replayFromJournal(records, matchId);
-  return { schema: 'hapa.versus.competition-match-export/v1', run: { runId: manifest.runId, manifestHash: manifest.manifestHash, adapter: manifest.adapter, actionScope: manifest.actionScope, planningSchedule: manifest.planningSchedule, game: manifest.game, owner: manifest.owner, agents: manifest.agents, limits: manifest.limits, deadlines: manifest.deadlines },
+  return { schema: 'hapa.versus.competition-match-export/v2', integrity, run: { runId: manifest.runId, manifestHash: manifest.manifestHash, adapter: manifest.adapter, actionScope: manifest.actionScope, planningSchedule: manifest.planningSchedule, game: manifest.game, owner: manifest.owner, agents: manifest.agents, limits: manifest.limits, deadlines: manifest.deadlines, behavior: manifest.behavior ?? null },
     match: sched, replay, replayHash: replay ? hashOf(replay) : null, decisions: r('decision_admitted'), intents: r('decision_intent').length, settled: r('decision_settled').map((x) => ({ decisionId: x.decisionId, ledger: x.ledger, status: x.result?.status, receiptOutcome: x.receipt?.outcome ?? null })),
     reconciliations: [...r('call_reconciled'), ...r('call_unreconciled')], verification: r('replay_verified').at(-1) ?? null, stats: r('stats_projected').at(-1)?.stats ?? null,
-    reviews, lessons: r('lesson_proposed').map((x) => x.lesson), termination: r('match_terminated')[0] ?? null, artifacts: artifacts(records, matchId), opened: r('match_opened').length };
+    reviews, reviewStates, audits: r('review_audit'), lessons: lessonStates(records, matchId), termination: r('match_terminated')[0] ?? null, artifacts: artifacts(records, matchId), opened: r('match_opened').length };
+}
+
+/** The frozen behavior fingerprint (or, for a legacy run, the parts its manifest recorded). */
+export function frozenBehavior(manifest) {
+  if (manifest.behavior) return manifest.behavior;
+  const parts = { game: { profileId: manifest.game.profileId, profile: manifest.game.profileFingerprint, content: manifest.game.catalogFingerprint, rules: manifest.game.rulesVersion, agreement: manifest.game.agreementPolicy },
+    action: { adapter: manifest.adapter, scope: hashOf(manifest.actionScope), observation: manifest.observation, planning: manifest.planningSchedule, heuristic: HEURISTIC_REVISION },
+    agents: Object.fromEntries(Object.entries(manifest.agents).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, a]) => [k, a.configHash])),
+    owner: Object.values(manifest.agents).some((a) => a.mode === 'model') ? ownerBehavior(manifest.owner?.capabilities) : null, source: null };
+  return { revision: `${BEHAVIOR_REVISION} (reconstructed for a legacy run; source not recorded)`, parts, digest: hashOf(parts) };
+}
+
+/**
+ * Compare the current behavior with the frozen one. `sourceDigestNow` is the current digest of the
+ * behavior source files (null skips the source part for legacy runs that never recorded one).
+ */
+export async function behaviorCheck(manifest, harness, sourceDigestNow) {
+  const frozen = frozenBehavior(manifest);
+  const needsOwner = Object.values(manifest.agents).some((a) => a.mode === 'model');
+  let caps = null;
+  if (needsOwner) {
+    const st = await harness?.status?.().catch((e) => ({ error: e.code ?? e.message }));
+    if (!st || st.error) return { ok: false, reason: `the inference owner is unavailable (${st?.error ?? 'none'})`, diff: ['owner'], frozen };
+    caps = capabilitiesOf(st);
+  }
+  const current = behaviorOf({ profileId: manifest.game.profileId, agents: manifest.agents, ownerCaps: caps, sourceDigest: frozen.parts.source == null ? null : sourceDigestNow ?? null });
+  const diff = behaviorDiff(frozen.parts, current.parts);
+  return diff.length ? { ok: false, reason: `behavior differs from the frozen run (${diff.join(', ')}); start a new run for a new configuration`, diff, frozen, current } : { ok: true, frozen, current };
+}
+
+/** Append audit and lesson-eligibility records for historical reviews (nothing is rewritten). */
+export async function auditRun(journal) {
+  const all = journal.all();
+  const cache = new Map();
+  const verifyOf = (mid) => { if (!cache.has(mid)) cache.set(mid, verifyMatch(replayFromJournal(all, mid))); return cache.get(mid); };
+  const out = auditRecords(all, verifyOf);
+  for (const r of out) await journal.append(r.type, r.body);
+  return { appended: out.length, audits: out.filter((r) => r.type === 'review_audit').map((r) => ({ matchId: r.body.matchId, seat: r.body.seat, acceptance: r.body.acceptance, flags: r.body.check.flags.length })), lessons: out.filter((r) => r.type === 'lesson_eligibility').length };
+}
+
+/** An explicit, journaled grant of extra review capacity (finite; for retries). */
+export async function grantReviews(journal, grant, reason) {
+  if (!Number.isSafeInteger(grant) || grant < 1 || grant > 20) throw new Error('a grant is a small positive whole number (1–20)');
+  return journal.append('review_budget_granted', { runId: manifestOf(journal).runId, grant, reason: String(reason ?? 'explicit review retry') });
 }
