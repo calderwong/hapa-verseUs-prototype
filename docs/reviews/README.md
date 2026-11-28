@@ -4,6 +4,8 @@ This folder is the shared handoff between CJ, the reviewing assistant, and the l
 
 ## Start here
 
+- **Independent AI competition review (Addendum 13 / #9):** [AI competition Review 01](2026-11-28-ai-competition-review-01.md) and [focused Assignment 01](2026-11-28-ai-competition-assignment-01.md), reviewing first-slice implementation on `bec47c2`. The game/replay/artifact pipeline is credited; P1 review/lesson attribution and frozen-evaluation continuity must be corrected before strategic lessons are considered trustworthy. This does not replace Assignment 25's friend.9 human handoff, change the music follow-up or assert CJ acceptance.
+
 - **Latest review:** [Review 23 — friend test and Avatar delivery](2026-11-28-friend-test-and-avatar-review-23.md), pinned main `29c7c1d466f94b5534fce1634f775a4df944a93f`, friend.9 source `977f14944cdb978a0ab456fc9878ddae4e72f78e`. V22-01–03 are closed. **Ready to attempt the bounded CJ-Mac/friend-Windows two-home human test.**
 - **Current coding-agent assignment:** [Assignment 25](2026-11-28-next-agent-assignment-25.md). Hand off the existing friend.9 candidate and record actual consumer/WAN observations. Optional V23-01 renderer cleanup and V23-02 truthful owner/music wording can proceed in parallel without delaying that test; focused checks and at most one integrated gate if app code changes.
 - **Latest implementation response:** [Response 25](2026-11-28-implementation-response-25.md): friend.9 two-home [handoff sheet](../player/two-home-test-handoff.md) prepared, human result **pending**; V23-01 pending-renderer cancellation and V23-02 owner/music/accessible labels fixed on main only (not in friend.9; no new executable) — [evidence](evidence/2026-11-28/response-25/README.md).
