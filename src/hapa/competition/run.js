@@ -17,7 +17,7 @@ import { playMatch, replayFromJournal } from './coordinator.js';
 import { verifyMatch } from './verify.js';
 import { matchStats, runStats } from './stats.js';
 import { evidencePack, reviewRequest, lessonsFrom, EVIDENCE_REVISION } from './review.js';
-import { attribution, lookupFor, checkReview2, eligibilityOf, auditRecords, reviewState, lessonStates, CHECKS_REVISION } from './trust.js';
+import { attribution, lookupFor, checkReview2, lessonEligibility, auditRecords, reviewState, lessonStates, CHECKS_REVISION } from './trust.js';
 import { behaviorOf, behaviorDiff, ownerBehavior, BEHAVIOR_REVISION } from './behavior.js';
 import { integrityOf } from './journal.js';
 
@@ -179,7 +179,8 @@ export async function finalizeMatch({ journal, manifest, match, agents, harness,
     const acceptance = check?.acceptance ?? null;
     await journal.append('review_settled', { ...base, status: review ? 'received' : 'failed', acceptance, reason: review ? null : (res.receipt?.outcome ?? res.status) + (res.error ? ` (${res.error})` : ''), ledger, review, check, receipt: res.receipt ?? null, ms: Math.round(res.ms ?? 0), evidence: pack.evidence });
     if (review) for (const l of lessonsFrom(review, { runId: manifest.runId, matchId: match.matchId, seat, agent, reviewId, index: pack.index, profileId: manifest.game.profileId })) {
-      await journal.append('lesson_proposed', { runId: manifest.runId, matchId: match.matchId, lesson: { ...l, eligibility: eligibilityOf(acceptance), eligibilityReason: acceptance === 'accepted' ? `source review accepted under ${CHECKS_REVISION}` : `source review flagged: ${check.flags.map((f) => f.category).join(', ') || 'unresolved citations'}` } });
+      const e = lessonEligibility(acceptance, l, check);
+      await journal.append('lesson_proposed', { runId: manifest.runId, matchId: match.matchId, lesson: { ...l, eligibility: e.eligibility, eligibilityReason: e.reason } });
     }
   }
   return { verification, stats };

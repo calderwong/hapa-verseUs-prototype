@@ -253,3 +253,16 @@ test('AI-R06: an edited, dropped or reordered projection is detected; exports an
     assert.equal((await call(`/competition-api/runs/${x.manifest.runId}/matches/${m1}`)).code, 200);
   } finally { if (prev === undefined) delete process.env.HAPA_COMPETITION_DIR; else process.env.HAPA_COMPETITION_DIR = prev; rmSync(root, { recursive: true, force: true }); }
 });
+
+test('checks revision 3: counterfactuals, capability nouns and heuristic-named clauses do not block; agentive misattribution does; out-of-scope advice quarantines its lesson', async () => {
+  const { checkReview2, lessonEligibility } = await import('../../src/hapa/competition/trust.js');
+  const lookup = (ref) => ({ 'E-1': { kind: 'event', tick: 3, type: 'ability_announced', owner: 'A', producer: 'heuristic', action: 'play_ability' }, 'D-T2-A': { kind: 'decision', tick: 2, type: 'plan', owner: 'A', producer: 'model', action: 'plan' } })[ref] ?? null;
+  const base = { strategy: 'advance', outcome: 'won', decisive_moments: [{ ref: 'D-T2-A', note: 'I moved my Queen forward' }], failed: [], expectation_gaps: [], uncertainties: [], axioms: [] };
+  const ok = checkReview2({ ...base, worked: [{ claim: 'it limited my ability to defend, while the heuristic cast Ember Strike', refs: ['E-1'] }], changes: [{ change: 'I should have used the Ember Strike ability earlier', assumption: 'x', refs: ['E-1'] }] }, { seat: 'A', lookup, outcome: { winner: 'A' } });
+  assert.equal(ok.acceptance, 'accepted', JSON.stringify(ok.flags));
+  assert.equal(ok.advisories.length, 1, 'the advice is recorded as a scope advisory');
+  const bad = checkReview2({ ...base, worked: [{ claim: 'I announced the Ember Strike ability to clear the lane', refs: ['E-1'] }], changes: [] }, { seat: 'A', lookup, outcome: { winner: 'A' } });
+  assert.equal(bad.acceptance, 'flagged'); assert.ok(bad.flags.some((f) => f.ref === 'E-1' && f.category === 'producer'));
+  assert.equal(lessonEligibility('accepted', { claim: 'abilities win games', suggested_action: 'use Ember Strike early' }, ok).eligibility, 'quarantined');
+  assert.equal(lessonEligibility('accepted', { claim: 'open lanes', suggested_action: 'pick the forward destination' }, ok).eligibility, 'eligible-hypothesis');
+});

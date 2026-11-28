@@ -17,7 +17,7 @@
  */
 import { decisionRef, eventRef, tickRef } from './review.js';
 
-export const CHECKS_REVISION = 'review-checks/2';
+export const CHECKS_REVISION = 'review-checks/3'; // /3: agentive past-tense clauses only; counterfactuals and capability nouns excluded; scope advice is an advisory
 const NOT_MODEL = new Set(['heuristic', 'heuristic-fallback', 'rule-forced', 'interrupted-fallback', 'inference-held']);
 const idOwner = (id) => (typeof id === 'string' && /^[AB]\./.test(id) ? id[0] : null);
 const choiceOf = (d) => d.decisionId.slice(d.decisionId.indexOf(`.T${d.tick}.`) + `.T${d.tick}.`.length);
@@ -58,9 +58,17 @@ export function lookupFor({ decisions, events, seat }) {
   };
 }
 
-const FIRST_PERSON_ACT = /\b(i|my)\b[^.;]{0,50}\b(chose|chosen|choose|decided|selected|used|use|cast|played|play|loaded|load|burn(ed|ing)?|funded|fund(ing)?|moved|sent|ordered|advanced|countered|passed)\b/i;
-const SCOPE_CLAIM = /\b(i|my)\b[^.]{0,60}\b(ember strike|blue denial|ability|abilities|cast|burn(ed|ing)? (a |my )?card|load(ed)? supply|fund(ed|ing))\b/i;
+// an agentive self-claim: "I (adverb) announced/used/…" in the past tense, in a clause that is not a
+// counterfactual or negation and does not itself attribute the act to the heuristic
+const AGENTIVE = /\bI\s+(?:\w+ly\s+)?(announced|used|cast|played|loaded|burned|funded|chose|selected|decided|moved|sent|ordered|advanced|countered|passed|triggered|activated|spent)\b/;
+const COUNTERFACTUAL = /\b(should|would|could|might|must)(?:\s+not)?\s+have\b|\bdid\s+not\b|\bdidn't\b|\bfailed\s+to\b|\bnever\b|\bnot\s+use\b|\bwithout\b|\bheuristic\b/i;
+// heuristic-controlled matters in this scope (cards, abilities, mana, funding); "ability to …" means capability
+const HEURISTIC_MATTER = /\b(ember strike|blue denial|abilit(?:y|ies)(?!\s+to\b)|cards?\b|mana\b|supply\b|fund(?:ed|ing)?\b|burn(?:ed|ing)?\b)/i;
+const clauses = (t) => String(t ?? '').split(/(?<=[.;!?])\s+|\s+but\s+|\s+while\s+/i).filter(Boolean);
+const agentive = (t) => clauses(t).filter((c) => AGENTIVE.test(c) && !COUNTERFACTUAL.test(c));
 const LOSS_OF_MINE = /\bmy\b[^.;]{0,60}\b(was|were)\s+(defeated|destroyed|lost|killed|eliminated)\b/i;
+/** Advice to use heuristic-controlled actions (a lesson this contestant cannot act on). */
+export const outOfScopeAdvice = (t) => clauses(t).some((c) => HEURISTIC_MATTER.test(c) && !/\bheuristic\b/i.test(c) && /\b(us(?:e|ed|ing)|cast(?:ing)?|play(?:ed|ing)?|spen[dt]|burn(?:ed|ing)?|load(?:ed|ing)?|fund(?:ed|ing)?|prioriti[sz](?:e|ed|ing)|activat(?:e|ed|ing)|counter(?:ed|ing)?)\b/i.test(c));
 
 /**
  * Versioned structured checks. `lookup` resolves a citation; `outcome` is the verified outcome.
@@ -86,26 +94,33 @@ export function checkReview2(review, { seat, lookup, outcome }) {
   const all = [review.strategy ?? '', review.outcome ?? '', ...claims.map((c) => c.text)].join(' ');
   for (const m of new Set([...all.matchAll(/\bmy\s+([AB])\.(?:mount|pawn|C\d)[\w.]*/gi)].filter((x) => x[1] !== seat).map((x) => x[0]))) flags.push({ category: 'ownership', detail: `calls the opponent's ${m.replace(/^my\s+/i, '')} its own` });
   for (const c of claims) if (LOSS_OF_MINE.test(c.text)) for (const r of c.refs) { const t = lookup(r); if (t?.kind === 'event' && ['party_defeated', 'member_died'].includes(t.type) && t.owner && t.owner !== seat) flags.push({ category: 'ownership', ref: r, detail: `describes the opponent's loss (${t.type}) as its own` }); }
-  // producer: a first-person action claim citing something the heuristic, a forced rule or the rules produced
+  // producer (blocking): an agentive self-claim citing an own action the heuristic, a forced rule or a fallback produced
   for (const c of claims) {
-    if (!FIRST_PERSON_ACT.test(c.text)) continue;
+    if (!agentive(c.text).length) continue;
     for (const r of c.refs) {
       const t = lookup(r);
-      if (!t) continue;
-      const ownAction = t.owner === seat && t.action;
-      if (ownAction && NOT_MODEL.has(t.producer)) flags.push({ category: 'producer', ref: r, detail: `credits itself with a ${t.producer} ${t.action}${t.kind === 'decision' ? ' decision' : ''} (not model-controlled)` });
+      if (t && t.owner === seat && t.action && NOT_MODEL.has(t.producer)) flags.push({ category: 'producer', ref: r, detail: `credits itself with a ${t.producer} ${t.action}${t.kind === 'decision' ? ' decision' : ''} (not model-controlled)` });
     }
   }
-  if (SCOPE_CLAIM.test([review.strategy ?? '', ...claims.filter((c) => !c.axiom).map((c) => c.text)].join(' '))) flags.push({ category: 'producer', detail: 'credits itself with card, ability or funding actions, which were heuristic-controlled in this action scope' });
+  // producer (blocking): an agentive self-claim about card, ability, mana or funding play, which the heuristic controlled
+  for (const c of [{ text: review.strategy ?? '' }, ...claims.filter((x) => !x.axiom)]) for (const cl of agentive(c.text)) if (HEURISTIC_MATTER.test(cl)) flags.push({ category: 'producer', detail: `credits itself with a heuristic-controlled action: "${cl.slice(0, 90)}"` });
+  // scope (advisory, not blocking the review): advice to use actions outside the model's control
+  const advisories = [...(review.changes ?? []).map((x) => x.change), ...(review.axioms ?? []).map((x) => `${x.claim} ${x.action}`)].filter(outOfScopeAdvice).map((t) => ({ category: 'scope', detail: `advises heuristic-controlled play (cards, abilities, mana or funding): "${String(t).slice(0, 90)}"` }));
   const structural = unresolved.length === 0;
   const seen = new Set();
   const uniq = flags.filter((f) => { const k = `${f.category}|${f.ref ?? ''}|${f.detail}`; if (seen.has(k)) return false; seen.add(k); return true; });
-  return { revision: CHECKS_REVISION, refs: refs.length, unresolved, flags: uniq, structural, factual: uniq.length === 0,
+  return { revision: CHECKS_REVISION, refs: refs.length, unresolved, flags: uniq, advisories, structural, factual: uniq.length === 0,
     semantic: 'not verified beyond these structured checks', acceptance: structural && uniq.length === 0 ? 'accepted' : 'flagged' };
 }
 
 /** Lesson eligibility from a review's acceptance (eligible lessons are still hypotheses). */
 export const eligibilityOf = (acceptance) => (acceptance === 'accepted' ? 'eligible-hypothesis' : 'quarantined');
+/** A lesson's eligibility: its review's acceptance, and never advice outside the contestant's action scope. */
+export function lessonEligibility(acceptance, lesson, check) {
+  if (acceptance !== 'accepted') return { eligibility: 'quarantined', reason: `source review flagged under ${CHECKS_REVISION}: ${[...new Set((check?.flags ?? []).map((f) => f.category))].join(', ') || 'unresolved citations'}` };
+  if (outOfScopeAdvice(`${lesson.claim ?? ''} ${lesson.suggested_action ?? ''}`)) return { eligibility: 'quarantined', reason: 'outside the contestant\'s action scope (cards, abilities, mana and funding are heuristic-controlled)' };
+  return { eligibility: 'eligible-hypothesis', reason: `source review accepted under ${CHECKS_REVISION}` };
+}
 
 /**
  * Audit records for a run's historical reviews under the current checks (append-only). For each
@@ -123,7 +138,8 @@ export function auditRecords(records, verifyOf) {
     out.push({ type: 'review_audit', body: { runId: r.runId, matchId: r.matchId, seat: r.seat, reviewId: r.reviewId, checksRevision: CHECKS_REVISION, auditedEvidenceRevision: r.evidenceRevision ?? 'evidence-pack/1',
       note: r.evidenceRevision ? null : 'the reviewer saw evidence-pack/1, which did not mark producers or owners beside events', recordedCheck: r.check ?? null, check, acceptance: check.acceptance } });
     for (const l of records.filter((x) => x.type === 'lesson_proposed' && x.lesson?.source?.reviewId === r.reviewId)) {
-      out.push({ type: 'lesson_eligibility', body: { runId: r.runId, matchId: r.matchId, lessonId: l.lesson.lessonId, reviewId: r.reviewId, eligibility: eligibilityOf(check.acceptance), reason: check.acceptance === 'accepted' ? 'source review accepted under ' + CHECKS_REVISION : `source review flagged under ${CHECKS_REVISION}: ${check.flags.map((f) => f.category).join(', ') || 'unresolved citations'}` } });
+      const e = lessonEligibility(check.acceptance, l.lesson, check);
+      out.push({ type: 'lesson_eligibility', body: { runId: r.runId, matchId: r.matchId, lessonId: l.lesson.lessonId, reviewId: r.reviewId, checksRevision: CHECKS_REVISION, eligibility: e.eligibility, reason: e.reason } });
     }
   }
   return out;
