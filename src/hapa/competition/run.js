@@ -74,7 +74,7 @@ export const manifestOf = (journal) => journal.all().find((r) => r.type === 'run
  * Play the schedule (or continue it) until done, stopped or out of budget; finalize each match
  * (verify, stats, two independent reviews, lessons). Returns the run status.
  */
-export async function runSchedule({ journal, harness, stopRequested = () => false, log = () => {} }) {
+export async function runSchedule({ journal, harness, stopRequested = () => false, log = () => {}, source = null }) {
   const manifest = manifestOf(journal);
   const agents = agentsOf(manifest);
   const budget = Budget.fromJournal(manifest.limits, journal.all());
@@ -88,7 +88,7 @@ export async function runSchedule({ journal, harness, stopRequested = () => fals
       : caps.explained !== was?.explained || caps.review !== was?.review ? 'the owner\'s capabilities differ from the ones this run froze' : null;
     if (why) { await journal.append('run_not_started', { runId: manifest.runId, reason: why }); return { ...status(journal), refused: why }; }
   }
-  await journal.append('run_started', { runId: manifest.runId, budget: budget.snapshot() });
+  await journal.append('run_started', { runId: manifest.runId, budget: budget.snapshot(), source, frozenSource: manifest.source?.commit ?? null });
   for (const m of manifest.schedule) {
     if (stopRequested()) { await journal.append('run_stopped', { runId: manifest.runId, reason: 'stop requested', budget: budget.snapshot() }); return status(journal); }
     const recs = journal.all().filter((r) => r.matchId === m.matchId);

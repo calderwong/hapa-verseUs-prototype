@@ -74,7 +74,7 @@ if (cmd === 'create') {
   let sigint = false; process.on('SIGINT', () => { sigint = true; console.error('stopping at the next safe point…'); });
   writeFileSync(join(runDir(id), 'RUNNING'), String(process.pid));
   try {
-    const st = await runSchedule({ journal: j, harness, stopRequested: () => sigint || existsSync(stopFile), log: (s) => console.error(`[${new Date().toISOString().slice(11, 19)}] ${s}`) });
+    const st = await runSchedule({ journal: j, harness, source: source(), stopRequested: () => sigint || existsSync(stopFile), log: (s) => console.error(`[${new Date().toISOString().slice(11, 19)}] ${s}`) });
     print({ state: st.state, summary: st.summary, budget: st.budget });
   } finally { rmSync(join(runDir(id), 'RUNNING'), { force: true }); await j.close(); }
 } else if (cmd === 'stop') {

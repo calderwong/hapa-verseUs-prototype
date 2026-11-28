@@ -78,6 +78,8 @@ export async function playMatch(o) {
     else if (intent && !settled.has(did)) {
       // dispatched before an interruption with no recorded reply: never re-issued
       producer = PRODUCERS.interrupted; outcome = 'dispatch-unknown'; reason = 'the run stopped after this request was sent; its reply was never recorded'; requestId = intent.requestId;
+      // its reservation is held (unknown) until the owner reports the request is no longer active
+      if (budget.tickets.get(did)?.state === 'unknown') await reconcile(did, intent.requestId);
     } else {
       const res0 = settled.get(did);
       let res;

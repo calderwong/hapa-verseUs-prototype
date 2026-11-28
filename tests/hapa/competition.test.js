@@ -101,6 +101,8 @@ test('C13-03: a crash after dispatch reopens without re-inference; admitted deci
   await runSchedule({ journal, harness, stopRequested: () => journal.all().filter((r) => r.type === 'match_terminated').length >= 1 });
   const interrupted = journal.all().find((r) => r.type === 'decision_admitted' && r.decisionId === intents[4].decisionId);
   assert.equal(interrupted.producer, 'interrupted-fallback');
+  assert.ok(journal.all().some((r) => r.type === 'call_reconciled' && r.ticket === intents[4].decisionId), 'the interrupted call was reconciled with the owner before its slot was released');
+  assert.ok(!journal.all().some((r) => r.type === 'decision_admitted' && r.producer === 'inference-held'), 'later decisions were not starved by a stale reservation');
   assert.equal(harness.log.filter((c) => c.tick < intents[4].tick).length, 0, 'no earlier decision was asked again');
   assert.equal(journal.all().filter((r) => r.type === 'decision_intent' && r.decisionId === intents[4].decisionId).length, 1, 'the unknown request was not re-issued');
   assert.ok(journal.all().some((r) => r.type === 'match_opened' && r.epoch === 2), 'a reopened match has a new epoch');
