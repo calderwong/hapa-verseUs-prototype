@@ -81,6 +81,10 @@ export function checkReview(review, pack, seat, verification) {
   const said = `${review.outcome} ${review.strategy}`.toLowerCase();
   if (won && /\b(i|we) (lost|was defeated)\b|\bmy (loss|defeat)\b/.test(said)) flags.push('says it lost; the verified result is a win');
   if (lost && /\b(i|we) won\b|\bmy (win|victory)\b/.test(said)) flags.push('says it won; the verified result is a loss');
+  // scope: in model-assisted shortlist play, cards/abilities, funding and responses without a prepared
+  // counter were heuristic; a review that credits itself with them is attributing another producer's action
+  const own = [review.strategy, ...['worked', 'decisive_moments', 'changes'].flatMap((k) => (review[k] ?? []).map((x) => x.claim ?? x.note ?? x.change ?? ''))].join(' ');
+  if (/\b(i|my)\b[^.]{0,60}\b(ember strike|blue denial|ability|abilities|cast|burn(ed|ing)? (a |my )?card|load(ed)? supply|fund(ed|ing))\b/i.test(own)) flags.push('credits itself with card, ability or funding actions that were heuristic-controlled in this action scope');
   return { refs: refs.length, unresolved, flags, ok: !unresolved.length && !flags.length };
 }
 
