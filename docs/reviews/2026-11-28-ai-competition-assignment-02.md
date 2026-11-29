@@ -1,0 +1,15 @@
+# AI competition Assignment 02 — reliable review semantics and one testable lesson
+
+**28 November 2026 · follows [Review 02](2026-11-28-ai-competition-review-02.md)**
+
+Begin by reconciling the actual checkout, other agents' work, and the `hapa-versus` Overwatch board. Read AGENTS.md, Loose Screws, Review 02, AI competition response 02, Addendum 13 and the competition v1 design. Preserve `friend.9` delivery, human two-home testing, the music work, exact replay, existing journals and the user-approved Harness owner boundary.
+
+**N-AI02-01 — Reviewer claims:** On frozen evidence packs, design and qualify a structured claim envelope (subject, action, producer, owner, cited evidence) for the key moments/axioms. Preserve readable prose. Host checks must distinguish a supported model choice, heuristic action, rule effect, opponent action and unverifiable interpretation. Keep all previous evidence versions readable and lesson quarantine strict. If owner policy/schema changes, coordinate with Hapa Harness through its actual repository and version; do not assume approval of unrelated owner changes.
+
+**N-AI02-02 — Budget guarantee:** Test a match admitted near a realistic token ceiling. Make two promised post-mortem reservations meaningful or explicitly narrow the promise. The game must not spend its last reserved review allowance on optional decisions. Preserve unknown accounting, finite budgets, restart/retry idempotency and credible 'not generated' statuses.
+
+**N-AI02-03 — One strategy experiment:** Choose *one* currently eligible lesson whose claimed action fits a supported model decision; if none qualifies, record that and first create a suitable candidate without changing game outcomes. Define two separately versioned contestant configs: frozen control and lesson capsule/adapted policy. Run a minimal seat-swapped, held-out, development-only comparison against a fixed control, with explicit total model-call and token/wall caps. Distinguish scenario/seat effects, action coverage and model contribution. No unbounded repeats or auto-memory promotion. If the agent interface cannot take a scoped capsule safely, implement a *versioned* narrow adapter first.
+
+**N-AI02-04 — Integrate and document:** Run targeted cases during assembly and one integrated `npm run check` at the end. Verify old replay without Harness, audit/lesson provenance, the viewer and any changed CLI/API route. Archive exact model/policy/adapter revisions, per-game decision explanations, exact replays, event stats, both truthful post-mortems and run budgets. Publish a dated response and actual Overwatch status, reconcile review index and GitHub issue. Do not imply new installed-app delivery or human friend success.
+
+**Stop:** after a *single* coherent qualification and at most one capped development evaluation. CJ chooses further tournaments, broader action authority, promotion to Second Brain, and deployment.
