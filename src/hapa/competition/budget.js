@@ -23,10 +23,10 @@ export const DEFAULT_LIMITS = Object.freeze({ games: 2, ticksPerGame: 80, decisi
 /**
  * Conservative per-call usage assumed for reserved, in-flight or unreported calls (limits only). These
  * are upper bounds from the owner's own limits: a decision packet is ≤ 32 KB with ≤ 700 output tokens
- * (observed inputs ≤ ~1k); a review pack is ≤ 24 KB (≤ ~8.2k tokens) plus its policy, with ≤ 2,400
+ * (observed inputs ≤ ~1k); a review pack is ≤ 24 KB (≤ ~8.2k tokens) plus its policy, with ≤ 4,096
  * output tokens.
  */
-export const UNKNOWN_CALL = Object.freeze({ decision: { input: 2000, output: 700 }, review: { input: 9000, output: 2400 } });
+export const UNKNOWN_CALL = Object.freeze({ decision: { input: 2000, output: 700 }, review: { input: 9000, output: 4096 } });
 export const MATCH_STORAGE_ESTIMATE = 800_000;
 
 export class Budget {
