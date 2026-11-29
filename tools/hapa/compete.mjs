@@ -11,7 +11,7 @@
  *   npm run compete -- status <runId> | list
  *   npm run compete -- verify <runId>     recompute every replay from the journal (no owner, no controller)
  *   npm run compete -- export <runId> <matchId> <out.json>
- *   npm run compete -- review-retry <runId> <matchId> <A|B> [--grant N --reason text]   a new linked review attempt for one seat (never replays the game)
+ *   npm run compete -- review-retry <runId> <matchId> <A|B> [--grant N --reason text] [--structured]   a new linked review attempt for one seat (never replays the game); --structured asks for review v2 claims
  *   npm run compete -- audit <runId>      append review audits and lesson-eligibility records under the current checks (nothing rewritten)
  *   create also takes [--tokens-in N] [--tokens-out N] [--storage-mb N] (finite ceilings; unknown usage is never counted as zero)
  *
@@ -118,7 +118,7 @@ if (cmd === 'create') {
   const agents = Object.fromEntries(Object.entries(m.agents).map(([k, a]) => [k, new CompetitionAgent({ key: k, instanceId: a.instanceId, mode: a.mode, participantId: a.participantId, participantRevision: a.participantRevision, caps: m.owner?.capabilities ?? null, deadlines: m.deadlines })]));
   const budget = Budget.fromJournal(m.limits, j.all());
   const before = j.all().filter((r) => r.matchId === matchId && ['decision_intent', 'decision_admitted', 'tick_resolved'].includes(r.type)).length;
-  await finalizeMatch({ journal: j, manifest: m, match: m.schedule.find((s) => s.matchId === matchId), agents, harness, budget, retrySeat: seat, log: (s) => console.error(s) });
+  await finalizeMatch({ journal: j, manifest: m, match: m.schedule.find((s) => s.matchId === matchId), agents, harness, budget, retrySeat: seat, structured: rest.includes('--structured') ? true : null, log: (s) => console.error(s) });
   const after = j.all().filter((r) => r.matchId === matchId && ['decision_intent', 'decision_admitted', 'tick_resolved'].includes(r.type)).length;
   const last = j.all().filter((r) => r.type === 'review_settled' && r.matchId === matchId && r.seat === seat).at(-1);
   print({ matchId, seat, newAttempt: { reviewId: last.reviewId, predecessor: last.predecessor, status: last.status, acceptance: last.acceptance ?? null, flags: last.check?.flags ?? null, reason: last.reason }, gameRecordsUnchanged: before === after, artifacts: status(j).matches.find((s) => s.matchId === matchId).artifacts });
