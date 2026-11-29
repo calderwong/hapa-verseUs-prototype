@@ -112,6 +112,20 @@ function reviewPanel(seat) {
     att?.predecessor ? h('span', {}, 'follows') : null, att?.predecessor ? h('span', { class: 'mono' }, att.predecessor) : null);
   const v = r.review;
   if (!v) return h('div', {}, attempts, head);
+  if (Array.isArray(v.claims)) {
+    // review v2: structured claims validated against the record; interpretations are the model's reading
+    const verdict = (i) => chk?.claims?.[i];
+    return h('div', {}, attempts, head, flagList, advisories,
+      h('p', { class: 'small dim' }, `Structured review (${r.requestSchema ?? 'review v2'}). Each claim names subject, owner, producer and action and is checked against the recorded game; interpretations are the model's reading and are not verified.`),
+      h('h3', {}, 'Strategy'), h('div', {}, v.strategy), h('h3', {}, 'Outcome'), h('div', {}, v.outcome),
+      h('h3', {}, `Claims (${chk?.supportedClaims ?? '?'} of ${v.claims.length} supported)`),
+      ...v.claims.map((c, i) => { const vd = verdict(i); return h('div', { class: 'choice' }, h('span', { class: `badge ${vd?.ok ? 'acc-accepted' : 'acc-flagged'}` }, vd?.ok ? 'supported' : 'not supported'), ' ', h('span', { class: 'badge' }, c.kind), ' ', c.statement,
+        h('div', { class: 'small dim' }, `subject ${c.subject} · owner ${c.owner} · ${c.producer} ${c.action} · cites `, ...c.refs.map((x) => cite(x, r.index, seat)), vd?.contradicted?.length ? ` · contradicted by ${vd.contradicted.join(', ')}` : '')); }),
+      v.interpretations?.length ? h('div', {}, h('h3', {}, 'Interpretations (not verified)'), ...v.interpretations.map((x) => h('div', { class: 'choice small' }, x.note, ' ', ...(x.refs ?? []).map((y) => cite(y, r.index, seat))))) : null,
+      v.changes?.length ? h('div', {}, h('h3', {}, 'What I would change'), ...v.changes.map((x) => h('div', { class: 'choice' }, h('span', { class: 'badge' }, x.action), ' ', x.change, ' ', ...(x.refs ?? []).map((y) => cite(y, r.index, seat)), h('div', { class: 'small dim' }, `assumes: ${x.assumption}`)))) : null,
+      v.axioms?.length ? h('div', {}, h('h3', {}, 'Candidate axioms'), ...v.axioms.map((a) => h('div', { class: 'choice' }, h('span', { class: 'badge' }, a.action), ' ', h('b', {}, a.claim), h('div', { class: 'small' }, `when: ${a.when} · do: ${a.suggested} `, ...(a.refs ?? []).map((y) => cite(y, r.index, seat)))))) : null,
+      v.uncertainties?.length ? h('div', {}, h('h3', {}, 'Uncertainties'), ...v.uncertainties.map((u) => h('div', { class: 'choice small' }, u))) : null);
+  }
   const claims = (title, xs, k = 'claim') => (xs?.length ? h('div', {}, h('h3', {}, title), ...xs.map((c) => h('div', { class: 'choice' }, c[k], ' ', ...(c.refs ?? []).map((x) => cite(x, r.index, seat)), c.assumption ? h('div', { class: 'small dim' }, `assumes: ${c.assumption}`) : null))) : null);
   return h('div', {}, attempts, head, flagList, advisories,
     h('p', { class: 'small dim' }, `Written by seat ${seat} from its own evidence pack, without seeing the other review. Declared reflection, not a transcript of internal reasoning; alternatives are hypotheses. A citation shows the event exists, not that this player caused it — producers are checked separately.`),
@@ -158,7 +172,7 @@ function matchView() {
       h('span', {}, 'replay (recomputed here)'), h('span', {}, fr.ok ? `every checkpoint matches · final ${fr.frames.at(-1).fp.slice(7, 23)}…` : `DIFFERS: ${fr.problem}`),
       h('span', {}, 'replay hash'), h('span', { class: 'mono' }, m.replayHash), h('span', {}, 'adapter'), h('span', {}, `${m.run.adapter} — ${m.run.actionScope.label}`),
       h('span', {}, 'planning'), h('span', {}, `${m.run.planningSchedule}; agreement ${m.run.game.agreementPolicy}`), h('span', {}, 'rules'), h('span', {}, `${m.run.game.profileId} · ${m.run.game.rulesVersion}`),
-      ...['A', 'B'].flatMap((s) => { const a = m.run.agents[m.match.seats[s]]; return [h('span', { class: seatCls(s) }, `seat ${s}`), h('span', { class: 'mono' }, `${m.match.seats[s]} · ${a.mode} · ${a.participantId}@${a.participantRevision} · config ${a.configHash.slice(0, 16)}`)]; }),
+      ...['A', 'B'].flatMap((s) => { const a = m.run.agents[m.match.seats[s]]; return [h('span', { class: seatCls(s) }, `seat ${s}`), h('span', { class: 'mono' }, `${m.match.seats[s]} · ${a.mode} · ${a.participantId}@${a.participantRevision} · config ${a.configHash.slice(0, 16)}${a.capsule ? ` · capsule ${a.capsule.id}/${a.capsule.revision} (${a.config?.capsule?.hash?.slice(0, 12)}…, from ${a.capsule.lessonId ?? 'lesson'})` : ''}`)]; }),
       h('span', {}, 'owner'), h('span', {}, m.run.owner ? `${m.run.owner.capabilities.provider?.model} (${m.run.owner.capabilities.provider?.kind}) · explained ${m.run.owner.capabilities.explained} · review ${m.run.owner.capabilities.review}` : 'none (heuristic only)'),
       h('span', {}, 'opened'), h('span', {}, `${m.opened} time(s) (a reopen replays the record without re-inference)`));
   const out = h('section', {},
