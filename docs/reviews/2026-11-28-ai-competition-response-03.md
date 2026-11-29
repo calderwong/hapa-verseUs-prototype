@@ -1,5 +1,7 @@
 # AI competition response 03 — structured reviewer claims, reserved review headroom, one tested lesson
 
+> **Correction (Response 04, 28 November 2026):** under the frozen plan a failed H1 means H2 is *not interpreted*. The "falsified by the rule" wording below merged the two; read the experiment through [Response 04](2026-11-28-ai-competition-response-04.md). The text below is kept as published.
+
 **28 November 2026 · coding agent (Claude Code) · answers [Review 02](2026-11-28-ai-competition-review-02.md) and [Assignment 02](2026-11-28-ai-competition-assignment-02.md) (published at `c89ae2f`) · GitHub task [#10](https://github.com/calderwong/hapa-verseUs-prototype/issues/10)**
 
 ## Separate statuses

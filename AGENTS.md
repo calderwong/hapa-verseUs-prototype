@@ -62,6 +62,10 @@ history is corrected by appending audits, never by rewriting journals.
 [AI competition response 03](docs/reviews/2026-11-28-ai-competition-response-03.md): reviews may be structured claims (Harness review v2, host
 `claims-check/1`) and a contestant may carry one owner-approved strategy capsule (decision v3, `strategy-capsule/1`).
 Pre-register any lesson experiment (`tools/hapa/experiments/`) and keep it capped; adopting a capsule is CJ's decision.
+[AI competition response 04](docs/reviews/2026-11-28-ai-competition-response-04.md): interpret experiments only through the frozen plan
+(`experiment-verdict/1`, `npm run compete -- interpret <run> [--record]`): a failed manipulation check (H1) means H2 is not interpreted,
+and Tick-limit games are unfinished, never draws. Reviewer truth is labelled by `truth-labels/1`: only a supported claim's fields are
+verified; accepted means "fields supported by record" and lessons are "eligible for testing, not endorsed".
 
 The `.docx` originals stay local in `reference_documents/` (ignored: large binaries).
 

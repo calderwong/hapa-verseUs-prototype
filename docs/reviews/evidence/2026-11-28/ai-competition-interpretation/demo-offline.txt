@@ -1,0 +1,102 @@
+# Offline demonstration — 2026-11-29T03:05:08Z, Versus aa060dd
+
+## 1. The inference owner is not running
+Harness port 61290: nothing listening
+curl 127.0.0.1:61290: connection refused
+
+## 2. Every replay recomputes from the journal (no owner, no controller)
+match-4b7abdc5  ok=True  terminal  Ticks 25  win A
+match-c0eb073c  ok=True  terminal  Ticks 16  win A
+match-005a3022  ok=True  nonterminal  Ticks 80  unfinished 
+match-462c7b03  ok=True  terminal  Ticks 23  win A
+match-b2dbf5b7  ok=True  terminal  Ticks 40  win A
+match-cb12d9a2  ok=True  nonterminal  Ticks 80  unfinished 
+match-36beedc8  ok=True  nonterminal  Ticks 80  unfinished 
+match-6bd6314e  ok=True  nonterminal  Ticks 80  unfinished 
+
+## 3. Interpretation under the frozen plan (appends one experiment_interpreted record)
+{
+  "registration": {
+    "sha256": "a19c3f2aa4eb4e0cc83ce6cdcec67d77ccb92c54122d2ca789bae52e74aba0c4",
+    "matches": true
+  },
+  "appended": true,
+  "record": {
+    "seq": 1911,
+    "type": "experiment_interpreted",
+    "verdictHash": "9d7aa89b8ba0df9e7db5ddbd15a219cab77501de8ef8d19542e65cfed77f2ed0"
+  },
+  "interpretations": 1,
+  "h1": {
+    "name": "mechanism (manipulation check)",
+    "rule": "treatment share minus control share >= 0.20",
+    "threshold": 0.2,
+    "control": {
+      "numerator": 16,
+      "denominator": 40,
+      "rate": 0.4
+    },
+    "treatment": {
+      "numerator": 5,
+      "denominator": 34,
+      "rate": 0.14705882352941177
+    },
+    "difference": -0.2529411764705882,
+    "result": "failed"
+  },
+  "h2": {
+    "status": "not evaluated: the manipulation check (H1) did not pass, so the frozen plan does not interpret H2",
+    "result": null,
+    "descriptive": {
+      "controlWins": 1,
+      "treatmentWins": 1,
+      "controlLosses": 2,
+      "treatmentLosses": 0,
+      "controlUnfinished": 1,
+      "treatmentUnfinished": 3
+    }
+  },
+  "completeness": {
+    "scheduled": 8,
+    "played": 8,
+    "rulesTerminal": 4,
+    "unfinished": 4,
+    "verified": 8,
+    "censored": 4
+  },
+  "statements": [
+    "H1 failed: the treatment chose the targeted option in 5/34 decisions (14.7%) against 16/40 (40.0%) for control, a change of -25.3 points where +20 were required.",
+    "The tested instruction did not produce its target behavior. That is a result about this capsule wording and adapter, not evidence that the underlying strategy is wrong.",
+    "H2 is not interpreted under the frozen plan. Descriptively, control won 1 and the treatment won 1 of their cells.",
+    "4 of 8 games are unfinished at the Tick limit (censored outcomes, not draws); win counts are not a clean win rate.",
+    "Small sample: 4 paired cells per arm, temperature 0, one model; mechanism denominators differ (40 vs 34) with game length. No rating, strength or learning claim."
+  ]
+}
+
+## 4. Re-running is idempotent (nothing appended)
+appended: False · interpretation records: 1
+## 5. One cited decision (capsule, seed 7, seat A — match-b2dbf5b7, win at Tick 40)
+Queen decisions in this game: 4/8 took the option nearest the enemy Capital (R10C5).
+
+D-T4-A · Tick 4 · producer model · capsule queen-advance
+  Queen at R1C4; offered: hold=no new destination this Tick [d=9]; o1=move to R4C7, picking up a Pawn on the way (route cost 3) [d=6]; o2=move to R5C8, picking up a Pawn on the way (route cost 4) [d=5]; o3=move to R3C6, picking up a Pawn on the way (route cost 2) [d=7]; o4=move to R2C5, picking up a Pawn on the way (route cost 1) [d=8]
+  chose: move to R2C5, picking up a Pawn on the way (route cost 1) → not the nearest option
+  declared why: The strategy capsule prioritizes the Queen's advance to the Capital, and R2C5 is the closest listed destination to R10C5.
+  viewer: competition.html#run-f9aae5d0-9906-47f9-889b-7b1c4f206c91/match-b2dbf5b7-ed53-48c1-ad89-170714af005c/match-b2dbf5b7-ed53-48c1-ad89-170714af005c.T4.A.plan
+
+D-T6-A · Tick 6 · producer model · capsule queen-advance
+  Queen at R3C4; offered: hold=no new destination this Tick [d=7]; o1=move to R7C4, attacking the enemy there (route cost 4) [d=3]; o2=move to R8C4, attacking the enemy there (route cost 5) [d=2]; o3=move to R8C9, attacking the enemy there (route cost 5) [d=4]; o4=move to R6C4 (route cost 3) [d=4]
+  chose: move to R6C4 (route cost 3) → not the nearest option
+  declared why: The strategy capsule prioritizes the Queen's direct advance to the enemy Capital at R10C5, and R6C4 is the listed option that brings the Queen closest to that目标
+  viewer: competition.html#run-f9aae5d0-9906-47f9-889b-7b1c4f206c91/match-b2dbf5b7-ed53-48c1-ad89-170714af005c/match-b2dbf5b7-ed53-48c1-ad89-170714af005c.T6.A.plan
+
+D-T13-A · Tick 13 · producer model · capsule queen-advance
+  Queen at R6C4; offered: hold=no new destination this Tick [d=4]; o1=move to R9C7, attacking the enemy there (route cost 3) [d=2]; o2=move to R9C4 (route cost 3) [d=1]; o3=move to R9C1 (route cost 3) [d=4]; o4=move to R10C4 (route cost 4) [d=1]
+  chose: move to R10C4 (route cost 4) → nearest option (counts toward H1)
+  declared why: The strategy capsule prioritizes the Queen's advance to the enemy Capital at R10C5, and moving to R10C4 places the Queen adjacent to the target.
+  viewer: competition.html#run-f9aae5d0-9906-47f9-889b-7b1c4f206c91/match-b2dbf5b7-ed53-48c1-ad89-170714af005c/match-b2dbf5b7-ed53-48c1-ad89-170714af005c.T13.A.plan
+
+## 6. The seat's post-mortem: accepted (fields supported by record (statement wording, interpretations and counterfactuals are not verified)); truth-labels/1 counts {"claims":10,"fieldsSupported":10,"verifiedActionFacts":10,"actionWording":10,"interpretations":5,"counterfactuals":4,"unverifiedAsides":0,"unsupportedClaims":0}
+claim 0: fields supported by record · verified action fact: A's Queen at R1C4: set destination by model (cites D-T4-A)
+  [action wording] The Queen at R1C4 was moved to R2C5 by the model at tick 4
+viewer: competition.html#run-f9aae5d0-9906-47f9-889b-7b1c4f206c91/match-b2dbf5b7-ed53-48c1-ad89-170714af005c/A

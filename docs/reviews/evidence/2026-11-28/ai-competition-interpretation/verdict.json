@@ -1,0 +1,200 @@
+{
+ "registration": {
+  "sha256": "a19c3f2aa4eb4e0cc83ce6cdcec67d77ccb92c54122d2ca789bae52e74aba0c4",
+  "matches": true
+ },
+ "verdict": {
+  "revision": "experiment-verdict/1",
+  "plan": {
+   "id": "queen-advance-capsule",
+   "registration": {
+    "file": "tools/hapa/experiments/queen-advance-plan.md",
+    "commit": "42d191b",
+    "sha256": "a19c3f2aa4eb4e0cc83ce6cdcec67d77ccb92c54122d2ca789bae52e74aba0c4"
+   }
+  },
+  "runId": "run-f9aae5d0-9906-47f9-889b-7b1c4f206c91",
+  "h1": {
+   "name": "mechanism (manipulation check)",
+   "rule": "treatment share minus control share >= 0.20",
+   "threshold": 0.2,
+   "control": {
+    "numerator": 16,
+    "denominator": 40,
+    "rate": 0.4
+   },
+   "treatment": {
+    "numerator": 5,
+    "denominator": 34,
+    "rate": 0.14705882352941177
+   },
+   "difference": -0.2529411764705882,
+   "result": "failed"
+  },
+  "h2": {
+   "name": "outcome",
+   "rule": "treatment wins strictly more cells than control",
+   "gatedBy": "h1",
+   "status": "not evaluated: the manipulation check (H1) did not pass, so the frozen plan does not interpret H2",
+   "result": null,
+   "descriptive": {
+    "controlWins": 1,
+    "treatmentWins": 1,
+    "controlLosses": 2,
+    "treatmentLosses": 0,
+    "controlUnfinished": 1,
+    "treatmentUnfinished": 3
+   }
+  },
+  "cells": [
+   {
+    "seed": 7,
+    "seat": "A",
+    "control": {
+     "matchId": "match-4b7abdc5-05d9-4a2e-892c-d5c8267c117c",
+     "outcome": "win",
+     "ticks": 25
+    },
+    "treatment": {
+     "matchId": "match-b2dbf5b7-ed53-48c1-ad89-170714af005c",
+     "outcome": "win",
+     "ticks": 40
+    }
+   },
+   {
+    "seed": 7,
+    "seat": "B",
+    "control": {
+     "matchId": "match-c0eb073c-9793-4380-bece-cf52a8a1a4d1",
+     "outcome": "loss",
+     "ticks": 16
+    },
+    "treatment": {
+     "matchId": "match-cb12d9a2-3518-43c9-b922-c77740d654aa",
+     "outcome": "unfinished",
+     "ticks": 80
+    }
+   },
+   {
+    "seed": 8,
+    "seat": "A",
+    "control": {
+     "matchId": "match-005a3022-4c10-4b52-8f42-12cfc4d925f0",
+     "outcome": "unfinished",
+     "ticks": 80
+    },
+    "treatment": {
+     "matchId": "match-36beedc8-c699-41b6-8754-33d5cf69dd94",
+     "outcome": "unfinished",
+     "ticks": 80
+    }
+   },
+   {
+    "seed": 8,
+    "seat": "B",
+    "control": {
+     "matchId": "match-462c7b03-0e9f-4341-bfed-b7b3fc1bfaa8",
+     "outcome": "loss",
+     "ticks": 23
+    },
+    "treatment": {
+     "matchId": "match-6bd6314e-2057-4d3b-9657-3b144e4beca8",
+     "outcome": "unfinished",
+     "ticks": 80
+    }
+   }
+  ],
+  "completeness": {
+   "scheduled": 8,
+   "played": 8,
+   "rulesTerminal": 4,
+   "unfinished": 4,
+   "verified": 8,
+   "censored": 4
+  },
+  "perArm": {
+   "control": {
+    "games": 4,
+    "wins": 1,
+    "losses": 2,
+    "unfinished": 1,
+    "mechanism": {
+     "numerator": 16,
+     "denominator": 40,
+     "held": 3
+    },
+    "decisions": {
+     "model": 86,
+     "heuristic": 88,
+     "forced": 0,
+     "fallback": 0
+    },
+    "commands": {
+     "model": 98,
+     "heuristic": 154
+    },
+    "calls": 86,
+    "tokens": {
+     "input": 63260,
+     "output": 17607,
+     "unreported": 0
+    }
+   },
+   "capsule": {
+    "games": 4,
+    "wins": 1,
+    "losses": 0,
+    "unfinished": 3,
+    "mechanism": {
+     "numerator": 5,
+     "denominator": 34,
+     "held": 2
+    },
+    "decisions": {
+     "model": 117,
+     "heuristic": 189,
+     "forced": 15,
+     "fallback": 0
+    },
+    "commands": {
+     "model": 110,
+     "heuristic": 146
+    },
+    "calls": 117,
+    "tokens": {
+     "input": 97734,
+     "output": 24456,
+     "unreported": 0
+    }
+   }
+  },
+  "resources": {
+   "decisionCalls": 203,
+   "reviewCalls": 8,
+   "tokens": {
+    "input": 211875,
+    "output": 57446
+   },
+   "elapsedMs": 2161180,
+   "limits": {
+    "ticksPerGame": 80,
+    "decisionCalls": 230,
+    "reviewCalls": 9,
+    "games": 8,
+    "wallMs": 4500000,
+    "concurrency": 1,
+    "tokensIn": 330000,
+    "tokensOut": 100000,
+    "storageBytes": 64000000
+   }
+  },
+  "statements": [
+   "H1 failed: the treatment chose the targeted option in 5/34 decisions (14.7%) against 16/40 (40.0%) for control, a change of -25.3 points where +20 were required.",
+   "The tested instruction did not produce its target behavior. That is a result about this capsule wording and adapter, not evidence that the underlying strategy is wrong.",
+   "H2 is not interpreted under the frozen plan. Descriptively, control won 1 and the treatment won 1 of their cells.",
+   "4 of 8 games are unfinished at the Tick limit (censored outcomes, not draws); win counts are not a clean win rate.",
+   "Small sample: 4 paired cells per arm, temperature 0, one model; mechanism denominators differ (40 vs 34) with game length. No rating, strength or learning claim."
+  ],
+  "promotion": "none: the capsule is not adopted and no lesson is promoted"
+ }
+}

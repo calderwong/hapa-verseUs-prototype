@@ -1,0 +1,32 @@
+# npm run check at aa060dd
+
+## Run 1 — failed and hung (stopped after >20 min without output)
+Ran while the offline demonstration, focused-test evidence and viewer screenshots were also running on this machine.
+ℹ Error: A resource generated asynchronous activity after the test ended. This activity created the error "TypeError: Cannot read properties of null (reading 'keyPair')" which triggered an uncaughtException event, caug
+✖ tests/hapa/connectivity.test.js (52176.2595ms)
+✖ two runtimes finish two matches, close every authority, and finalization repairs both crash cuts (96574.467708ms)
+✖ tests/hapa/online-native.test.js (1456076.524417ms)
+✖ failing tests:
+  Error: timed out
+exit: stopped by hand (the test runner had no output after the online-native failure)
+
+## The two failing files alone
+ℹ tests 15
+ℹ pass 15
+ℹ fail 0
+exit 0
+
+## Run 2 — the integrated gate, nothing else running
+✔ both L paths are offered, quoted alike, and checked for clearance; the short L is refused before v3_04 (9.800833ms)
+✔ bots plan funded destinations in a valid order, and bot-vs-bot replays verify under both profiles (4050.03175ms)
+ℹ tests 233
+ℹ suites 0
+ℹ pass 233
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+✔ rules tests (51081 ms)
+✔ bot-versus-bot smoke match (1313 ms)
+✔ two-process peer-verified match (3001 ms)
+✔ build (583 ms)
+exit 0 after 56s

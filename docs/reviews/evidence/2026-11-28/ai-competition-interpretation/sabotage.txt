@@ -1,0 +1,9 @@
+# Sabotage (run against aa060dd with two deliberate faults, then restored; restored suite 7/7)
+# Fault 1 (experiment.js): H2 interpreted regardless of H1.  Fault 2 (truth.js): a supported claim's whole statement labelled as the action.
+✖ VAI-03-A: H1 fails while H2 counts look positive — H2 is not interpreted, and the counts stay descriptive (0.87375ms)
+✔ VAI-03-A: H1 passes and H2 ties — not supported; H1 passes and H2 is better — supported (0.179708ms)
+✖ VAI-03-A: the frozen queen-advance journal yields H1 failed 5/34 vs 16/40, H2 not evaluated, 1–1 descriptively, 4 of 8 censored (725.811625ms)
+✔ VAI-03-A: the interpretation is one append-only record behind the integrity gate (idempotent; a stale pin or a fault refuses) (1964.253833ms)
+✔ VAI-03-C: the measurement links every cell to its match, mechanism decisions and model/heuristic coverage (1691.884125ms)
+✖ VAI-03-B: a correctly cited action followed by an unrelated causal claim — the fields pass, the statement is not shown as verified (0.504708ms)
+✖ VAI-03-B: exports carry derived truth labels; recorded reviews, acceptance and lesson eligibility are unchanged (1651.164125ms)

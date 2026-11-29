@@ -24,7 +24,9 @@ The [AI competition response](../reviews/2026-11-28-ai-competition-response.md) 
 
 [AI competition response 02](../reviews/2026-11-28-ai-competition-response-02.md) answers review 01 / assignment 01 (`59c5e61`, `4c42369`, `dc0ba96`): producer/owner-attributed evidence, versioned review checks with accepted/flagged reports and eligible/quarantined lessons (historical runs audited by appended records), linked review retries without replay, frozen behavior fingerprints, review-reservation and token/storage ceilings, monotonic Start/Stop and integrity gating. 222/222.
 
-[AI competition response 03](../reviews/2026-11-28-ai-competition-response-03.md) answers Review 02 / Assignment 02 (`e5f16fa`…`2455e47`, Harness `cc6de6c`): structured reviewer claims validated against the record, review token headroom held from admission, strategy-capsule contestants, and one pre-registered held-out experiment in which the queen-advance lesson was not supported. 226/226.
+[AI competition response 03](../reviews/2026-11-28-ai-competition-response-03.md) answers Review 02 / Assignment 02 (`e5f16fa`…`2455e47`, Harness `cc6de6c`): structured reviewer claims validated against the record, review token headroom held from admission, strategy-capsule contestants, and one pre-registered held-out experiment in which the queen-advance capsule failed its manipulation check (H1). 226/226. *(Corrected by Response 04: H2 was gated by the failed H1 and is not interpreted.)*
+
+[AI competition response 04](../reviews/2026-11-28-ai-competition-response-04.md) answers Review 03 / Assignment 03 (`aa060dd`, no inference): the versioned experiment verdict (H1 failed 14.7% vs 40%; H2 not evaluated; descriptively 1–1; four Tick-80 games censored), one appended `experiment_interpreted` record, derived truth labels for reviewer statements and the experiment inspector in the 2D viewer.
 
 The immutable Base Node and connectivity bundles remain unchanged. This review publication changes documentation/evidence only; it does not change product code, publish a new executable or update local Overwatch state. The current pointers above supersede historical current-status wording below.
 

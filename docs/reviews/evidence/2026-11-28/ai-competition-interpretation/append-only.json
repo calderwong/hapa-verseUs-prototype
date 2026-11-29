@@ -1,0 +1,32 @@
+{
+ "runId": "run-f9aae5d0-9906-47f9-889b-7b1c4f206c91",
+ "previouslyPublished": 1911,
+ "now": 1912,
+ "previousIsExactPrefix": true,
+ "appended": [
+  {
+   "seq": 1911,
+   "type": "experiment_interpreted",
+   "revision": "experiment-verdict/1",
+   "planHash": "fd14be0f9dfd1cc29ed23b7e80fe389e434c38db8124074daf515aee1f6b4618",
+   "verdictHash": "9d7aa89b8ba0df9e7db5ddbd15a219cab77501de8ef8d19542e65cfed77f2ed0",
+   "h1": {
+    "result": "failed",
+    "difference": -0.2529411764705882,
+    "threshold": 0.2
+   },
+   "h2": {
+    "status": "not evaluated: the manipulation check (H1) did not pass, so the frozen plan does not interpret H2",
+    "result": null,
+    "descriptive": {
+     "controlWins": 1,
+     "treatmentWins": 1,
+     "controlLosses": 2,
+     "treatmentLosses": 0,
+     "controlUnfinished": 1,
+     "treatmentUnfinished": 3
+    }
+   }
+  }
+ ]
+}

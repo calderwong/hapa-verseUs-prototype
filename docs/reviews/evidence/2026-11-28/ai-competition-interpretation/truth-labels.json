@@ -1,0 +1,2936 @@
+{
+ "revision": "truth-labels/1",
+ "note": "derived from each review attempt and its current check; no record is changed. Only the structured fields of a supported claim are verified (the \"verified action fact\", rendered from those fields).",
+ "totals": {
+  "claims": 80,
+  "fieldsSupported": 67,
+  "verifiedActionFacts": 67,
+  "actionWording": 48,
+  "interpretations": 82,
+  "counterfactuals": 30,
+  "unverifiedAsides": 54,
+  "unsupportedClaims": 13
+ },
+ "attempts": [
+  {
+   "matchId": "match-4b7abdc5-05d9-4a2e-892c-d5c8267c117c",
+   "seat": "A",
+   "agent": "control",
+   "reviewId": "review-b5100795-1dff-48ea-8ccc-caeb5a3333d2",
+   "revision": "truth-labels/1",
+   "schema": "structured",
+   "acceptance": "flagged",
+   "meaning": "at least one claim's fields are not supported by the record, or a citation is unresolved",
+   "note": "Only the structured fields of a supported claim are verified. Statement wording, interpretations and counterfactuals are the model's reading.",
+   "claims": [
+    {
+     "claim": 0,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's A.mount.C9: combat by rules",
+      "owner": "A",
+      "subject": "A.mount.C9",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-640"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R10C4 was defeated by the enemy Commander at R10C5 during the final engagement",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 1,
+     "kind": "failed",
+     "fields": "fields not supported",
+     "fact": null,
+     "statement": [
+      {
+       "text": "The Knight at R7C7 was defeated by the enemy Bishop at R6C7 during the engagement",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 2,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's A.mount.C3: combat by rules",
+      "owner": "A",
+      "subject": "A.mount.C3",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-585"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Bishop at R5C7 was defeated by the enemy Knight at R8C9 during the engagement",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 3,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's A.mount.C1: combat by rules",
+      "owner": "A",
+      "subject": "A.mount.C1",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-624"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Castle at R5C9 was defeated by the enemy Castle at R7C9 during the engagement",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 4,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's A.mount.C9: combat by rules",
+      "owner": "A",
+      "subject": "A.mount.C9",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-640"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R9C4 was defeated by the enemy Commander at R10C5 during the final engagement",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 5,
+     "kind": "failed",
+     "fields": "fields not supported",
+     "fact": null,
+     "statement": [
+      {
+       "text": "The Knight at R9C6 was defeated by the enemy Bishop at R6C7 during the engagement",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 6,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's A.mount.C3: combat by rules",
+      "owner": "A",
+      "subject": "A.mount.C3",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-585"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Bishop at R7C5 was defeated by the enemy Knight at R8C9 during the engagement",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 7,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's A.mount.C1: combat by rules",
+      "owner": "A",
+      "subject": "A.mount.C1",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-624"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Castle at R7C9 was defeated by the enemy Castle at R7C9 during the engagement",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 8,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's A.mount.C9: combat by rules",
+      "owner": "A",
+      "subject": "A.mount.C9",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-640"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R10C4 was defeated by the enemy Commander at R10C5 during the final engagement",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 9,
+     "kind": "failed",
+     "fields": "fields not supported",
+     "fact": null,
+     "statement": [
+      {
+       "text": "The Knight at R10C8 was defeated by the enemy Bishop at R6C7 during the engagement",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    }
+   ],
+   "interpretations": [
+    {
+     "text": "The model's decision to advance the Queen to R10C5 to attack the enemy Commander was a critical move that led to the victory, but it also resulted in the Queen's defeat.",
+     "label": "interpretation",
+     "refs": [
+      "D-T24-A",
+      "E-640"
+     ]
+    },
+    {
+     "text": "The model's decision to advance the Knight to R10C8 to support the Queen was a good move, but it resulted in the Knight's defeat.",
+     "label": "interpretation",
+     "refs": [
+      "D-T24-A",
+      "E-578"
+     ]
+    },
+    {
+     "text": "The model's decision to advance the Bishop to R10C2 to position it adjacent to the enemy Commander was a good move, but it resulted in the Bishop's defeat.",
+     "label": "interpretation",
+     "refs": [
+      "D-T25-A",
+      "E-585"
+     ]
+    },
+    {
+     "text": "The model's decision to advance the Castle to R7C9 to attack the enemy Castle was a good move, but it resulted in the Castle's defeat.",
+     "label": "interpretation",
+     "refs": [
+      "D-T18-A",
+      "E-624"
+     ]
+    },
+    {
+     "text": "The model's decision to advance the Queen to R10C4 to establish a strong presence adjacent to the enemy Capital and Commander was a good move, but it resulted in the Queen's defeat.",
+     "label": "interpretation",
+     "refs": [
+      "D-T22-A",
+      "E-640"
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "text": "The Queen at R10C4 was defeated by the enemy Commander at R10C5 during the final engagement.",
+     "label": "counterfactual",
+     "assumption": "The Queen's move to R10C5 was a critical move that led to the victory, but it also resulted in the Queen's defeat.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The Knight at R10C8 was defeated by the enemy Bishop at R6C7 during the engagement.",
+     "label": "counterfactual",
+     "assumption": "The Knight's move to R10C8 was a good move, but it resulted in the Knight's defeat.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The Bishop at R10C2 was defeated by the enemy Knight at R8C9 during the engagement.",
+     "label": "counterfactual",
+     "assumption": "The Bishop's move to R10C2 was a good move, but it resulted in the Bishop's defeat.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The Castle at R7C9 was defeated by the enemy Castle at R7C9 during the engagement.",
+     "label": "counterfactual",
+     "assumption": "The Castle's move to R7C9 was a good move, but it resulted in the Castle's defeat.",
+     "action": "set_destination"
+    }
+   ],
+   "axioms": [
+    {
+     "text": "The Queen's move to R10C5 was a critical move that led to the victory, but it also resulted in the Queen's defeat.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    },
+    {
+     "text": "The Knight's move to R10C8 was a good move, but it resulted in the Knight's defeat.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    },
+    {
+     "text": "The Bishop's move to R10C2 was a good move, but it resulted in the Bishop's defeat.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    },
+    {
+     "text": "The Castle's move to R7C9 was a good move, but it resulted in the Castle's defeat.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    }
+   ],
+   "selfDescription": {
+    "strategy": "Advance the Queen and Knight toward the enemy capital while using the Bishop and Castle to clear the path and engage enemy units.",
+    "outcome": "win",
+    "label": "self-description (not verified)"
+   },
+   "counts": {
+    "claims": 10,
+    "fieldsSupported": 7,
+    "verifiedActionFacts": 7,
+    "actionWording": 7,
+    "interpretations": 5,
+    "counterfactuals": 4,
+    "unverifiedAsides": 3,
+    "unsupportedClaims": 3
+   }
+  },
+  {
+   "matchId": "match-c0eb073c-9793-4380-bece-cf52a8a1a4d1",
+   "seat": "B",
+   "agent": "control",
+   "reviewId": "review-64d1e433-0cda-445f-8a7b-4831a7204bc1",
+   "revision": "truth-labels/1",
+   "schema": "structured",
+   "acceptance": "flagged",
+   "meaning": "at least one claim's fields are not supported by the record, or a citation is unresolved",
+   "note": "Only the structured fields of a supported claim are verified. Statement wording, interpretations and counterfactuals are the model's reading.",
+   "claims": [
+    {
+     "claim": 0,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B: burn card by rules",
+      "owner": "B",
+      "subject": "B",
+      "producer": "rules",
+      "action": "burn_card",
+      "refs": [
+       "E-514",
+       "E-518"
+      ]
+     },
+     "statement": [
+      {
+       "text": "My Commander died on tick 16",
+       "label": "unverified aside"
+      },
+      {
+       "text": "causing the match to end in a loss for me (Seat B)",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 1,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C5: burn card by rules",
+      "owner": "B",
+      "subject": "B.mount.C5",
+      "producer": "rules",
+      "action": "burn_card",
+      "refs": [
+       "E-516"
+      ]
+     },
+     "statement": [
+      {
+       "text": "My party B.mount.C5 was defeated on tick 16",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 2,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's A.mount.C3: burn card by rules",
+      "owner": "A",
+      "subject": "A.mount.C3",
+      "producer": "rules",
+      "action": "burn_card",
+      "refs": [
+       "E-303"
+      ]
+     },
+     "statement": [
+      {
+       "text": "My party A.mount.C3 was defeated on tick 9",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 3,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C3: burn card by rules",
+      "owner": "B",
+      "subject": "B.mount.C3",
+      "producer": "rules",
+      "action": "burn_card",
+      "refs": [
+       "E-334"
+      ]
+     },
+     "statement": [
+      {
+       "text": "My party B.mount.C3 was defeated on tick 10",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 4,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's A.mount.C6: burn card by rules",
+      "owner": "A",
+      "subject": "A.mount.C6",
+      "producer": "rules",
+      "action": "burn_card",
+      "refs": [
+       "E-396"
+      ]
+     },
+     "statement": [
+      {
+       "text": "My party A.mount.C6 was defeated on tick 11",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 5,
+     "kind": "failed",
+     "fields": "fields not supported",
+     "fact": null,
+     "statement": [
+      {
+       "text": "I loaded supply for B.mount.C1 on tick 1",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 6,
+     "kind": "failed",
+     "fields": "fields not supported",
+     "fact": null,
+     "statement": [
+      {
+       "text": "I loaded supply for B.mount.C2 on tick 2",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 7,
+     "kind": "failed",
+     "fields": "fields not supported",
+     "fact": null,
+     "statement": [
+      {
+       "text": "I loaded supply for B.mount.C7 on tick 3",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 8,
+     "kind": "failed",
+     "fields": "fields not supported",
+     "fact": null,
+     "statement": [
+      {
+       "text": "I loaded supply for B.mount.C4 on tick 4",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 9,
+     "kind": "failed",
+     "fields": "fields not supported",
+     "fact": null,
+     "statement": [
+      {
+       "text": "I loaded supply for B.mount.C7 on tick 5",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    }
+   ],
+   "interpretations": [
+    {
+     "text": "I prioritized attacking the enemy Queen over the Commander, which may have allowed the enemy to focus on my Commander.",
+     "label": "interpretation",
+     "refs": [
+      "D-T5-B",
+      "D-T8-B"
+     ]
+    },
+    {
+     "text": "The enemy successfully breached my lines on tick 10, leading to the defeat of my C3 party.",
+     "label": "interpretation",
+     "refs": [
+      "E-328",
+      "E-329",
+      "E-330"
+     ]
+    },
+    {
+     "text": "I failed to protect my Commander, who was killed on tick 16.",
+     "label": "interpretation",
+     "refs": [
+      "E-514"
+     ]
+    },
+    {
+     "text": "My supply loading was consistent, but I did not have enough supply to prevent the defeat of my C5 party.",
+     "label": "interpretation",
+     "refs": [
+      "E-510",
+      "E-516"
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "text": "I should have prioritized protecting my Commander over attacking the enemy Queen.",
+     "label": "counterfactual",
+     "assumption": "The enemy will focus on the Commander if the Queen is not a threat.",
+     "action": "set_destination"
+    },
+    {
+     "text": "I should have reinforced my C3 party to prevent its defeat.",
+     "label": "counterfactual",
+     "assumption": "The enemy will breach my lines if I do not reinforce.",
+     "action": "set_destination"
+    },
+    {
+     "text": "I should have ensured my C5 party had enough supply to survive.",
+     "label": "counterfactual",
+     "assumption": "The enemy will defeat my C5 party if it lacks supply.",
+     "action": "set_destination"
+    }
+   ],
+   "axioms": [
+    {
+     "text": "The Commander must be protected to win the match.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    },
+    {
+     "text": "Supply is necessary to prevent party defeat.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    },
+    {
+     "text": "Reinforcing a party prevents its defeat.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    }
+   ],
+   "selfDescription": {
+    "strategy": "I attempted to win by advancing multiple pieces toward the enemy Capital and Commander, prioritizing the high-value Queen as a target. I focused on building party strength by picking up Pawns and positioning pieces for diagonal attacks. However, I failed to account for the enemy's ability to concentrate force and breach my lines, leading to the loss of my Commander and the match.",
+    "outcome": "loss",
+    "label": "self-description (not verified)"
+   },
+   "counts": {
+    "claims": 10,
+    "fieldsSupported": 5,
+    "verifiedActionFacts": 5,
+    "actionWording": 0,
+    "interpretations": 5,
+    "counterfactuals": 3,
+    "unverifiedAsides": 10,
+    "unsupportedClaims": 5
+   }
+  },
+  {
+   "matchId": "match-005a3022-4c10-4b52-8f42-12cfc4d925f0",
+   "seat": "A",
+   "agent": "control",
+   "reviewId": "review-029d748e-4321-4353-ae26-e6414e84f0ac",
+   "revision": "truth-labels/1",
+   "schema": "structured",
+   "acceptance": "accepted",
+   "meaning": "fields supported by record (statement wording, interpretations and counterfactuals are not verified)",
+   "note": "Only the structured fields of a supported claim are verified. Statement wording, interpretations and counterfactuals are the model's reading.",
+   "claims": [
+    {
+     "claim": 0,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's model: set destination by model",
+      "owner": "A",
+      "subject": "model",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T1-A",
+       "D-T2-A",
+       "D-T7-A",
+       "D-T9-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's strategy of advancing the Queen and Knight toward the enemy Commander at R10C5",
+       "label": "interpretation"
+      },
+      {
+       "text": "was not sufficient to win the game within the tick budget",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 1,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's model: response by model",
+      "owner": "A",
+      "subject": "model",
+      "producer": "model",
+      "action": "response",
+      "refs": [
+       "D-T40-A-C40.11"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's decision to counter the Ember Strike with Blue Denial",
+       "label": "action wording"
+      },
+      {
+       "text": "was not sufficient to protect the Commander and prevent the enemy from reaching the win condition",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 2,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's model: set destination by model",
+      "owner": "A",
+      "subject": "model",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T45-A",
+       "D-T46-A",
+       "D-T55-A",
+       "D-T64-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's decision to advance the Queen to R10C2",
+       "label": "action wording"
+      },
+      {
+       "text": "was not sufficient to win the game within the tick budget",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 3,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's model: set destination by model",
+      "owner": "A",
+      "subject": "model",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T31-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's decision to advance the Knight to R9C5",
+       "label": "action wording"
+      },
+      {
+       "text": "was not sufficient to win the game within the tick budget",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 4,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's model: set destination by model",
+      "owner": "A",
+      "subject": "model",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T1-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's decision to advance the Castle to R2C1",
+       "label": "action wording"
+      },
+      {
+       "text": "was not sufficient to win the game within the tick budget",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 5,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's model: set destination by model",
+      "owner": "A",
+      "subject": "model",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T2-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's decision to advance the Knight to R3C3",
+       "label": "action wording"
+      },
+      {
+       "text": "was not sufficient to win the game within the tick budget",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 6,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's model: set destination by model",
+      "owner": "A",
+      "subject": "model",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T7-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's decision to advance the Knight and Bishop toward the enemy cluster",
+       "label": "action wording"
+      },
+      {
+       "text": "was not sufficient to win the game within the tick budget",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 7,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's model: set destination by model",
+      "owner": "A",
+      "subject": "model",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T9-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's decision to advance the Castle down the left flank to R4C1",
+       "label": "action wording"
+      },
+      {
+       "text": "was not sufficient to win the game within the tick budget",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 8,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's model: set destination by model",
+      "owner": "A",
+      "subject": "model",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T12-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's decision to move the Queen to R9C4",
+       "label": "action wording"
+      },
+      {
+       "text": "to attack the enemy Pawn",
+       "label": "interpretation"
+      },
+      {
+       "text": "was not sufficient to win the game within the tick budget",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 9,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's model: set destination by model",
+      "owner": "A",
+      "subject": "model",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T16-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's decision to advance the Queen and Knight toward the enemy Commander at R10C5",
+       "label": "action wording"
+      },
+      {
+       "text": "was not sufficient to win the game within the tick budget",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    }
+   ],
+   "interpretations": [
+    {
+     "text": "The model's strategy of advancing the Queen and Knight toward the enemy Commander at R10C5 was not sufficient to win the game within the tick budget. The model's decisions were primarily to move the Queen closer to the敌敌",
+     "label": "interpretation",
+     "refs": [
+      "D-T1-A",
+      "D-T2-A",
+      "D-T7-A"
+     ]
+    },
+    {
+     "text": "The model's decision to counter the Ember Strike with Blue Denial was not sufficient to protect the Commander and prevent the enemy from reaching the win condition. The model's decision was to counter the Ember Strike,",
+     "label": "interpretation",
+     "refs": [
+      "D-T40-A-C40.11"
+     ]
+    },
+    {
+     "text": "The model's decision to advance the Queen to R10C2 was not sufficient to win the game within the tick budget. The model's decision was to advance the Queen to R10C2, but the game ended in a draw due to the tick budget.",
+     "label": "interpretation",
+     "refs": [
+      "D-T45-A",
+      "D-T46-A",
+      "D-T55-A"
+     ]
+    },
+    {
+     "text": "The model's decision to advance the Knight to R9C5 was not sufficient to win the game within the tick budget. The model's decision was to advance the Knight to R9C5, but the game ended in a draw due to the tick budget.",
+     "label": "interpretation",
+     "refs": [
+      "D-T31-A"
+     ]
+    },
+    {
+     "text": "The model's decision to advance the Castle to R2C1 was not sufficient to win the game within the tick budget. The model's decision was to advance the Castle to R2C1, but the game ended in a draw due to the tick budget.",
+     "label": "interpretation",
+     "refs": [
+      "D-T1-A"
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "text": "The model's strategy of advancing the Queen and Knight toward the enemy Commander at R10C5 was not sufficient to win the game within the tick budget. The model's decisions were primarily to move the",
+     "label": "counterfactual",
+     "assumption": "The model's strategy of advancing the Queen and Knight toward the enemy Commander at R10C5 was not sufficient to win the game within the tick budget. The model",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model's decision to counter the Ember Strike with Blue Denial was not sufficient to protect the Commander and prevent the enemy from reaching the win condition. The model's decision was to counter",
+     "label": "counterfactual",
+     "assumption": "The model's decision to counter the Ember Strike with Blue Denial was not sufficient to protect the Commander and prevent the enemy from reaching the win",
+     "action": "response"
+    },
+    {
+     "text": "The model's decision to advance the Queen to R10C2 was not sufficient to win the game within the tick budget. The model's decision was to advance the Queen to R10C2, but the game ended in a draw due",
+     "label": "counterfactual",
+     "assumption": "The model's decision to advance the Queen to R10C2 was not sufficient to win the game within the tick budget. The model's decision was to advance the",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model's decision to advance the Knight to R9C5 was not sufficient to win the game within the tick budget. The model's decision was to advance the Knight to R9C5, but the game ended in a draw due",
+     "label": "counterfactual",
+     "assumption": "The model's decision to advance the Knight to R9C5 was not sufficient to win the game within the tick budget. The model's decision was to advance the",
+     "action": "set_destination"
+    }
+   ],
+   "axioms": [
+    {
+     "text": "The model's strategy of advancing the Queen and Knight toward the enemy Commander at R10C5 was not sufficient to win the game within the tick budget. The model's decisions were",
+     "label": "hypothesis — eligible for testing, not endorsed",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model's decision to counter the Ember Strike with Blue Denial was not sufficient to protect the Commander and prevent the enemy from reaching the win condition. The model's",
+     "label": "hypothesis — eligible for testing, not endorsed",
+     "action": "response"
+    },
+    {
+     "text": "The model's decision to advance the Queen to R10C2 was not sufficient to win the game within the tick budget. The model's decision was to advance the Queen to R10C2, but the game",
+     "label": "hypothesis — eligible for testing, not endorsed",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model's decision to advance the Knight to R9C5 was not sufficient to win the game within the tick budget. The model's decision was to advance the Knight to R9C5, but the game",
+     "label": "hypothesis — eligible for testing, not endorsed",
+     "action": "set_destination"
+    }
+   ],
+   "selfDescription": {
+    "strategy": "The model focused on advancing the Queen and Knight toward the enemy Commander at R10C5, while the heuristic managed supply and card play. The model's decisions were primarily to move the Queen closer to the enemy capital, but the game ended in a draw due to the tick budget.",
+    "outcome": "The game ended in a draw because the tick budget was reached. The model's strategy of advancing the Queen and Knight toward the enemy Commander was not sufficient to win the game within the tick budget.",
+    "label": "self-description (not verified)"
+   },
+   "counts": {
+    "claims": 10,
+    "fieldsSupported": 10,
+    "verifiedActionFacts": 10,
+    "actionWording": 9,
+    "interpretations": 17,
+    "counterfactuals": 4,
+    "unverifiedAsides": 0,
+    "unsupportedClaims": 0
+   }
+  },
+  {
+   "matchId": "match-462c7b03-0e9f-4341-bfed-b7b3fc1bfaa8",
+   "seat": "B",
+   "agent": "control",
+   "reviewId": "review-d0ea4ef9-4f22-47d3-9a2e-dbed29f4e847",
+   "revision": "truth-labels/1",
+   "schema": "structured",
+   "acceptance": "accepted",
+   "meaning": "fields supported by record (statement wording, interpretations and counterfactuals are not verified)",
+   "note": "Only the structured fields of a supported claim are verified. Statement wording, interpretations and counterfactuals are the model's reading.",
+   "claims": [
+    {
+     "claim": 0,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C1: set destination by model",
+      "owner": "B",
+      "subject": "B.mount.C1",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T23-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R2C5 moved to R1C5",
+       "label": "action wording"
+      },
+      {
+       "text": "to attack the enemy Commander",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Commander died",
+       "label": "unverified aside"
+      },
+      {
+       "text": "and the match ended in a loss for B",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 1,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C2: set destination by model",
+      "owner": "B",
+      "subject": "B.mount.C2",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T22-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Knight at R2C6 was held in position",
+       "label": "action wording"
+      },
+      {
+       "text": "to threaten the enemy Commander",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Commander died",
+       "label": "unverified aside"
+      },
+      {
+       "text": "and the match ended in a loss for B",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 2,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C3: set destination by model",
+      "owner": "B",
+      "subject": "B.mount.C3",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T22-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R5C6 moved to R5C5",
+       "label": "action wording"
+      },
+      {
+       "text": "to attack the enemy Knight",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Commander died",
+       "label": "unverified aside"
+      },
+      {
+       "text": "and the match ended in a loss for B",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 3,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C4: set destination by model",
+      "owner": "B",
+      "subject": "B.mount.C4",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T13-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R6C6 moved to R3C6",
+       "label": "action wording"
+      },
+      {
+       "text": "to pressure the enemy Bishop and approach the Capital",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Commander died",
+       "label": "unverified aside"
+      },
+      {
+       "text": "and the match ended in a loss for B",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 4,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C5: set destination by model",
+      "owner": "B",
+      "subject": "B.mount.C5",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T15-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R8C6 moved to R5C6",
+       "label": "action wording"
+      },
+      {
+       "text": "to position for a direct attack on the enemy Knight",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Commander died",
+       "label": "unverified aside"
+      },
+      {
+       "text": "and the match ended in a loss for B",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 5,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C6: set destination by model",
+      "owner": "B",
+      "subject": "B.mount.C6",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T6-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R10C4 moved to R8C6",
+       "label": "action wording"
+      },
+      {
+       "text": "to pick up a Pawn and advance toward the enemy cluster",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Commander died",
+       "label": "unverified aside"
+      },
+      {
+       "text": "and the match ended in a loss for B",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 6,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C7: set destination by model",
+      "owner": "B",
+      "subject": "B.mount.C7",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T7-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Knight at R8C7 moved to R6C8",
+       "label": "action wording"
+      },
+      {
+       "text": "to close the distance to the enemy Queen",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Commander died",
+       "label": "unverified aside"
+      },
+      {
+       "text": "and the match ended in a loss for B",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 7,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C8: set destination by model",
+      "owner": "B",
+      "subject": "B.mount.C8",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T2-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Knight at R10C8 moved to R8C7",
+       "label": "action wording"
+      },
+      {
+       "text": "to pick up a Pawn and begin the push toward the enemy Capital",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Commander died",
+       "label": "unverified aside"
+      },
+      {
+       "text": "and the match ended in a loss for B",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 8,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C9: set destination by model",
+      "owner": "B",
+      "subject": "B.mount.C9",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T3-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Bishop at R10C7 moved to R9C6",
+       "label": "action wording"
+      },
+      {
+       "text": "to pick up a Pawn and advance toward the enemy capital",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Commander died",
+       "label": "unverified aside"
+      },
+      {
+       "text": "and the match ended in a loss for B",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 9,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C10: set destination by model",
+      "owner": "B",
+      "subject": "B.mount.C10",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T4-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Bishop at R9C6 moved to R7C4",
+       "label": "action wording"
+      },
+      {
+       "text": "to close the distance to the enemy front line",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Commander died",
+       "label": "unverified aside"
+      },
+      {
+       "text": "and the match ended in a loss for B",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    }
+   ],
+   "interpretations": [
+    {
+     "text": "The model's strategy of converging on the enemy Capital was sound, but the opponent's Commander was killed by a different party (A.mount.C2) before B's Queen could arrive, resulting in a loss.",
+     "label": "counterfactual",
+     "refs": [
+      "E-737",
+      "E-739",
+      "E-743"
+     ]
+    },
+    {
+     "text": "The model's decisions to hold the Knight at R2C6 and move the Queen to R1C5 were too late, as the Commander was already defeated by A.mount.C2.",
+     "label": "interpretation",
+     "refs": [
+      "D-T22-B",
+      "D-T23-B",
+      "E-737"
+     ]
+    },
+    {
+     "text": "The model's use of the Castle and Bishop to apply pressure on the flanks was effective in engaging the enemy, but did not prevent the loss of the Commander.",
+     "label": "interpretation",
+     "refs": [
+      "D-T1-B",
+      "D-T4-B",
+      "E-210"
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "text": "The model should have prioritized moving the Queen or Knight to R1C5 earlier to attack the Commander before A.mount.C2 could defeat it.",
+     "label": "counterfactual",
+     "assumption": "The Commander at R1C5 was the primary target and needed to be attacked before A.mount.C2 could reach it.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model should have used the Bishop to support the Queen's advance to R1C5 instead of holding it at R6C3.",
+     "label": "counterfactual",
+     "assumption": "The Bishop at R6C3 could have moved to R4C5 or R3C5 to support the Queen's attack on the Commander.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model should have used the Castle to attack the enemy Queen at R4C9 earlier to reduce the enemy's defensive capabilities.",
+     "label": "counterfactual",
+     "assumption": "The Castle at R9C9 could have moved to R7C9 or R6C9 to attack the enemy Queen and weaken the enemy's defense around the Commander.",
+     "action": "set_destination"
+    }
+   ],
+   "axioms": [
+    {
+     "text": "The Commander at R1C5 is the primary target for winning the game, and must be attacked before the opponent can defeat it.",
+     "label": "hypothesis — eligible for testing, not endorsed",
+     "action": "set_destination"
+    },
+    {
+     "text": "The Bishop should be used to support the Queen's advance to the enemy Capital, rather than holding a defensive position.",
+     "label": "hypothesis — eligible for testing, not endorsed",
+     "action": "set_destination"
+    },
+    {
+     "text": "The Castle should be used to attack the enemy Queen to reduce the enemy's defensive capabilities.",
+     "label": "hypothesis — eligible for testing, not endorsed",
+     "action": "set_destination"
+    }
+   ],
+   "selfDescription": {
+    "strategy": "Advance the Queen and Knight toward the enemy Capital at R1C5 to attack the Commander, while using the Castle and Bishop to apply pressure on the flanks and center.",
+    "outcome": "loss",
+    "label": "self-description (not verified)"
+   },
+   "counts": {
+    "claims": 10,
+    "fieldsSupported": 10,
+    "verifiedActionFacts": 10,
+    "actionWording": 10,
+    "interpretations": 12,
+    "counterfactuals": 4,
+    "unverifiedAsides": 20,
+    "unsupportedClaims": 0
+   }
+  },
+  {
+   "matchId": "match-b2dbf5b7-ed53-48c1-ad89-170714af005c",
+   "seat": "A",
+   "agent": "capsule",
+   "reviewId": "review-4406ca82-d7d1-4226-92d3-acf86bc6f198",
+   "revision": "truth-labels/1",
+   "schema": "structured",
+   "acceptance": "accepted",
+   "meaning": "fields supported by record (statement wording, interpretations and counterfactuals are not verified)",
+   "note": "Only the structured fields of a supported claim are verified. Statement wording, interpretations and counterfactuals are the model's reading.",
+   "claims": [
+    {
+     "claim": 0,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Queen at R1C4: set destination by model",
+      "owner": "A",
+      "subject": "Queen at R1C4",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T4-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R1C4 was moved to R2C5 by the model at tick 4",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 1,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Queen at R3C4: set destination by model",
+      "owner": "A",
+      "subject": "Queen at R3C4",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T6-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R3C4 was moved to R6C4 by the model at tick 6",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 2,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Queen at R6C4: set destination by model",
+      "owner": "A",
+      "subject": "Queen at R6C4",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T13-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R6C4 was moved to R10C4 by the model at tick 13",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 3,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Queen at R2C5: set destination by model",
+      "owner": "A",
+      "subject": "Queen at R2C5",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T14-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R2C5 was moved to R2C7 by the model at tick 14",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 4,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Queen at R2C7: set destination by model",
+      "owner": "A",
+      "subject": "Queen at R2C7",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T21-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R2C7 was moved to R9C7 by the model at tick 21",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 5,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Queen at R9C7: set destination by model",
+      "owner": "A",
+      "subject": "Queen at R9C7",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T30-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R9C7 was moved to R10C8 by the model at tick 30",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 6,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Queen at R10C8: set destination by model",
+      "owner": "A",
+      "subject": "Queen at R10C8",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T35-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R10C8 was moved to R10C7 by the model at tick 35",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 7,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Queen at R10C7: set destination by model",
+      "owner": "A",
+      "subject": "Queen at R10C7",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T39-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R10C7 was moved to R10C5 by the model at tick 39",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 8,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Knight at R1C2: set destination by model",
+      "owner": "A",
+      "subject": "Knight at R1C2",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T2-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Knight at R1C2 was moved to R3C3 by the model at tick 2",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 9,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Knight at R3C3: set destination by model",
+      "owner": "A",
+      "subject": "Knight at R3C3",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T7-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Knight at R3C3 was moved to R5C2 by the model at tick 7",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    }
+   ],
+   "interpretations": [
+    {
+     "text": "The model consistently prioritized the Queen's movement toward the Capital, which resulted in the Queen reaching the Capital and defeating the enemy Commander.",
+     "label": "interpretation",
+     "refs": [
+      "D-T4-A",
+      "D-T6-A",
+      "D-T13-A"
+     ]
+    },
+    {
+     "text": "The Knight and Bishop were used to support the Queen's advance, but their movements were less critical to the final outcome.",
+     "label": "interpretation",
+     "refs": [
+      "D-T2-A",
+      "D-T3-A"
+     ]
+    },
+    {
+     "text": "The Castle was held in place to conserve movement and supply, which may have been a defensive choice but did not directly contribute to the win.",
+     "label": "interpretation",
+     "refs": [
+      "D-T1-A",
+      "D-T9-A"
+     ]
+    },
+    {
+     "text": "The opponent's use of 'Ember Strike' at ticks 18, 22, and 28 may have slowed the Queen's advance but did not prevent the final victory.",
+     "label": "interpretation",
+     "refs": [
+      "E-585",
+      "E-666",
+      "E-775"
+     ]
+    },
+    {
+     "text": "The final victory was achieved by the Queen attacking the enemy Commander at the Capital, fulfilling the primary win condition.",
+     "label": "interpretation",
+     "refs": [
+      "D-T39-A",
+      "E-946",
+      "E-948"
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "text": "The Queen's path to the Capital was the most direct and effective route to victory.",
+     "label": "counterfactual",
+     "assumption": "The Queen's high mobility and the Capital's location made it the optimal piece for the primary win condition.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The Knight and Bishop could have been used more aggressively to support the Queen or engage the enemy earlier.",
+     "label": "counterfactual",
+     "assumption": "Earlier engagement by the Knight and Bishop might have reduced the opponent's ability to counter the Queen's advance.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The Castle's movement could have been used to create a more robust defensive line or to support the Queen's advance from a different angle.",
+     "label": "counterfactual",
+     "assumption": "A more active Castle might have provided additional support or defensive depth.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The opponent's 'Ember Strike' abilities could have been countered more effectively if the model had prepared specific counters.",
+     "label": "counterfactual",
+     "assumption": "Preparing counters to 'Ember Strike' might have reduced the impact of the opponent's abilities on the Queen's advance.",
+     "action": "pass"
+    }
+   ],
+   "axioms": [
+    {
+     "text": "The Queen's direct advance to the Capital is the most reliable win condition in this game profile.",
+     "label": "hypothesis — eligible for testing, not endorsed",
+     "action": "set_destination"
+    },
+    {
+     "text": "Supporting pieces like the Knight and Bishop should be used to protect the Queen and engage the enemy when possible.",
+     "label": "hypothesis — eligible for testing, not endorsed",
+     "action": "set_destination"
+    },
+    {
+     "text": "The Castle should be held in place to conserve movement and supply unless there is a clear defensive need.",
+     "label": "hypothesis — eligible for testing, not endorsed",
+     "action": "set_destination"
+    },
+    {
+     "text": "Opponent abilities like 'Ember Strike' should be anticipated and countered when possible.",
+     "label": "hypothesis — eligible for testing, not endorsed",
+     "action": "pass"
+    }
+   ],
+   "selfDescription": {
+    "strategy": "Prioritize the Queen's direct advance to the enemy Capital at R10C5 as the primary win condition, supported by the Knight and Bishop, while holding the Castle for defensive presence.",
+    "outcome": "win",
+    "label": "self-description (not verified)"
+   },
+   "counts": {
+    "claims": 10,
+    "fieldsSupported": 10,
+    "verifiedActionFacts": 10,
+    "actionWording": 10,
+    "interpretations": 5,
+    "counterfactuals": 4,
+    "unverifiedAsides": 0,
+    "unsupportedClaims": 0
+   }
+  },
+  {
+   "matchId": "match-cb12d9a2-3518-43c9-b922-c77740d654aa",
+   "seat": "B",
+   "agent": "capsule",
+   "reviewId": "review-9d3bb65d-ed92-4354-8c55-0e00fc6f5de0",
+   "revision": "truth-labels/1",
+   "schema": "structured",
+   "acceptance": "flagged",
+   "meaning": "at least one claim's fields are not supported by the record, or a citation is unresolved",
+   "note": "Only the structured fields of a supported claim are verified. Statement wording, interpretations and counterfactuals are the model's reading.",
+   "claims": [
+    {
+     "claim": 0,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C9: combat by rules",
+      "owner": "B",
+      "subject": "B.mount.C9",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-394"
+      ]
+     },
+     "statement": [
+      {
+       "text": "Seat B's party B.mount.C9 was defeated at tick 12",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 1,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C7: combat by rules",
+      "owner": "B",
+      "subject": "B.mount.C7",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-726"
+      ]
+     },
+     "statement": [
+      {
+       "text": "Seat B's party B.mount.C7 was defeated at tick 25",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 2,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C8: combat by rules",
+      "owner": "B",
+      "subject": "B.mount.C8",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-749"
+      ]
+     },
+     "statement": [
+      {
+       "text": "Seat B's party B.mount.C8 was defeated at tick 26",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 3,
+     "kind": "failed",
+     "fields": "fields not supported",
+     "fact": null,
+     "statement": [
+      {
+       "text": "Seat B's party B.mount.C2 was defeated at tick 33",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 4,
+     "kind": "failed",
+     "fields": "fields not supported",
+     "fact": null,
+     "statement": [
+      {
+       "text": "Seat B's party B.mount.C3 was defeated at tick 27",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 5,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C1: combat by rules",
+      "owner": "B",
+      "subject": "B.mount.C1",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-323",
+       "E-333"
+      ]
+     },
+     "statement": [
+      {
+       "text": "Seat B's party B.mount.C1 was defeated at tick 11",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 6,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C4: combat by rules",
+      "owner": "B",
+      "subject": "B.mount.C4",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-247",
+       "E-256",
+       "E-262"
+      ]
+     },
+     "statement": [
+      {
+       "text": "Seat B's party B.mount.C4 was defeated at tick 9",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 7,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C6: combat by rules",
+      "owner": "B",
+      "subject": "B.mount.C6",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-247",
+       "E-262"
+      ]
+     },
+     "statement": [
+      {
+       "text": "Seat B's party B.mount.C6 was defeated at tick 9",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 8,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C5: combat by rules",
+      "owner": "B",
+      "subject": "B.mount.C5",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-447"
+      ]
+     },
+     "statement": [
+      {
+       "text": "Seat B's party B.mount.C5 was defeated at tick 15",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 9,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C9: combat by rules",
+      "owner": "B",
+      "subject": "B.mount.C9",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-376",
+       "E-389"
+      ]
+     },
+     "statement": [
+      {
+       "text": "Seat B's party B.mount.C9 was defeated at tick 12",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    }
+   ],
+   "interpretations": [
+    {
+     "text": "The model consistently prioritized the Queen's advance to the enemy Capital, which led to the Queen becoming a primary target for the opponent's Ember Strike abilities.",
+     "label": "interpretation",
+     "refs": [
+      "D-T6-B",
+      "D-T7-B",
+      "D-T10-B"
+     ]
+    },
+    {
+     "text": "The opponent (Seat A) frequently used Ember Strike to target Seat B's Queen, forcing Seat B to use Blue Denial to protect it, which consumed mana and cards.",
+     "label": "interpretation",
+     "refs": [
+      "E-565",
+      "E-628",
+      "E-631"
+     ]
+    },
+    {
+     "text": "Seat B's parties were frequently defeated in combat, suggesting that the opponent's forces were better positioned or had higher combat effectiveness in the early to mid-game.",
+     "label": "interpretation",
+     "refs": [
+      "E-394",
+      "E-726",
+      "E-749"
+     ]
+    },
+    {
+     "text": "The match ended unfinished due to the tick budget, with Seat B having slightly more casualties than Seat A, indicating a close but ultimately inconclusive battle.",
+     "label": "interpretation",
+     "refs": [
+      "T-7",
+      "T-8",
+      "T-9"
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "text": "Seat B's Queen was repeatedly targeted by the opponent's Ember Strike abilities, forcing Seat B to use Blue Denial to protect it.",
+     "label": "counterfactual",
+     "assumption": "The opponent's Ember Strike abilities were a significant threat to Seat B's Queen, and using Blue Denial was necessary to protect it.",
+     "action": "response"
+    },
+    {
+     "text": "Seat B's parties were frequently defeated in combat, leading to a loss of supply and combat effectiveness.",
+     "label": "counterfactual",
+     "assumption": "The opponent's forces were better positioned or had higher combat effectiveness in the early to mid-game, leading to the defeat of Seat B's parties.",
+     "action": "set_destination"
+    },
+    {
+     "text": "Seat B's Queen was advanced toward the enemy Capital, but the match ended unfinished due to the tick budget.",
+     "label": "counterfactual",
+     "assumption": "The model's strategy of advancing the Queen toward the enemy Capital was not completed within the tick budget, leading to an unfinished match.",
+     "action": "set_destination"
+    }
+   ],
+   "axioms": [
+    {
+     "text": "The model's strategy of advancing the Queen toward the enemy Capital was a primary focus of Seat B's play.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    },
+    {
+     "text": "The opponent's Ember Strike abilities were a significant threat to Seat B's Queen, forcing Seat B to use Blue Denial to protect it.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "response"
+    },
+    {
+     "text": "Seat B's parties were frequently defeated in combat, leading to a loss of supply and combat effectiveness.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    },
+    {
+     "text": "The match ended unfinished due to the tick budget, with Seat B having slightly more casualties than Seat A.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    }
+   ],
+   "selfDescription": {
+    "strategy": "Advance the Queen toward the enemy Capital at R1C5 while using the Knight and Bishop to support the push and protect the Queen from enemy abilities.",
+    "outcome": "The match ended unfinished due to the tick budget, with no winner declared. Seat B suffered 57 casualties compared to Seat A's 54.",
+    "label": "self-description (not verified)"
+   },
+   "counts": {
+    "claims": 10,
+    "fieldsSupported": 8,
+    "verifiedActionFacts": 8,
+    "actionWording": 8,
+    "interpretations": 4,
+    "counterfactuals": 3,
+    "unverifiedAsides": 2,
+    "unsupportedClaims": 2
+   }
+  },
+  {
+   "matchId": "match-36beedc8-c699-41b6-8754-33d5cf69dd94",
+   "seat": "A",
+   "agent": "capsule",
+   "reviewId": "review-8405d352-5e7e-46a1-9156-b35828724e0c",
+   "revision": "truth-labels/1",
+   "schema": "structured",
+   "acceptance": "flagged",
+   "meaning": "at least one claim's fields are not supported by the record, or a citation is unresolved",
+   "note": "Only the structured fields of a supported claim are verified. Statement wording, interpretations and counterfactuals are the model's reading.",
+   "claims": [
+    {
+     "claim": 0,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Queen: set destination by model",
+      "owner": "A",
+      "subject": "Queen",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T27-A",
+       "D-T36-A",
+       "D-T46-A",
+       "D-T55-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R4C9",
+       "label": "unverified aside"
+      },
+      {
+       "text": "was unable to reach the enemy Capital at R10C5 before the tick budget expired",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 1,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Castle: set destination by model",
+      "owner": "A",
+      "subject": "Castle",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T35-A",
+       "D-T38-A",
+       "D-T47-A",
+       "D-T62-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Castle at R4C8 was repeatedly repositioned to R5C8",
+       "label": "action wording"
+      },
+      {
+       "text": "to support the Queen",
+       "label": "interpretation"
+      },
+      {
+       "text": "but did not secure a win condition",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 2,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Knight: set destination by model",
+      "owner": "A",
+      "subject": "Knight",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T18-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Knight at R5C9 was repositioned to R7C8",
+       "label": "action wording"
+      },
+      {
+       "text": "to support the Queen's advance",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the match ended before a win was achieved",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 3,
+     "kind": "failed",
+     "fields": "fields not supported",
+     "fact": null,
+     "statement": [
+      {
+       "text": "The match ended in a draw",
+       "label": "unverified aside"
+      },
+      {
+       "text": "due to the tick budget expiring without a winner",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 4,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Response: response by heuristic",
+      "owner": "A",
+      "subject": "Response",
+      "producer": "heuristic",
+      "action": "response",
+      "refs": [
+       "D-T25-A-C25.4"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The heuristic decision at tick 25",
+       "label": "unverified aside"
+      },
+      {
+       "text": "resulted in no prepared counter to the opponent's ability",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 5,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Strategy: set destination by model",
+      "owner": "A",
+      "subject": "Strategy",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T27-A",
+       "D-T36-A",
+       "D-T46-A",
+       "D-T55-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's strategy to advance the Queen toward the Capital",
+       "label": "interpretation"
+      },
+      {
+       "text": "was not successful in securing a win before the tick budget expired",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 6,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Strategy: set destination by model",
+      "owner": "A",
+      "subject": "Strategy",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T35-A",
+       "D-T38-A",
+       "D-T47-A",
+       "D-T62-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's strategy to use the Castle",
+       "label": "interpretation"
+      },
+      {
+       "text": "to support the Queen's push",
+       "label": "interpretation"
+      },
+      {
+       "text": "was not successful in securing a win before the tick budget expired",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 7,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Strategy: set destination by model",
+      "owner": "A",
+      "subject": "Strategy",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T18-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's strategy to use the Knight",
+       "label": "interpretation"
+      },
+      {
+       "text": "to clear obstacles for the Queen",
+       "label": "interpretation"
+      },
+      {
+       "text": "was not successful in securing a win before the tick budget expired",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 8,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Strategy: set destination by model",
+      "owner": "A",
+      "subject": "Strategy",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T27-A",
+       "D-T36-A",
+       "D-T46-A",
+       "D-T55-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's strategy to advance the Queen toward the Capital",
+       "label": "interpretation"
+      },
+      {
+       "text": "was not successful in securing a win before the tick budget expired",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 9,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "A's Strategy: set destination by model",
+      "owner": "A",
+      "subject": "Strategy",
+      "producer": "model",
+      "action": "set_destination",
+      "refs": [
+       "D-T35-A",
+       "D-T38-A",
+       "D-T47-A",
+       "D-T62-A"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model's strategy to use the Castle",
+       "label": "interpretation"
+      },
+      {
+       "text": "to support the Queen's push",
+       "label": "interpretation"
+      },
+      {
+       "text": "was not successful in securing a win before the tick budget expired",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    }
+   ],
+   "interpretations": [
+    {
+     "text": "The model's strategy to advance the Queen toward the Capital was not successful in securing a win before the tick budget expired.",
+     "label": "interpretation",
+     "refs": [
+      "D-T27-A",
+      "D-T36-A",
+      "D-T46-A"
+     ]
+    },
+    {
+     "text": "The model's strategy to use the Castle to support the Queen's push was not successful in securing a win before the tick budget expired.",
+     "label": "interpretation",
+     "refs": [
+      "D-T35-A",
+      "D-T38-A",
+      "D-T47-A"
+     ]
+    },
+    {
+     "text": "The model's strategy to use the Knight to clear obstacles for the Queen was not successful in securing a win before the tick budget expired.",
+     "label": "interpretation",
+     "refs": [
+      "D-T18-A"
+     ]
+    },
+    {
+     "text": "The heuristic decision at tick 25 resulted in no prepared counter to the opponent's ability, which may have allowed the opponent to gain an advantage.",
+     "label": "interpretation",
+     "refs": [
+      "D-T25-A-C25.4"
+     ]
+    },
+    {
+     "text": "The model's strategy to advance the Queen toward the Capital was not successful in securing a win before the tick budget expired, possibly due to the opponent's defensive positioning or the model's inability to break the",
+     "label": "interpretation",
+     "refs": [
+      "D-T27-A",
+      "D-T36-A",
+      "D-T46-A"
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "text": "The model's strategy to advance the Queen toward the Capital was not successful in securing a win before the tick budget expired.",
+     "label": "counterfactual",
+     "assumption": "The model's strategy to advance the Queen toward the Capital was not successful in securing a win before the tick budget expired.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model's strategy to use the Castle to support the Queen's push was not successful in securing a win before the tick budget expired.",
+     "label": "counterfactual",
+     "assumption": "The model's strategy to use the Castle to support the Queen's push was not successful in securing a win before the tick budget expired.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model's strategy to use the Knight to clear obstacles for the Queen was not successful in securing a win before the tick budget expired.",
+     "label": "counterfactual",
+     "assumption": "The model's strategy to use the Knight to clear obstacles for the Queen was not successful in securing a win before the tick budget expired.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The heuristic decision at tick 25 resulted in no prepared counter to the opponent's ability, which may have allowed the opponent to gain an advantage.",
+     "label": "counterfactual",
+     "assumption": "The heuristic decision at tick 25 resulted in no prepared counter to the opponent's ability, which may have allowed the opponent to gain an advantage.",
+     "action": "response"
+    }
+   ],
+   "axioms": [
+    {
+     "text": "The model's strategy to advance the Queen toward the Capital was not successful in securing a win before the tick budget expired.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model's strategy to use the Castle to support the Queen's push was not successful in securing a win before the tick budget expired.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model's strategy to use the Knight to clear obstacles for the Queen was not successful in securing a win before the tick budget expired.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    },
+    {
+     "text": "The heuristic decision at tick 25 resulted in no prepared counter to the opponent's ability, which may have allowed the opponent to gain an advantage.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "response"
+    }
+   ],
+   "selfDescription": {
+    "strategy": "Advance the Queen toward the enemy Capital while using the Castle to support the push and the Knight to clear obstacles.",
+    "outcome": "unfinished",
+    "label": "self-description (not verified)"
+   },
+   "counts": {
+    "claims": 10,
+    "fieldsSupported": 9,
+    "verifiedActionFacts": 9,
+    "actionWording": 2,
+    "interpretations": 23,
+    "counterfactuals": 4,
+    "unverifiedAsides": 5,
+    "unsupportedClaims": 1
+   }
+  },
+  {
+   "matchId": "match-6bd6314e-2057-4d3b-9657-3b144e4beca8",
+   "seat": "B",
+   "agent": "capsule",
+   "reviewId": "review-33aaae54-2ff5-4b99-9bac-7b142003c55d",
+   "revision": "truth-labels/1",
+   "schema": "structured",
+   "acceptance": "flagged",
+   "meaning": "at least one claim's fields are not supported by the record, or a citation is unresolved",
+   "note": "Only the structured fields of a supported claim are verified. Statement wording, interpretations and counterfactuals are the model's reading.",
+   "claims": [
+    {
+     "claim": 0,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C6: combat by rules",
+      "owner": "B",
+      "subject": "B.mount.C6",
+      "producer": "rules",
+      "action": "combat",
+      "refs": [
+       "E-740"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The Queen at R5C5 was defeated by the enemy at tick 24",
+       "label": "action wording"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 1,
+     "kind": "failed",
+     "fields": "fields not supported",
+     "fact": null,
+     "statement": [
+      {
+       "text": "The Knight at R2C2 was defeated by the enemy at tick 34",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 2,
+     "kind": "failed",
+     "fields": "fields not supported",
+     "fact": null,
+     "statement": [
+      {
+       "text": "The Bishop at R3C4 was defeated by the enemy at tick 13",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 3,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's match-6bd6314e-2057-4d3b-9657-3b144e4beca8: other by rules",
+      "owner": "B",
+      "subject": "match-6bd6314e-2057-4d3b-9657-3b144e4beca8",
+      "producer": "rules",
+      "action": "other",
+      "refs": [
+       "T-8",
+       "T-9",
+       "T-10",
+       "T-11"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The match ended in a draw",
+       "label": "unverified aside"
+      },
+      {
+       "text": "due to the tick budget being exhausted",
+       "label": "interpretation"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 4,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C8: other by model",
+      "owner": "B",
+      "subject": "B.mount.C8",
+      "producer": "model",
+      "action": "other",
+      "refs": [
+       "D-T53-B",
+       "D-T62-B",
+       "D-T65-B",
+       "D-T80-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model chose to hold the Knight at R2C2",
+       "label": "unverified aside"
+      },
+      {
+       "text": "to preserve its strength and supply",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Knight was defeated at tick 34",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 5,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C6: other by model",
+      "owner": "B",
+      "subject": "B.mount.C6",
+      "producer": "model",
+      "action": "other",
+      "refs": [
+       "D-T23-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model chose to advance the Queen at R6C5 toward the enemy Capital at R1C5",
+       "label": "unverified aside"
+      },
+      {
+       "text": "but the Queen was defeated at tick 24",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 6,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C8: other by model",
+      "owner": "B",
+      "subject": "B.mount.C8",
+      "producer": "model",
+      "action": "other",
+      "refs": [
+       "D-T34-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model chose to advance the Knight at R4C3 to R2C2",
+       "label": "unverified aside"
+      },
+      {
+       "text": "to position it for a direct attack on the enemy Commander at R1C5",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Knight was defeated at tick 34",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 7,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C6: other by model",
+      "owner": "B",
+      "subject": "B.mount.C6",
+      "producer": "model",
+      "action": "other",
+      "refs": [
+       "D-T6-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model chose to advance the Queen at R10C4 to R6C8",
+       "label": "unverified aside"
+      },
+      {
+       "text": "to maximize positional gain",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Queen was defeated at tick 24",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 8,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C8: other by model",
+      "owner": "B",
+      "subject": "B.mount.C8",
+      "producer": "model",
+      "action": "other",
+      "refs": [
+       "D-T2-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model chose to advance the Knight at R10C8 to R8C7",
+       "label": "unverified aside"
+      },
+      {
+       "text": "to pick up a Pawn and support the Queen's advance",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Knight was defeated at tick 34",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    },
+    {
+     "claim": 9,
+     "kind": "failed",
+     "fields": "fields supported by record",
+     "fact": {
+      "label": "verified action fact",
+      "text": "B's B.mount.C1: other by model",
+      "owner": "B",
+      "subject": "B.mount.C1",
+      "producer": "model",
+      "action": "other",
+      "refs": [
+       "D-T1-B"
+      ]
+     },
+     "statement": [
+      {
+       "text": "The model chose to advance the Castle at R10C9 to R9C9",
+       "label": "action wording"
+      },
+      {
+       "text": "to pick up a Pawn and begin the march toward the enemy Capital",
+       "label": "interpretation"
+      },
+      {
+       "text": "but the Castle was defeated at tick 17",
+       "label": "unverified aside"
+      }
+     ],
+     "contradicted": []
+    }
+   ],
+   "interpretations": [
+    {
+     "text": "The model's strategy of advancing the Queen toward the enemy Capital was too aggressive, leading to the Queen's defeat at tick 24.",
+     "label": "interpretation",
+     "refs": [
+      "D-T6-B",
+      "D-T23-B",
+      "E-740"
+     ]
+    },
+    {
+     "text": "The model's decision to hold the Knight at R2C2 to preserve its strength and supply was too passive, leading to the Knight's defeat at tick 34.",
+     "label": "interpretation",
+     "refs": [
+      "D-T53-B",
+      "D-T62-B",
+      "D-T65-B"
+     ]
+    },
+    {
+     "text": "The model's strategy of using the Knight and Bishop to support the Queen's push was not effective enough to protect the Queen and Knight from the enemy's attacks.",
+     "label": "interpretation",
+     "refs": [
+      "D-T7-B",
+      "D-T12-B",
+      "D-T13-B"
+     ]
+    },
+    {
+     "text": "The model's strategy of advancing the Queen toward the enemy Capital was too focused on the win condition, leading to the Queen's defeat at tick 24.",
+     "label": "interpretation",
+     "refs": [
+      "D-T6-B",
+      "D-T23-B"
+     ]
+    },
+    {
+     "text": "The model's strategy of using the Knight and Bishop to support the Queen's push was not effective enough to protect the Queen and Knight from the enemy's attacks.",
+     "label": "interpretation",
+     "refs": [
+      "D-T7-B",
+      "D-T12-B",
+      "D-T13-B"
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "text": "The model should have been more cautious in advancing the Queen toward the enemy Capital, as the Queen was defeated at tick 24.",
+     "label": "counterfactual",
+     "assumption": "The model should have prioritized the Queen's survival over the win condition.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model should have been more aggressive in using the Knight and Bishop to support the Queen's push, as the Knight and Bishop were defeated at tick 34 and tick 13 respectively.",
+     "label": "counterfactual",
+     "assumption": "The model should have prioritized the Queen's survival over the win condition.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model should have been more cautious in advancing the Knight toward the enemy Capital, as the Knight was defeated at tick 34.",
+     "label": "counterfactual",
+     "assumption": "The model should have prioritized the Knight's survival over the win condition.",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model should have been more cautious in advancing the Castle toward the enemy Capital, as the Castle was defeated at tick 17.",
+     "label": "counterfactual",
+     "assumption": "The model should have prioritized the Castle's survival over the win condition.",
+     "action": "set_destination"
+    }
+   ],
+   "axioms": [
+    {
+     "text": "The model's strategy of advancing the Queen toward the enemy Capital was too aggressive, leading to the Queen's defeat at tick 24.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model's decision to hold the Knight at R2C2 to preserve its strength and supply was too passive, leading to the Knight's defeat at tick 34.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model's strategy of using the Knight and Bishop to support the Queen's push was not effective enough to protect the Queen and Knight from the enemy's attacks.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    },
+    {
+     "text": "The model's strategy of advancing the Queen toward the enemy Capital was too focused on the win condition, leading to the Queen's defeat at tick 24.",
+     "label": "hypothesis — quarantined: kept, never offered to a contestant",
+     "action": "set_destination"
+    }
+   ],
+   "selfDescription": {
+    "strategy": "Advance the Queen toward the enemy Capital at R1C5 while using the Knight and Bishop to support the push and protect the Queen.",
+    "outcome": "unfinished",
+    "label": "self-description (not verified)"
+   },
+   "counts": {
+    "claims": 10,
+    "fieldsSupported": 8,
+    "verifiedActionFacts": 8,
+    "actionWording": 2,
+    "interpretations": 11,
+    "counterfactuals": 4,
+    "unverifiedAsides": 14,
+    "unsupportedClaims": 2
+   }
+  }
+ ]
+}

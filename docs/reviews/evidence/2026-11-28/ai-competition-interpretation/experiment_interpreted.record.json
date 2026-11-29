@@ -1,0 +1,44 @@
+{
+ "v": 1,
+ "seq": 1911,
+ "type": "experiment_interpreted",
+ "at": "2026-11-29T03:05:15.240Z",
+ "prev": "5afb9c4fa48e6bdebd38faa7b59da2cc56803fd89c175ce2bf79c54b78444a7c",
+ "runId": "run-f9aae5d0-9906-47f9-889b-7b1c4f206c91",
+ "planId": "queen-advance-capsule",
+ "planHash": "fd14be0f9dfd1cc29ed23b7e80fe389e434c38db8124074daf515aee1f6b4618",
+ "registration": {
+  "file": "tools/hapa/experiments/queen-advance-plan.md",
+  "commit": "42d191b",
+  "sha256": "a19c3f2aa4eb4e0cc83ce6cdcec67d77ccb92c54122d2ca789bae52e74aba0c4",
+  "verifiedSha256": "a19c3f2aa4eb4e0cc83ce6cdcec67d77ccb92c54122d2ca789bae52e74aba0c4"
+ },
+ "revision": "experiment-verdict/1",
+ "verdictHash": "9d7aa89b8ba0df9e7db5ddbd15a219cab77501de8ef8d19542e65cfed77f2ed0",
+ "h1": {
+  "result": "failed",
+  "difference": -0.2529411764705882,
+  "threshold": 0.2
+ },
+ "h2": {
+  "status": "not evaluated: the manipulation check (H1) did not pass, so the frozen plan does not interpret H2",
+  "result": null,
+  "descriptive": {
+   "controlWins": 1,
+   "treatmentWins": 1,
+   "controlLosses": 2,
+   "treatmentLosses": 0,
+   "controlUnfinished": 1,
+   "treatmentUnfinished": 3
+  }
+ },
+ "censored": 4,
+ "statements": [
+  "H1 failed: the treatment chose the targeted option in 5/34 decisions (14.7%) against 16/40 (40.0%) for control, a change of -25.3 points where +20 were required.",
+  "The tested instruction did not produce its target behavior. That is a result about this capsule wording and adapter, not evidence that the underlying strategy is wrong.",
+  "H2 is not interpreted under the frozen plan. Descriptively, control won 1 and the treatment won 1 of their cells.",
+  "4 of 8 games are unfinished at the Tick limit (censored outcomes, not draws); win counts are not a clean win rate.",
+  "Small sample: 4 paired cells per arm, temperature 0, one model; mechanism denominators differ (40 vs 34) with game length. No rating, strength or learning claim."
+ ],
+ "promotion": "none: the capsule is not adopted and no lesson is promoted"
+}
