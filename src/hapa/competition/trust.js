@@ -163,9 +163,10 @@ export const eligibilityOf = (acceptance) => (acceptance === 'accepted' ? 'eligi
 /** A lesson's eligibility: its review's acceptance, and never advice outside the contestant's action scope. */
 export function lessonEligibility(acceptance, lesson, check) {
   if (lesson.action_kind && !MODEL_SCOPE_ACTIONS.includes(lesson.action_kind) && acceptance === 'accepted') return { eligibility: 'quarantined', reason: `outside the contestant's action scope (${lesson.action_kind})` };
-  if (acceptance !== 'accepted') return { eligibility: 'quarantined', reason: `source review flagged under ${CHECKS_REVISION}: ${[...new Set((check?.flags ?? []).map((f) => f.category))].join(', ') || 'unresolved citations'}` };
+  const rev = check?.revision ?? CHECKS_REVISION;
+  if (acceptance !== 'accepted') return { eligibility: 'quarantined', reason: `source review flagged under ${rev}: ${[...new Set((check?.flags ?? []).map((f) => f.category))].join(', ') || 'unresolved citations'}` };
   if (outOfScopeAdvice(`${lesson.claim ?? ''} ${lesson.suggested_action ?? ''}`)) return { eligibility: 'quarantined', reason: 'outside the contestant\'s action scope (cards, abilities, mana and funding are heuristic-controlled)' };
-  return { eligibility: 'eligible-hypothesis', reason: `source review accepted under ${CHECKS_REVISION}` };
+  return { eligibility: 'eligible-hypothesis', reason: `source review accepted under ${rev}` };
 }
 
 /**
