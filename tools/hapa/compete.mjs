@@ -2,7 +2,7 @@
 /**
  * AI competition CLI (Addendum 13 / issue #9) — the same service the API and the viewer use.
  *
- *   npm run compete -- create --seeds 3,5 [--pairs alpha:beta] [--agents alpha=model:versus-competitor:alpha-1,beta=model:versus-competitor:beta-1]
+ *   npm run compete -- create --seeds 3,5 [--pairs alpha:beta] [--agents alpha=model:versus-competitor:alpha-1,beta=model:versus-competitor:beta-1[@capsule.json]]
  *                             [--ticks 80] [--decision-calls 200] [--review-calls 4] [--games 4] [--wall-min 240] [--plan-ms 90000] [--review-ms 240000]
  *                             [--purpose evaluation|development] [--label text] [--owner harness|fixture]
  *   npm run compete -- run <runId> [--gen G]   start or resume (Ctrl-C or `stop` ends it cleanly; partial games are kept). The API passes the
@@ -53,7 +53,8 @@ const source = () => { try { return { commit: execSync('git rev-parse HEAD', { c
 const print = (x) => console.log(JSON.stringify(x, null, 2));
 
 if (cmd === 'create') {
-  const agents = Object.fromEntries((flag('agents', 'alpha=model:versus-competitor:alpha-1,beta=model:versus-competitor:beta-1')).split(',').map((s) => { const [k, v] = s.split('='); const [mode, participantId, participantRevision] = v.split(':'); return [k, { mode, participantId, participantRevision }]; }));
+  // key=mode:participant:revision[@capsule.json] — a capsule file holds { id, revision, text, lessonId } (strategy-capsule/1)
+  const agents = Object.fromEntries((flag('agents', 'alpha=model:versus-competitor:alpha-1,beta=model:versus-competitor:beta-1')).split(',').map((s) => { const [k, v] = s.split('='); const [spec, capsuleFile] = v.split('@'); const [mode, participantId, participantRevision] = spec.split(':'); return [k, { mode, participantId, participantRevision, ...(capsuleFile ? { capsule: JSON.parse(readFileSync(capsuleFile, 'utf8')) } : {}) }]; }));
   const ownerKind = flag('owner', 'harness');
   const harness = owner(ownerKind);
   const tmp = join(ROOT, 'runs', `creating-${process.pid}`);

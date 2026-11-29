@@ -9,7 +9,7 @@
  * records with status `hypothesis`; nothing here changes a contestant.
  */
 import { canonical, hashOf, newId } from './contract.js';
-import { REVIEW_V1 } from './harness.js';
+import { REVIEW_V1, REVIEW_V2 } from './harness.js';
 
 export const EVIDENCE_REVISION = 'evidence-pack/2'; // /2: producer and owner beside every event and own action (AI-R01)
 const MAX_BYTES = 22000, MAX_CITES = 150;
@@ -77,8 +77,8 @@ export function evidencePack({ seat, stats, decisions, events, manifest, agents,
   return { evidence: p, citations: Object.keys(index), index, selection };
 }
 
-export function reviewRequest({ runId, matchId, seat, agent, pack, verification, reviewId }) {
-  return { schema: REVIEW_V1, ref: { run_id: runId, match_id: matchId, seat, participant_id: agent.participantId, participant_revision: agent.participantRevision, agent_instance_id: agent.instanceId, agent_config_hash: agent.configHash,
+export function reviewRequest({ runId, matchId, seat, agent, pack, verification, reviewId, structured = false }) {
+  return { schema: structured ? REVIEW_V2 : REVIEW_V1, ref: { run_id: runId, match_id: matchId, seat, participant_id: agent.participantId, participant_revision: agent.participantRevision, agent_instance_id: agent.instanceId, agent_config_hash: agent.configHash,
     review_id: reviewId, evidence_hash: hashOf(pack.evidence), verified_final_fingerprint: verification.finalFingerprint, verified_result: verification.outcome ? `${verification.outcome.result}${verification.outcome.winner ? `:${verification.outcome.winner}` : ''}` : 'unfinished' },
   evidence: pack.evidence, citations: pack.citations };
 }
@@ -104,8 +104,8 @@ export function checkReview(review, pack, seat, verification) {
 }
 
 /** Lesson hypotheses from a review's axioms (never promoted here). */
-export function lessonsFrom(review, { runId, matchId, seat, agent, reviewId, index, profileId }) {
-  return (review.axioms ?? []).map((a) => ({ lessonId: newId('lesson'), claim: a.claim, when_applicable: a.when, suggested_action: a.action,
+export function lessonsFrom(review, { runId, matchId, seat, agent, reviewId, index, profileId, structured = false }) {
+  return (review.axioms ?? []).map((a) => ({ lessonId: newId('lesson'), claim: a.claim, when_applicable: a.when, suggested_action: structured ? a.suggested : a.action, ...(structured ? { action_kind: a.action } : {}),
     supporting_refs: (a.refs ?? []).map((r) => ({ ref: r, matchId, ...index[r] })), counterexamples: [], rules_profile: profileId, agent_revision: agent.configHash, agent_key: agent.key, seat,
     status: 'hypothesis', confidence: 'unknown (self-proposed from one game)', parent_or_supersedes: null, source: { runId, matchId, reviewId },
     test_plan: 'compare a revision that applies this lesson against the frozen control on held-out seeds, both seat assignments' }));

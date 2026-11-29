@@ -17,7 +17,7 @@ import { playMatch, replayFromJournal } from './coordinator.js';
 import { verifyMatch } from './verify.js';
 import { matchStats, runStats } from './stats.js';
 import { evidencePack, reviewRequest, lessonsFrom, EVIDENCE_REVISION } from './review.js';
-import { attribution, lookupFor, checkReview2, lessonEligibility, auditRecords, reviewState, lessonStates, CHECKS_REVISION } from './trust.js';
+import { attribution, lookupFor, checkReview2, checkStructured, lessonEligibility, auditRecords, reviewState, lessonStates, CHECKS_REVISION, CLAIMS_REVISION } from './trust.js';
 import { behaviorOf, behaviorDiff, ownerBehavior, BEHAVIOR_REVISION } from './behavior.js';
 import { integrityOf } from './journal.js';
 
@@ -27,7 +27,7 @@ export const DEFAULT_DEADLINES = Object.freeze({ plan: 90000, response: 45000, r
 function agentsOf(manifest) {
   const out = {};
   for (const [key, a] of Object.entries(manifest.agents)) {
-    const ag = new CompetitionAgent({ key, instanceId: a.instanceId, mode: a.mode, participantId: a.participantId, participantRevision: a.participantRevision, caps: manifest.owner?.capabilities ?? null, deadlines: manifest.deadlines });
+    const ag = new CompetitionAgent({ key, instanceId: a.instanceId, mode: a.mode, participantId: a.participantId, participantRevision: a.participantRevision, caps: manifest.owner?.capabilities ?? null, deadlines: manifest.deadlines, capsule: a.capsule ?? null });
     if (ag.configHash !== a.configHash) throw new Error(`agent ${key}'s configuration hash changed (${a.configHash} → ${ag.configHash}); a frozen run cannot continue with a different contestant`);
     out[key] = ag;
   }
@@ -48,6 +48,10 @@ export async function createRun(o) {
     if (a.mode !== 'model') continue;
     if (!caps?.configured) throw new Error(`agent ${key} needs the inference owner, which is unavailable (${status?.error ?? 'no owner configured'})`);
     if (!caps.participants.includes(a.participantId)) throw new Error(`the inference owner does not admit participant "${a.participantId}" (admitted: ${caps.participants.join(', ') || 'none'}); no other identity is substituted`);
+    if (a.capsule) {
+      if (!caps.capsules) throw new Error(`agent ${key} carries a strategy capsule, but the inference owner offers no capsule decision (decision-request/v3)`);
+      if (!caps.capsules.approved.includes(hashOf(a.capsule.text))) throw new Error(`agent ${key}'s strategy capsule (${hashOf(a.capsule.text).slice(0, 16)}…) is not on the owner's approved list; the owner admits capsules, not this host`);
+    }
   }
   const runId = newId('run');
   const manifest = { schema: COMPETITION_SCHEMA, runId, label: o.label ?? null, purpose: o.purpose ?? 'evaluation', frozen: true, source: o.source, createdAt: new Date().toISOString(),
@@ -56,8 +60,8 @@ export async function createRun(o) {
     owner: caps ? { capabilities: caps, statusDigest: hashOf(status) } : null, deadlines, limits: { ...o.limits, games: Math.min(o.limits.games ?? Infinity, o.scenarios.length * o.pairs.length * 2) },
     agents: {}, schedule: [] };
   for (const [key, a] of Object.entries(o.agents)) {
-    const ag = new CompetitionAgent({ key, instanceId: newId(`agent-${key}`), mode: a.mode, participantId: a.participantId, participantRevision: a.participantRevision, caps, deadlines });
-    manifest.agents[key] = { instanceId: ag.instanceId, mode: a.mode, participantId: a.participantId, participantRevision: a.participantRevision, config: ag.config, configHash: ag.configHash };
+    const ag = new CompetitionAgent({ key, instanceId: newId(`agent-${key}`), mode: a.mode, participantId: a.participantId, participantRevision: a.participantRevision, caps, deadlines, capsule: a.capsule ?? null });
+    manifest.agents[key] = { instanceId: ag.instanceId, mode: a.mode, participantId: a.participantId, participantRevision: a.participantRevision, config: ag.config, configHash: ag.configHash, ...(a.capsule ? { capsule: { ...a.capsule } } : {}) };
   }
   let replicate = 0;
   for (const [x, y] of o.pairs) for (const sc of o.scenarios) {
@@ -124,7 +128,7 @@ export async function runSchedule({ journal, harness, stopRequested = () => fals
 }
 
 /** Verify, project stats, and (once) ask each seat for its own review; idempotent per artifact. */
-export async function finalizeMatch({ journal, manifest, match, agents, harness, budget, log = () => {}, retrySeat = null }) {
+export async function finalizeMatch({ journal, manifest, match, agents, harness, budget, log = () => {}, retrySeat = null, structured: o_structured = null }) {
   const mine = (type) => journal.all().filter((r) => r.matchId === match.matchId && r.type === type);
   const replay = replayFromJournal(journal.all(), match.matchId);
   const termination = mine('match_terminated')[0];
@@ -168,17 +172,20 @@ export async function finalizeMatch({ journal, manifest, match, agents, harness,
     }
     const disp = budget.dispatchReview(ticket);
     if (!disp.ok) { await journal.append('review_settled', { ...base, status: 'pending', reason: disp.reason, ledger: 'reserved', review: null, receipt: null, evidence: pack.evidence }); continue; }
-    const request = reviewRequest({ runId: manifest.runId, matchId: match.matchId, seat, agent, pack, verification, reviewId });
+    // review v2 (structured claims) when the owner offers it now; a retry can opt in with `structured`
+    const structured = !!(o_structured ?? manifest.owner?.capabilities?.structuredReview);
+    const request = reviewRequest({ runId: manifest.runId, matchId: match.matchId, seat, agent, pack, verification, reviewId, structured });
     await journal.append('review_dispatched', { ...base });
     log(`review ${match.matchId} ${seat}${retry ? ' (retry)' : ''}…`);
     const res = await harness.review(request, manifest.deadlines.review);
     const ledger = res.status === 'arrived' ? 'settled' : res.status === 'refused' ? 'released' : res.status === 'unknown' || res.receipt?.outcome === 'deadline' ? 'unknown' : 'settled';
     budget.settle(ticket, ledger, res.receipt?.usage ?? null);
     const review = res.status === 'arrived' && res.receipt?.outcome === 'review' && res.receipt?.review_id === reviewId && res.receipt?.evidence_hash === base.evidenceHash ? res.review : null;
-    const check = review ? checkReview2(review, { seat, lookup: lookupFor({ decisions, events: verification.events, seat }), outcome: verification.outcome }) : null;
+    const lookup = lookupFor({ decisions, events: verification.events, seat });
+    const check = review ? (structured ? checkStructured(review, { seat, lookup, outcome: verification.outcome }) : checkReview2(review, { seat, lookup, outcome: verification.outcome })) : null;
     const acceptance = check?.acceptance ?? null;
-    await journal.append('review_settled', { ...base, status: review ? 'received' : 'failed', acceptance, reason: review ? null : (res.receipt?.outcome ?? res.status) + (res.error ? ` (${res.error})` : ''), ledger, review, check, receipt: res.receipt ?? null, ms: Math.round(res.ms ?? 0), evidence: pack.evidence });
-    if (review) for (const l of lessonsFrom(review, { runId: manifest.runId, matchId: match.matchId, seat, agent, reviewId, index: pack.index, profileId: manifest.game.profileId })) {
+    await journal.append('review_settled', { ...base, requestSchema: request.schema, ...(structured ? { checksRevision: CLAIMS_REVISION } : {}), status: review ? 'received' : 'failed', acceptance, reason: review ? null : (res.receipt?.outcome ?? res.status) + (res.error ? ` (${res.error})` : ''), ledger, review, check, receipt: res.receipt ?? null, ms: Math.round(res.ms ?? 0), evidence: pack.evidence });
+    if (review) for (const l of lessonsFrom(review, { runId: manifest.runId, matchId: match.matchId, seat, agent, reviewId, index: pack.index, profileId: manifest.game.profileId, structured })) {
       const e = lessonEligibility(acceptance, l, check);
       await journal.append('lesson_proposed', { runId: manifest.runId, matchId: match.matchId, lesson: { ...l, eligibility: e.eligibility, eligibilityReason: e.reason } });
     }

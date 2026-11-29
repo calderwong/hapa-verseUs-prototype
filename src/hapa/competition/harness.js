@@ -6,12 +6,16 @@
  * - `decision.explained`  — the owner offers `hapa.versus.decision-request/v2` (a declared reason per
  *   choice, written with the choice, and an exact agent/profile identity in the receipt);
  * - `review`              — the owner offers a separate completed-game review operation;
+ * - `structuredReview`    — the owner offers review v2 (structured claims beside interpretation);
+ * - `capsules`            — the owner offers decision v3 and lists the capsule hashes it approved;
  * - `admits(participant)` — the owner's private configuration admits that participant identity.
  * An absent capability is reported as such; the competition never substitutes a different producer.
  */
 export const DECISION_V1 = 'hapa.versus.decision-request/v1';
 export const DECISION_V2 = 'hapa.versus.decision-request/v2';
 export const REVIEW_V1 = 'hapa.versus.game-review-request/v1';
+export const DECISION_V3 = 'hapa.versus.decision-request/v3'; // v2 + one owner-approved strategy capsule
+export const REVIEW_V2 = 'hapa.versus.game-review-request/v2'; // structured claims beside interpretation
 
 /** What an owner status says it can do (pure; also used for fixtures and the viewer). */
 export function capabilitiesOf(status) {
@@ -22,6 +26,8 @@ export function capabilitiesOf(status) {
     viewDigest: status?.view_digest ?? null,
     explained: !!ops['game-decision']?.schemas?.includes(DECISION_V2),
     review: !!ops['game-review'],
+    capsules: ops['game-decision']?.schemas?.includes(DECISION_V3) ? { approved: [...(ops['game-decision'].capsules?.approved ?? [])] } : null,
+    structuredReview: !!ops['game-review']?.schemas?.includes(REVIEW_V2),
     limits: { decision: ops['game-decision'] ?? null, review: ops['game-review'] ?? null },
     participants: [...(status?.avatars ?? []), ...(status?.participants ?? [])],
   };

@@ -9,25 +9,28 @@ import { HeuristicBot } from '../controllers/heuristic-bot.js';
 import { seatView, planPacket, realizePlanChoice, responsePacket, proposalShape } from '../controllers/model-decider.js';
 import { stateFingerprint } from '../rules/state.js';
 import { ADAPTER_REVISION, ACTION_SCOPE, OBSERVATION_REVISION, PLANNING_SCHEDULE, HEURISTIC_REVISION, hashOf } from './contract.js';
-import { DECISION_V1, DECISION_V2 } from './harness.js';
+import { DECISION_V1, DECISION_V2, DECISION_V3 } from './harness.js';
 
 export class CompetitionAgent {
   /**
    * @param {{ key: string, instanceId: string, mode: 'model'|'heuristic', participantId: string, participantRevision: string,
-   *           caps?: any, deadlines: { plan: number, response: number }, memory?: null }} o
+   *           caps?: any, deadlines: { plan: number, response: number }, memory?: null, capsule?: { id: string, revision: string, text: string, lessonId?: string } | null }} o
    */
   constructor(o) {
     Object.assign(this, { key: o.key, instanceId: o.instanceId, mode: o.mode, participantId: o.participantId, participantRevision: o.participantRevision, deadlines: o.deadlines });
     this.caps = o.caps ?? null;
     this.memory = o.memory ?? null; // initial evaluation: explicitly empty strategy memory
+    // strategy-capsule/1: one host-supplied, owner-approved lesson capsule (a separate contestant revision)
+    this.capsule = o.capsule ? { id: o.capsule.id, revision: o.capsule.revision, text: o.capsule.text, hash: hashOf(o.capsule.text), lessonId: o.capsule.lessonId ?? null } : null;
     this.config = {
       adapter: this.mode === 'model' ? ADAPTER_REVISION : HEURISTIC_REVISION,
       action_scope: this.mode === 'model' ? ACTION_SCOPE : 'heuristic baseline: every command and answer',
       observation: OBSERVATION_REVISION, planning_schedule: PLANNING_SCHEDULE, heuristic: HEURISTIC_REVISION,
       participant: { id: this.participantId, revision: this.participantRevision },
-      model: this.mode === 'model' ? { provider: this.caps?.provider ?? null, view_digest: this.caps?.viewDigest ?? null, request_schema: this.caps?.explained ? DECISION_V2 : DECISION_V1,
+      model: this.mode === 'model' ? { provider: this.caps?.provider ?? null, view_digest: this.caps?.viewDigest ?? null, request_schema: this.capsule ? DECISION_V3 : this.caps?.explained ? DECISION_V2 : DECISION_V1,
         policy_hash: this.caps?.limits?.decision?.policy_hash ?? null, sampling: 'owner-declared (temperature 0)' } : null,
       memory: this.memory ? { hash: hashOf(this.memory) } : 'empty',
+      ...(this.capsule ? { extension: 'strategy-capsule/1', capsule: { id: this.capsule.id, revision: this.capsule.revision, hash: this.capsule.hash, lessonId: this.capsule.lessonId } } : {}),
       deadlines_ms: this.deadlines, fallback: 'stored heuristic plan; no repair loop; one request per decision',
     };
     this.configHash = hashOf(this.config);
@@ -44,6 +47,7 @@ export class CompetitionAgent {
     const input = { view, decisions };
     const base = { match_id: ref.matchId, session_epoch: ref.epoch, seat: this.seat, controller_binding_revision: ADAPTER_REVISION.replace('/', '.'), tick: state.tick, phase_id: ref.phaseId, kind,
       request_id: ref.requestId, choice_id: ref.choiceId ?? null, decision_state_hash: stateFingerprint(state).replace(/^sha256:/, ''), input_hash: hashOf(input) };
+    if (this.capsule) return { schema: DECISION_V3, ref: { run_id: ref.runId, ...base, participant_id: this.participantId, participant_revision: this.participantRevision, agent_instance_id: this.instanceId, agent_config_hash: this.configHash }, view, decisions, capsule: { id: this.capsule.id, revision: this.capsule.revision, text: this.capsule.text, hash: this.capsule.hash } };
     if (this.caps?.explained) return { schema: DECISION_V2, ref: { run_id: ref.runId, ...base, participant_id: this.participantId, participant_revision: this.participantRevision, agent_instance_id: this.instanceId, agent_config_hash: this.configHash }, view, decisions };
     return { schema: DECISION_V1, ref: { ...base, avatar_id: this.participantId, avatar_identity_revision: this.participantRevision }, view, decisions };
   }
@@ -70,7 +74,7 @@ export function explanationOf(proposal, packet, schema) {
   if (!proposal) return null;
   const subject = (d) => packet.decisions.find((x) => x.id === d)?.subject ?? d;
   const option = (d, o) => packet.decisions.find((x) => x.id === d)?.options.find((x) => x.key === o)?.text ?? o;
-  if (schema === DECISION_V2) {
+  if (schema === DECISION_V2 || schema === DECISION_V3) {
     return { kind: 'declared', summary: proposal.summary ?? '', alternative: proposal.alternative ?? '',
       choices: proposal.choices.map((c) => ({ decision: c.decision, option: c.option, subject: subject(c.decision), chosen: option(c.decision, c.option), why: c.why ?? '', expect: c.expect ?? '', risk: c.risk ?? '' })) };
   }

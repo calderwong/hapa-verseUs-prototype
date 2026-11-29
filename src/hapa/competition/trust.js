@@ -113,10 +113,56 @@ export function checkReview2(review, { seat, lookup, outcome }) {
     semantic: 'not verified beyond these structured checks', acceptance: structural && uniq.length === 0 ? 'accepted' : 'flagged' };
 }
 
+/**
+ * Structured claims (review v2, `claims-check/1`; assignment 02 N-AI02-01). Each claim states
+ * subject, owner, producer and action and cites pack IDs; the host decides deterministically:
+ * - at least one cited item must carry exactly the claimed producer and owner (and the claimed
+ *   action when the item is an action of that seat) — the claim is *supported*;
+ * - no cited own-seat action of the same kind may carry a different producer — no *contradiction*;
+ * - a party ID named as the subject must belong to the claimed owner;
+ * - a first-person agentive statement must not contradict its own structured producer.
+ * Interpretations are kept as the model's reading, never validated as fact. A change or axiom
+ * names its action kind; `outside_model_scope` (or a heuristic-controlled kind) cannot become an
+ * eligible lesson for this contestant.
+ */
+export const CLAIMS_REVISION = 'claims-check/1';
+export const MODEL_SCOPE_ACTIONS = ['set_destination', 'hold', 'response', 'pass'];
+const EFFECT_ACTIONS = new Set(['combat', 'casualty', 'outcome', 'other']);
+export function checkStructured(review, { seat, lookup, outcome }) {
+  const flags = [], verdicts = [];
+  const unresolved = new Set();
+  const resolve = (r) => { const t = lookup(r); if (!t) unresolved.add(r); return t; };
+  for (const [i, c] of (review.claims ?? []).entries()) {
+    const items = c.refs.map((r) => ({ ref: r, t: resolve(r) })).filter((x) => x.t);
+    const fitsAction = (t) => EFFECT_ACTIONS.has(c.action) || !t.action || t.action === c.action || (c.action === 'hold' && t.kind === 'decision') || (c.action === 'set_destination' && t.kind === 'decision' && t.action === 'plan');
+    const support = items.filter(({ t }) => t.producer === c.producer && (t.owner == null || t.owner === c.owner) && fitsAction(t));
+    const contra = items.filter(({ t }) => t.owner === c.owner && t.action && (t.action === c.action || (c.action === 'set_destination' && t.action === 'plan')) && t.producer !== c.producer);
+    const subjectSeat = /\b([AB])\.(?:mount|pawn|C\d)/.exec(c.subject ?? '')?.[1];
+    const v = { claim: i, kind: c.kind, statement: c.statement, subject: c.subject, owner: c.owner, producer: c.producer, action: c.action, refs: c.refs, supported: support.map((x) => x.ref), contradicted: contra.map((x) => x.ref) };
+    if (!support.length) flags.push({ category: 'unsupported', claim: i, detail: `no cited item shows ${c.owner}'s ${c.producer} ${c.action} (${c.refs.join(', ')})` });
+    for (const x of contra) flags.push({ category: 'producer', claim: i, ref: x.ref, detail: `claims ${c.producer} for ${x.ref}, which the record shows as ${x.t.producer}` });
+    if (subjectSeat && subjectSeat !== c.owner) flags.push({ category: 'ownership', claim: i, detail: `subject ${c.subject} belongs to ${subjectSeat}, not ${c.owner}` });
+    if (c.owner === seat && c.producer !== 'model' && agentive(c.statement).length) flags.push({ category: 'statement', claim: i, detail: `the statement credits itself ("${c.statement.slice(0, 70)}") but its structured producer is ${c.producer}` });
+    v.ok = !flags.some((f) => f.claim === i);
+    verdicts.push(v);
+  }
+  for (const x of [...(review.interpretations ?? []), ...(review.changes ?? []), ...(review.axioms ?? [])]) for (const r of x.refs ?? []) resolve(r);
+  const won = outcome?.winner === seat, lost = !!outcome?.winner && !won;
+  const said = `${review.outcome ?? ''} ${review.strategy ?? ''}`.toLowerCase();
+  if (won && /\b(i|we) (lost|was defeated)\b|\bmy (loss|defeat)\b/.test(said)) flags.push({ category: 'result', detail: 'says it lost; the verified result is a win' });
+  if (lost && /\b(i|we) won\b|\bmy (win|victory)\b/.test(said)) flags.push({ category: 'result', detail: 'says it won; the verified result is a loss' });
+  const advisories = [...(review.changes ?? []), ...(review.axioms ?? [])].filter((x) => !MODEL_SCOPE_ACTIONS.includes(x.action)).map((x) => ({ category: 'scope', detail: `${x.change ? 'change' : 'axiom'} concerns ${x.action}: "${String(x.change ?? x.claim).slice(0, 80)}"` }));
+  const structural = unresolved.size === 0;
+  return { revision: CLAIMS_REVISION, schema: 'structured', refs: (review.claims ?? []).reduce((n, c) => n + c.refs.length, 0), unresolved: [...unresolved], flags, advisories, claims: verdicts,
+    supportedClaims: verdicts.filter((v) => v.ok).length, interpretations: (review.interpretations ?? []).length, structural, factual: flags.length === 0,
+    semantic: 'claims validated against the record; interpretations are the model\'s reading, not verified', acceptance: structural && flags.length === 0 ? 'accepted' : 'flagged' };
+}
+
 /** Lesson eligibility from a review's acceptance (eligible lessons are still hypotheses). */
 export const eligibilityOf = (acceptance) => (acceptance === 'accepted' ? 'eligible-hypothesis' : 'quarantined');
 /** A lesson's eligibility: its review's acceptance, and never advice outside the contestant's action scope. */
 export function lessonEligibility(acceptance, lesson, check) {
+  if (lesson.action_kind && !MODEL_SCOPE_ACTIONS.includes(lesson.action_kind) && acceptance === 'accepted') return { eligibility: 'quarantined', reason: `outside the contestant's action scope (${lesson.action_kind})` };
   if (acceptance !== 'accepted') return { eligibility: 'quarantined', reason: `source review flagged under ${CHECKS_REVISION}: ${[...new Set((check?.flags ?? []).map((f) => f.category))].join(', ') || 'unresolved citations'}` };
   if (outOfScopeAdvice(`${lesson.claim ?? ''} ${lesson.suggested_action ?? ''}`)) return { eligibility: 'quarantined', reason: 'outside the contestant\'s action scope (cards, abilities, mana and funding are heuristic-controlled)' };
   return { eligibility: 'eligible-hypothesis', reason: `source review accepted under ${CHECKS_REVISION}` };
@@ -131,7 +177,7 @@ export function auditRecords(records, verifyOf) {
   const out = [];
   const audited = new Set(records.filter((r) => r.type === 'review_audit' && r.checksRevision === CHECKS_REVISION).map((r) => r.reviewId));
   for (const r of records.filter((x) => x.type === 'review_settled' && x.review)) {
-    if (audited.has(r.reviewId) || r.check?.revision === CHECKS_REVISION) continue;
+    if (audited.has(r.reviewId) || r.check?.revision === CHECKS_REVISION || r.check?.revision === CLAIMS_REVISION) continue; // structured reviews are judged by claims-check at receipt
     const decisions = records.filter((x) => x.type === 'decision_admitted' && x.matchId === r.matchId);
     const v = verifyOf(r.matchId);
     const check = checkReview2(r.review, { seat: r.seat, lookup: lookupFor({ decisions, events: v.events, seat: r.seat }), outcome: v.outcome });

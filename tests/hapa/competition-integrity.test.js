@@ -175,7 +175,7 @@ test('AI-R04: pending review reservations count against capacity across admissio
   assert.equal(again.remaining('review'), 1, 'a restart rebuilds the same accounting');
   assert.ok(again.tokenLoad().input > again.tokens.input, 'the unknown call is charged at an estimate, never zero');
   // a token ceiling refuses further calls and admissions with a clear reason
-  const t = await make({ limits: { tokensIn: 10000 } });
+  const t = await make({ limits: { tokensIn: 26000 } });
   await run(t);
   const held = t.journal.all().filter((r) => r.type === 'decision_admitted' && r.producer === 'inference-held');
   assert.ok(held.length && held.every((d) => /token ceiling/.test(d.reason)));
@@ -265,4 +265,24 @@ test('checks revision 3: counterfactuals, capability nouns and heuristic-named c
   assert.equal(bad.acceptance, 'flagged'); assert.ok(bad.flags.some((f) => f.ref === 'E-1' && f.category === 'producer'));
   assert.equal(lessonEligibility('accepted', { claim: 'abilities win games', suggested_action: 'use Ember Strike early' }, ok).eligibility, 'quarantined');
   assert.equal(lessonEligibility('accepted', { claim: 'open lanes', suggested_action: 'pick the forward destination' }, ok).eligibility, 'eligible-hypothesis');
+});
+
+test('VAI-02-B: near a token ceiling, decisions cannot spend the headroom reserved for both post-mortems; both reviews dispatch; restart keeps it', async () => {
+  // room for both reviews (2 × 9,000) plus three decisions (3 × 2,000) of input
+  const x = await make({ limits: { tokensIn: 24000 } });
+  await run(x, { stop: () => x.journal.all().some((r) => r.type === 'review_settled' && r.seat === 'B') });
+  const all = x.journal.all(), m1 = x.manifest.schedule[0].matchId;
+  const held = all.filter((r) => r.type === 'decision_admitted' && r.producer === 'inference-held');
+  assert.ok(held.length > 0 && held.every((d) => /token ceiling/.test(d.reason)), 'decisions stop at the reserved headroom');
+  const reviews = all.filter((r) => r.type === 'review_settled' && r.matchId === m1);
+  assert.deepEqual(reviews.map((r) => r.status), ['received', 'received'], 'both post-mortems were generated');
+  // a match is admitted only when both reviews and one decision fit
+  const tiny = await make({ limits: { tokensIn: 19000 } });
+  await run(tiny);
+  assert.match(tiny.journal.all().find((r) => r.type === 'match_not_admitted').reason, /two reviews and one decision/);
+  assert.equal(tiny.journal.all().filter((r) => r.type === 'match_admitted').length, 0);
+  // the reserved headroom survives a restart (rebuilt from the journal before the reviews dispatch)
+  const mid = all.filter((r) => r.seq < reviews[0].seq);
+  const b = Budget.fromJournal(x.manifest.limits, mid);
+  assert.ok(b.tokenLoad().input - b.tokens.input >= 18000, 'two reserved reviews still hold 2 × 9,000');
 });
