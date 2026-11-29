@@ -20,6 +20,7 @@ import { evidencePack, reviewRequest, lessonsFrom, EVIDENCE_REVISION } from './r
 import { attribution, lookupFor, checkReview2, checkStructured, lessonEligibility, auditRecords, reviewState, lessonStates, CHECKS_REVISION, CLAIMS_REVISION } from './trust.js';
 import { behaviorOf, behaviorDiff, ownerBehavior, BEHAVIOR_REVISION } from './behavior.js';
 import { integrityOf } from './journal.js';
+import { truthLabels } from './truth.js';
 
 export const DEFAULT_DEADLINES = Object.freeze({ plan: 90000, response: 45000, review: 240000 });
 
@@ -238,10 +239,12 @@ export function exportMatch(records, matchId) {
   const reviews = Object.fromEntries(['A', 'B'].map((s) => [s, r('review_settled').filter((x) => x.seat === s)]));
   const reviewStates = Object.fromEntries(['A', 'B'].map((s) => [s, reviewState(records, matchId, s)]));
   const replay = replayFromJournal(records, matchId);
+  // derived truth labels (truth-labels/1) per attempt: never stored, never changing the record
+  const truth = Object.fromEntries(['A', 'B'].map((s) => [s, reviews[s].filter((x) => x.review).map((x) => { const a = reviewStates[s].attempts.find((y) => y.reviewId === x.reviewId); return { reviewId: x.reviewId, ...truthLabels(x.review, a?.check ?? null, a?.acceptance ?? null) }; })]));
   return { schema: 'hapa.versus.competition-match-export/v2', integrity, run: { runId: manifest.runId, manifestHash: manifest.manifestHash, adapter: manifest.adapter, actionScope: manifest.actionScope, planningSchedule: manifest.planningSchedule, game: manifest.game, owner: manifest.owner, agents: manifest.agents, limits: manifest.limits, deadlines: manifest.deadlines, behavior: manifest.behavior ?? null },
     match: sched, replay, replayHash: replay ? hashOf(replay) : null, decisions: r('decision_admitted'), intents: r('decision_intent').length, settled: r('decision_settled').map((x) => ({ decisionId: x.decisionId, ledger: x.ledger, status: x.result?.status, receiptOutcome: x.receipt?.outcome ?? null })),
     reconciliations: [...r('call_reconciled'), ...r('call_unreconciled')], verification: r('replay_verified').at(-1) ?? null, stats: r('stats_projected').at(-1)?.stats ?? null,
-    reviews, reviewStates, audits: r('review_audit'), lessons: lessonStates(records, matchId), termination: r('match_terminated')[0] ?? null, artifacts: artifacts(records, matchId), opened: r('match_opened').length };
+    reviews, reviewStates, truth, audits: r('review_audit'), lessons: lessonStates(records, matchId), termination: r('match_terminated')[0] ?? null, artifacts: artifacts(records, matchId), opened: r('match_opened').length };
 }
 
 /** The frozen behavior fingerprint (or, for a legacy run, the parts its manifest recorded). */

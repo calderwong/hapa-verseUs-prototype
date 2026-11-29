@@ -1,0 +1,12 @@
+{
+  "schema": "hapa.versus.experiment-plan/1",
+  "id": "queen-advance-capsule",
+  "note": "A machine-readable restatement of the frozen pre-registration queen-advance-plan.md (committed 42d191b before any game). It adds no rule and changes none; the Markdown file remains the authority and its sha256 is pinned below.",
+  "registration": { "file": "tools/hapa/experiments/queen-advance-plan.md", "commit": "42d191b", "sha256": "a19c3f2aa4eb4e0cc83ce6cdcec67d77ccb92c54122d2ca789bae52e74aba0c4" },
+  "runId": "run-f9aae5d0-9906-47f9-889b-7b1c4f206c91",
+  "lesson": { "lessonId": "lesson-06babc0e-2d89-441c-91ea-0b2d437fde33", "statement": "The Queen is the most effective piece for a direct advance to the Capital; prioritize the Queen's advance to the Capital." },
+  "arms": { "control": "control", "treatment": "capsule", "baseline": "baseline" },
+  "cells": { "seeds": [7, 8], "seats": ["A", "B"], "tickLimit": 80 },
+  "h1": { "name": "mechanism (manipulation check)", "metric": "share of the arm's own model-made Queen decisions that chose the shortlisted option closest to the enemy Capital (Chebyshev distance)", "rule": "treatment share minus control share >= 0.20", "threshold": 0.20, "onFail": "the capsule did not change the targeted behavior; H2 is not interpreted" },
+  "h2": { "name": "outcome", "metric": "cells won against the baseline, out of 4 per arm, paired by seed x seat", "rule": "treatment wins strictly more cells than control", "gatedBy": "h1" }
+}

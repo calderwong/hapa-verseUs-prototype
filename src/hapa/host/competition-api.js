@@ -12,6 +12,8 @@ import { MemoryJournal, integrityOf } from '../competition/journal.js';
 import { status, exportMatch } from '../competition/run.js';
 import { hashOf } from '../competition/contract.js';
 import { readControl, requestStart, requestStop } from '../competition/control.js';
+import { measureExperiment, interpretExperiment, interpretationsOf } from '../competition/experiment.js';
+import { planFor } from '../competition/plans.js';
 
 const ROOT = () => resolve(process.env.HAPA_COMPETITION_DIR ?? join(homedir(), '.hapa-versus-competition'));
 const RUN_ID = /^run-[0-9a-f-]{36}$/, MATCH_ID = /^match-[0-9a-f-]{36}$/;
@@ -69,6 +71,14 @@ export function competitionApi(repo, isCrossSite) {
       if (req.method === 'GET' && sub === 'matches' && MATCH_ID.test(mid ?? '')) {
         if (!integrity.ok) return send(res, 409, { error: `quarantined: the run's record projection fails its integrity check (${integrity.faults[0].fault}, record ${integrity.faults[0].at}); not shown as verified`, integrity });
         return send(res, 200, exportMatch(j.all(), mid));
+      }
+      if (req.method === 'GET' && sub === 'experiment') {
+        // the pre-registered plan for this run (if any), applied to the journal; derived, read-only
+        const found = planFor(repo, id);
+        if (!found) return send(res, 404, { error: 'no pre-registered plan names this run' });
+        if (!integrity.ok) return send(res, 409, { error: `quarantined: integrity fault (${integrity.faults[0].fault}); not interpreted`, integrity });
+        const measurement = measureExperiment(j.all(), found.plan), verdict = interpretExperiment(found.plan, measurement);
+        return send(res, 200, { plan: found.plan, registration: found.registration, measurement, verdict, verdictHash: hashOf(verdict), interpretations: interpretationsOf(j.all()).map((r) => ({ seq: r.seq, at: r.at, revision: r.revision, planHash: r.planHash, verdictHash: r.verdictHash, h1: r.h1.result, h2: r.h2.status })) });
       }
       if (req.method === 'POST' && (sub === 'start' || sub === 'stop')) {
         if (req.headers['x-hapa-intent'] !== 'first-party') return send(res, 403, { error: 'first-party intent required' });

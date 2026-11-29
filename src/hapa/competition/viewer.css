@@ -39,3 +39,14 @@ th { color: var(--dim); font-weight: 500; }
 .acc-unassessed, .elig-unassessed { color: var(--warn); border-color: #8a6a3a; }
 .attempts .badge { cursor: pointer; background: none; }
 .attempts .badge.sel { outline: 1px solid var(--gold); }
+.claim .fact { margin: 3px 0 0 6px; }
+.claim .stmt { margin: 3px 0 0 6px; line-height: 1.7; }
+.seg { padding: 0 2px; border-bottom: 2px solid var(--line); }
+.t-fact, .t-verified-action-fact { border-color: #4f8a5a; color: var(--ok); }
+.seg.t-action-wording { border-bottom-color: #4f6a8a; } .badge.t-action-wording { color: var(--a); border-color: #4f6a8a; }
+.seg.t-interpretation { border-bottom-color: #8a6a3a; font-style: italic; } .badge.t-interpretation { color: var(--warn); border-color: #8a6a3a; }
+.seg.t-counterfactual { border-bottom-color: #5a4f8a; font-style: italic; } .badge.t-counterfactual { color: #b9a6ff; border-color: #5a4f8a; }
+.seg.t-unverified-aside { border-bottom: 2px dashed #8a4a4a; } .badge.t-unverified-aside { color: var(--bad); border-color: #8a4a4a; }
+.matrix td, .matrix th { text-align: center; } .matrix td.l, .matrix th.l { text-align: left; }
+.o-win { color: var(--ok); } .o-loss { color: var(--bad); } .o-unfinished { color: var(--warn); }
+.verdict { font-size: 15px; } .verdict .badge { font-size: 12px; }

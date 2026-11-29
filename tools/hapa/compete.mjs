@@ -13,6 +13,7 @@
  *   npm run compete -- export <runId> <matchId> <out.json>
  *   npm run compete -- review-retry <runId> <matchId> <A|B> [--grant N --reason text] [--structured]   a new linked review attempt for one seat (never replays the game); --structured asks for review v2 claims
  *   npm run compete -- audit <runId>      append review audits and lesson-eligibility records under the current checks (nothing rewritten)
+ *   npm run compete -- interpret <runId> [--record] [--out verdict.json]   apply the run's pre-registered plan (experiment-verdict/1); --record appends one experiment_interpreted record
  *   create also takes [--tokens-in N] [--tokens-out N] [--storage-mb N] (finite ceilings; unknown usage is never counted as zero)
  *
  * Runs live under $HAPA_COMPETITION_DIR (default ~/.hapa-versus-competition): one Hypercore journal and
@@ -35,6 +36,8 @@ import { Budget } from '../../src/hapa/competition/budget.js';
 import { replayFromJournal } from '../../src/hapa/competition/coordinator.js';
 import { verifyMatch } from '../../src/hapa/competition/verify.js';
 import { DEFAULT_PROFILE_ID } from '../../fixtures/hapa/profiles.js';
+import { measureExperiment, interpretExperiment, recordInterpretation, interpretationsOf } from '../../src/hapa/competition/experiment.js';
+import { planFor } from '../../src/hapa/competition/plans.js';
 
 const ROOT = resolve(process.env.HAPA_COMPETITION_DIR ?? join(homedir(), '.hapa-versus-competition'));
 const [cmd, ...rest] = process.argv.slice(2);
@@ -97,6 +100,18 @@ if (cmd === 'create') {
   const j = await open(rest[0]); print({ ...status(j), control: readControl(runDir(rest[0])) }); await j.close();
 } else if (cmd === 'audit') {
   const j = await open(rest[0]); print(await auditRun(j)); await j.close();
+} else if (cmd === 'interpret') {
+  const j = await open(rest[0]);
+  try {
+    const found = planFor(REPO, rest[0]);
+    if (!found) throw new Error('no pre-registered plan names this run (tools/hapa/experiments/*.json)');
+    const integ = j.integrity();
+    if (!integ.ok) throw new Error(`quarantined: journal integrity fault (${integ.faults[0].fault}); not interpreted`);
+    const out = rest.includes('--record') ? await recordInterpretation(j, found.plan, found.registration) : { appended: false, verdict: interpretExperiment(found.plan, measureExperiment(j.all(), found.plan)) };
+    if (flag('out', null)) writeFileSync(flag('out'), JSON.stringify({ registration: found.registration, verdict: out.verdict }, null, 1));
+    print({ registration: found.registration, appended: out.appended, record: out.record ? { seq: out.record.seq, type: out.record.type, verdictHash: out.record.verdictHash } : null, interpretations: interpretationsOf(j.all()).length, h1: out.verdict.h1, h2: { status: out.verdict.h2.status, result: out.verdict.h2.result, descriptive: out.verdict.h2.descriptive }, completeness: out.verdict.completeness, statements: out.verdict.statements });
+  } catch (e) { console.error(e.message); process.exitCode = 3; }
+  await j.close();
 } else if (cmd === 'list') {
   const dir = join(ROOT, 'runs'); print(existsSync(dir) ? readdirSync(dir).filter((d) => d.startsWith('run-')) : []);
 } else if (cmd === 'verify') {
