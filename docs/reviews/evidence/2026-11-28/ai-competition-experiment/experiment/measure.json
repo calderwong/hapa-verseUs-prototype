@@ -1,0 +1,284 @@
+{
+ "runId": "run-f9aae5d0-9906-47f9-889b-7b1c4f206c91",
+ "label": "experiment · queen-advance capsule vs frozen control · held-out seeds 7,8 · vs heuristic baseline",
+ "agents": {
+  "control": {
+   "mode": "model",
+   "configHash": "b1cd66fef656a22ffa38a3461f45e1cfb9185fef424a597ba5eb4a4cf32e6a6c",
+   "capsule": null
+  },
+  "capsule": {
+   "mode": "model",
+   "configHash": "512d0052a99dee3835feaae2f96770c3d1e1ca3d3f8b16d627a3eb31365bcdf5",
+   "capsule": {
+    "id": "queen-advance",
+    "revision": "1",
+    "lessonId": "lesson-06babc0e-2d89-441c-91ea-0b2d437fde33"
+   }
+  },
+  "baseline": {
+   "mode": "heuristic",
+   "configHash": "a3f6d633945eeddbaa0deeecfff437db8bc50be81513e87b2e9e1a45245b21b4",
+   "capsule": null
+  }
+ },
+ "games": [
+  {
+   "matchId": "match-4b7abdc5-05d9-4a2e-892c-d5c8267c117c",
+   "seed": 7,
+   "seats": {
+    "A": "control",
+    "B": "baseline"
+   },
+   "result": {
+    "result": "win",
+    "winner": "A",
+    "reason": null
+   },
+   "ticks": 25,
+   "verified": true,
+   "termination": "rules",
+   "winnerKey": "control",
+   "reviews": {
+    "A": "flagged",
+    "B": "not-applicable"
+   }
+  },
+  {
+   "matchId": "match-c0eb073c-9793-4380-bece-cf52a8a1a4d1",
+   "seed": 7,
+   "seats": {
+    "A": "baseline",
+    "B": "control"
+   },
+   "result": {
+    "result": "win",
+    "winner": "A",
+    "reason": null
+   },
+   "ticks": 16,
+   "verified": true,
+   "termination": "rules",
+   "winnerKey": "baseline",
+   "reviews": {
+    "A": "not-applicable",
+    "B": "flagged"
+   }
+  },
+  {
+   "matchId": "match-005a3022-4c10-4b52-8f42-12cfc4d925f0",
+   "seed": 8,
+   "seats": {
+    "A": "control",
+    "B": "baseline"
+   },
+   "result": {
+    "result": "unfinished",
+    "winner": null,
+    "reason": "tick_budget"
+   },
+   "ticks": 80,
+   "verified": true,
+   "termination": "tick_budget",
+   "winnerKey": null,
+   "reviews": {
+    "A": "accepted",
+    "B": "not-applicable"
+   }
+  },
+  {
+   "matchId": "match-462c7b03-0e9f-4341-bfed-b7b3fc1bfaa8",
+   "seed": 8,
+   "seats": {
+    "A": "baseline",
+    "B": "control"
+   },
+   "result": {
+    "result": "win",
+    "winner": "A",
+    "reason": null
+   },
+   "ticks": 23,
+   "verified": true,
+   "termination": "rules",
+   "winnerKey": "baseline",
+   "reviews": {
+    "A": "not-applicable",
+    "B": "accepted"
+   }
+  },
+  {
+   "matchId": "match-b2dbf5b7-ed53-48c1-ad89-170714af005c",
+   "seed": 7,
+   "seats": {
+    "A": "capsule",
+    "B": "baseline"
+   },
+   "result": {
+    "result": "win",
+    "winner": "A",
+    "reason": null
+   },
+   "ticks": 40,
+   "verified": true,
+   "termination": "rules",
+   "winnerKey": "capsule",
+   "reviews": {
+    "A": "accepted",
+    "B": "not-applicable"
+   }
+  },
+  {
+   "matchId": "match-cb12d9a2-3518-43c9-b922-c77740d654aa",
+   "seed": 7,
+   "seats": {
+    "A": "baseline",
+    "B": "capsule"
+   },
+   "result": {
+    "result": "unfinished",
+    "winner": null,
+    "reason": "tick_budget"
+   },
+   "ticks": 80,
+   "verified": true,
+   "termination": "tick_budget",
+   "winnerKey": null,
+   "reviews": {
+    "A": "not-applicable",
+    "B": "flagged"
+   }
+  },
+  {
+   "matchId": "match-36beedc8-c699-41b6-8754-33d5cf69dd94",
+   "seed": 8,
+   "seats": {
+    "A": "capsule",
+    "B": "baseline"
+   },
+   "result": {
+    "result": "unfinished",
+    "winner": null,
+    "reason": "tick_budget"
+   },
+   "ticks": 80,
+   "verified": true,
+   "termination": "tick_budget",
+   "winnerKey": null,
+   "reviews": {
+    "A": "flagged",
+    "B": "not-applicable"
+   }
+  },
+  {
+   "matchId": "match-6bd6314e-2057-4d3b-9657-3b144e4beca8",
+   "seed": 8,
+   "seats": {
+    "A": "baseline",
+    "B": "capsule"
+   },
+   "result": {
+    "result": "unfinished",
+    "winner": null,
+    "reason": "tick_budget"
+   },
+   "ticks": 80,
+   "verified": true,
+   "termination": "tick_budget",
+   "winnerKey": null,
+   "reviews": {
+    "A": "not-applicable",
+    "B": "flagged"
+   }
+  }
+ ],
+ "contestants": {
+  "control": {
+   "games": 4,
+   "wins": 1,
+   "losses": 2,
+   "unfinished": 1,
+   "asA": [
+    2,
+    1
+   ],
+   "asB": [
+    2,
+    0
+   ],
+   "modelDecisions": 86,
+   "heuristicDecisions": 88,
+   "fallbacks": 0,
+   "commandsModel": 98,
+   "commandsHeuristic": 154,
+   "queen": {
+    "decisions": 40,
+    "mostForward": 16,
+    "held": 3,
+    "distGain": 42,
+    "mostForwardShare": 0.4
+   },
+   "calls": 86,
+   "tokensIn": 63260,
+   "tokensOut": 17607
+  },
+  "baseline": {
+   "games": 8,
+   "wins": 2,
+   "losses": 2,
+   "unfinished": 4,
+   "asA": [
+    4,
+    2
+   ],
+   "asB": [
+    4,
+    0
+   ],
+   "modelDecisions": 0,
+   "heuristicDecisions": 489,
+   "fallbacks": 0,
+   "commandsModel": 0,
+   "commandsHeuristic": 446,
+   "queen": {
+    "decisions": 0,
+    "mostForward": 0,
+    "held": 0,
+    "distGain": 0,
+    "mostForwardShare": null
+   },
+   "calls": 0,
+   "tokensIn": 0,
+   "tokensOut": 0
+  },
+  "capsule": {
+   "games": 4,
+   "wins": 1,
+   "losses": 0,
+   "unfinished": 3,
+   "asA": [
+    2,
+    1
+   ],
+   "asB": [
+    2,
+    0
+   ],
+   "modelDecisions": 117,
+   "heuristicDecisions": 204,
+   "fallbacks": 0,
+   "commandsModel": 110,
+   "commandsHeuristic": 146,
+   "queen": {
+    "decisions": 34,
+    "mostForward": 5,
+    "held": 2,
+    "distGain": 77,
+    "mostForwardShare": 0.147
+   },
+   "calls": 117,
+   "tokensIn": 97734,
+   "tokensOut": 24456
+  }
+ }
+}

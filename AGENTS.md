@@ -59,6 +59,9 @@ which is a separate owner repository. Keep runs frozen, contestants explicitly i
 [AI competition response 02](docs/reviews/2026-11-28-ai-competition-response-02.md) adds review acceptance and lesson quarantine (`trust.js`,
 `npm run compete -- audit`), behavior fingerprints and integrity gates: only eligible lessons may feed any later experiment, and
 history is corrected by appending audits, never by rewriting journals.
+[AI competition response 03](docs/reviews/2026-11-28-ai-competition-response-03.md): reviews may be structured claims (Harness review v2, host
+`claims-check/1`) and a contestant may carry one owner-approved strategy capsule (decision v3, `strategy-capsule/1`).
+Pre-register any lesson experiment (`tools/hapa/experiments/`) and keep it capped; adopting a capsule is CJ's decision.
 
 The `.docx` originals stay local in `reference_documents/` (ignored: large binaries).
 

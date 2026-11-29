@@ -1,0 +1,481 @@
+{
+ "schema": "hapa.versus.competition/v1",
+ "runId": "run-f9aae5d0-9906-47f9-889b-7b1c4f206c91",
+ "label": "experiment · queen-advance capsule vs frozen control · held-out seeds 7,8 · vs heuristic baseline",
+ "purpose": "development",
+ "frozen": true,
+ "source": {
+  "commit": "54787847de7bfc35b709279226dd8b47a33d8473",
+  "dirty": false,
+  "owner": "harness"
+ },
+ "createdAt": "2026-11-29T02:06:04.784Z",
+ "game": {
+  "profileId": "hapa_open_10x9_v3_07",
+  "profileFingerprint": "08b42b6bbb78e3f1bba8165049082e3a9249d9095170879871f90e0ef3fdc26c",
+  "rulesVersion": "hapa-versus-rules/0.7.0",
+  "catalogFingerprint": "5d67564722a73d542b1a349f171b0912ef1fb08fba559ac93e7daac6271605f0",
+  "agreementPolicy": "own_plan_ready_v1"
+ },
+ "adapter": "model-assisted-shortlist/0.2.0",
+ "actionScope": {
+  "label": "model-assisted shortlist play",
+  "model_controls": [
+   "set_destination for up to 8 shortlisted parties (or hold)",
+   "Pass or the heuristic's prepared counter in a response window"
+  ],
+  "heuristic_controls": [
+   "funding and Supply loading",
+   "card burns and abilities",
+   "formation and all other commands",
+   "responses when no counter is prepared"
+  ],
+  "rule_forced": [
+   "Pass in a response window when the seat holds no response card"
+  ],
+  "not_claimed": "unrestricted control or mastery of the game"
+ },
+ "observation": "seat-view/1 (public board facts at the planning boundary)",
+ "planningSchedule": "one-pass-snapshot/v1",
+ "owner": {
+  "capabilities": {
+   "configured": true,
+   "provider": {
+    "kind": "openai-compatible",
+    "model": "qwen/qwen3.8-27b",
+    "digest": "4b2b715ef5cbea4f85f9e0dc4ade6524866fb6ff57d4af27b4e521b44d1ebbf1"
+   },
+   "viewDigest": "9d511e4c4dbe9ea3cad1ac0b5fce0acc6fb78269e933aa1ad085923b9672bac8",
+   "explained": true,
+   "review": true,
+   "capsules": {
+    "approved": [
+     "0499600b254f68f659bbeed00dcfe812de8fea7f2be5f25adad114995caa215a"
+    ]
+   },
+   "structuredReview": true,
+   "limits": {
+    "decision": {
+     "schemas": [
+      "hapa.versus.decision-request/v1",
+      "hapa.versus.decision-request/v2",
+      "hapa.versus.decision-request/v3"
+     ],
+     "capsules": {
+      "approved": [
+       "0499600b254f68f659bbeed00dcfe812de8fea7f2be5f25adad114995caa215a"
+      ],
+      "admission": "exact text hash on the owner's private approved list",
+      "max_chars": 600,
+      "policy_hash_v3": "e9b9f783a47aea3286614a9d2627830c997ffa2b13386a21663e890c6b3c726a"
+     },
+     "explanations": "v2: declared why/expect/risk per choice, a plan summary and one alternative, generated with the choice",
+     "deadline_ms_max": {
+      "v1": 15000,
+      "v2": 120000
+     },
+     "max_tokens": {
+      "v1": 300,
+      "v2": 700
+     },
+     "policy_hash": {
+      "v1": "c748a4afafc1fa67b635b1225cb0e12f78c017a77effdd941dd23428b9b22c65",
+      "v2": "39d54704f52d30d4864c3d4316326261d0f74aa7aa47ffd498b12a330423d262"
+     }
+    },
+    "review": {
+     "schema": "hapa.versus.game-review-request/v1",
+     "schemas": [
+      "hapa.versus.game-review-request/v1",
+      "hapa.versus.game-review-request/v2"
+     ],
+     "policy_hash_v2": "5b24bb2936373813386580cfb424ad0a64f7a6afd3fcfae659969b5219244536",
+     "deadline_ms_max": 300000,
+     "max_tokens": 4000,
+     "evidence_bytes_max": 24576,
+     "citations_max": 160,
+     "policy_hash": "c8bf7ec9a6ead71ecbe8fc9093493314c50327875a7bab7385916474e3b99d0d",
+     "authority": "none over any match; reads only the supplied evidence pack"
+    }
+   },
+   "participants": [
+    "red-reaper",
+    "versus-competitor"
+   ]
+  },
+  "statusDigest": "6f069bffeeea91509dc3fc1f5fd371f3751654ab8fdb530ae4f3ac6639bed826"
+ },
+ "deadlines": {
+  "plan": 120000,
+  "response": 60000,
+  "review": 240000
+ },
+ "limits": {
+  "ticksPerGame": 80,
+  "decisionCalls": 230,
+  "reviewCalls": 9,
+  "games": 8,
+  "wallMs": 4500000,
+  "concurrency": 1,
+  "tokensIn": 330000,
+  "tokensOut": 100000,
+  "storageBytes": 64000000
+ },
+ "agents": {
+  "control": {
+   "instanceId": "agent-control-47a8ee87-d736-43eb-bd3f-d72a0eb39f09",
+   "mode": "model",
+   "participantId": "versus-competitor",
+   "participantRevision": "control-1",
+   "config": {
+    "adapter": "model-assisted-shortlist/0.2.0",
+    "action_scope": {
+     "label": "model-assisted shortlist play",
+     "model_controls": [
+      "set_destination for up to 8 shortlisted parties (or hold)",
+      "Pass or the heuristic's prepared counter in a response window"
+     ],
+     "heuristic_controls": [
+      "funding and Supply loading",
+      "card burns and abilities",
+      "formation and all other commands",
+      "responses when no counter is prepared"
+     ],
+     "rule_forced": [
+      "Pass in a response window when the seat holds no response card"
+     ],
+     "not_claimed": "unrestricted control or mastery of the game"
+    },
+    "observation": "seat-view/1 (public board facts at the planning boundary)",
+    "planning_schedule": "one-pass-snapshot/v1",
+    "heuristic": "heuristic-bot/0.2.0",
+    "participant": {
+     "id": "versus-competitor",
+     "revision": "control-1"
+    },
+    "model": {
+     "provider": {
+      "kind": "openai-compatible",
+      "model": "qwen/qwen3.8-27b",
+      "digest": "4b2b715ef5cbea4f85f9e0dc4ade6524866fb6ff57d4af27b4e521b44d1ebbf1"
+     },
+     "view_digest": "9d511e4c4dbe9ea3cad1ac0b5fce0acc6fb78269e933aa1ad085923b9672bac8",
+     "request_schema": "hapa.versus.decision-request/v2",
+     "policy_hash": {
+      "v1": "c748a4afafc1fa67b635b1225cb0e12f78c017a77effdd941dd23428b9b22c65",
+      "v2": "39d54704f52d30d4864c3d4316326261d0f74aa7aa47ffd498b12a330423d262"
+     },
+     "sampling": "owner-declared (temperature 0)"
+    },
+    "memory": "empty",
+    "deadlines_ms": {
+     "plan": 120000,
+     "response": 60000,
+     "review": 240000
+    },
+    "fallback": "stored heuristic plan; no repair loop; one request per decision"
+   },
+   "configHash": "b1cd66fef656a22ffa38a3461f45e1cfb9185fef424a597ba5eb4a4cf32e6a6c"
+  },
+  "capsule": {
+   "instanceId": "agent-capsule-cf0314ce-c27e-4831-b863-644b79da116e",
+   "mode": "model",
+   "participantId": "versus-competitor",
+   "participantRevision": "capsule-1",
+   "config": {
+    "adapter": "model-assisted-shortlist/0.2.0",
+    "action_scope": {
+     "label": "model-assisted shortlist play",
+     "model_controls": [
+      "set_destination for up to 8 shortlisted parties (or hold)",
+      "Pass or the heuristic's prepared counter in a response window"
+     ],
+     "heuristic_controls": [
+      "funding and Supply loading",
+      "card burns and abilities",
+      "formation and all other commands",
+      "responses when no counter is prepared"
+     ],
+     "rule_forced": [
+      "Pass in a response window when the seat holds no response card"
+     ],
+     "not_claimed": "unrestricted control or mastery of the game"
+    },
+    "observation": "seat-view/1 (public board facts at the planning boundary)",
+    "planning_schedule": "one-pass-snapshot/v1",
+    "heuristic": "heuristic-bot/0.2.0",
+    "participant": {
+     "id": "versus-competitor",
+     "revision": "capsule-1"
+    },
+    "model": {
+     "provider": {
+      "kind": "openai-compatible",
+      "model": "qwen/qwen3.8-27b",
+      "digest": "4b2b715ef5cbea4f85f9e0dc4ade6524866fb6ff57d4af27b4e521b44d1ebbf1"
+     },
+     "view_digest": "9d511e4c4dbe9ea3cad1ac0b5fce0acc6fb78269e933aa1ad085923b9672bac8",
+     "request_schema": "hapa.versus.decision-request/v3",
+     "policy_hash": {
+      "v1": "c748a4afafc1fa67b635b1225cb0e12f78c017a77effdd941dd23428b9b22c65",
+      "v2": "39d54704f52d30d4864c3d4316326261d0f74aa7aa47ffd498b12a330423d262"
+     },
+     "sampling": "owner-declared (temperature 0)"
+    },
+    "memory": "empty",
+    "extension": "strategy-capsule/1",
+    "capsule": {
+     "id": "queen-advance",
+     "revision": "1",
+     "hash": "0499600b254f68f659bbeed00dcfe812de8fea7f2be5f25adad114995caa215a",
+     "lessonId": "lesson-06babc0e-2d89-441c-91ea-0b2d437fde33"
+    },
+    "deadlines_ms": {
+     "plan": 120000,
+     "response": 60000,
+     "review": 240000
+    },
+    "fallback": "stored heuristic plan; no repair loop; one request per decision"
+   },
+   "configHash": "512d0052a99dee3835feaae2f96770c3d1e1ca3d3f8b16d627a3eb31365bcdf5",
+   "capsule": {
+    "id": "queen-advance",
+    "revision": "1",
+    "lessonId": "lesson-06babc0e-2d89-441c-91ea-0b2d437fde33",
+    "text": "Hypothesis from an accepted review (lesson-06babc0e): The Queen is the most effective piece for a direct advance to the Capital. When the Capital is the primary win condition and the Queen is the most mobile piece, prioritize the Queen's advance to the Capital: for a Queen decision, prefer the listed option that brings it closest to the enemy Capital. Choose all other decisions as you otherwise would."
+   }
+  },
+  "baseline": {
+   "instanceId": "agent-baseline-07aa89c0-ab97-4f6d-bd53-671d2ac00365",
+   "mode": "heuristic",
+   "participantId": "heuristic-baseline",
+   "participantRevision": "heuristic-bot-0.2.0",
+   "config": {
+    "adapter": "heuristic-bot/0.2.0",
+    "action_scope": "heuristic baseline: every command and answer",
+    "observation": "seat-view/1 (public board facts at the planning boundary)",
+    "planning_schedule": "one-pass-snapshot/v1",
+    "heuristic": "heuristic-bot/0.2.0",
+    "participant": {
+     "id": "heuristic-baseline",
+     "revision": "heuristic-bot-0.2.0"
+    },
+    "model": null,
+    "memory": "empty",
+    "deadlines_ms": {
+     "plan": 120000,
+     "response": 60000,
+     "review": 240000
+    },
+    "fallback": "stored heuristic plan; no repair loop; one request per decision"
+   },
+   "configHash": "a3f6d633945eeddbaa0deeecfff437db8bc50be81513e87b2e9e1a45245b21b4"
+  }
+ },
+ "schedule": [
+  {
+   "matchId": "match-4b7abdc5-05d9-4a2e-892c-d5c8267c117c",
+   "pairId": "pair-a71ff74e-4aba-4861-9a46-0677258dcb05",
+   "replicate": 0,
+   "scenario": {
+    "scenarioId": "seed-7",
+    "gameSeed": 7,
+    "botSeeds": {
+     "A": 15,
+     "B": 16
+    }
+   },
+   "seats": {
+    "A": "control",
+    "B": "baseline"
+   }
+  },
+  {
+   "matchId": "match-c0eb073c-9793-4380-bece-cf52a8a1a4d1",
+   "pairId": "pair-a71ff74e-4aba-4861-9a46-0677258dcb05",
+   "replicate": 1,
+   "scenario": {
+    "scenarioId": "seed-7",
+    "gameSeed": 7,
+    "botSeeds": {
+     "A": 15,
+     "B": 16
+    }
+   },
+   "seats": {
+    "A": "baseline",
+    "B": "control"
+   }
+  },
+  {
+   "matchId": "match-005a3022-4c10-4b52-8f42-12cfc4d925f0",
+   "pairId": "pair-b585a21f-a735-4cce-a789-5af043370568",
+   "replicate": 2,
+   "scenario": {
+    "scenarioId": "seed-8",
+    "gameSeed": 8,
+    "botSeeds": {
+     "A": 17,
+     "B": 18
+    }
+   },
+   "seats": {
+    "A": "control",
+    "B": "baseline"
+   }
+  },
+  {
+   "matchId": "match-462c7b03-0e9f-4341-bfed-b7b3fc1bfaa8",
+   "pairId": "pair-b585a21f-a735-4cce-a789-5af043370568",
+   "replicate": 3,
+   "scenario": {
+    "scenarioId": "seed-8",
+    "gameSeed": 8,
+    "botSeeds": {
+     "A": 17,
+     "B": 18
+    }
+   },
+   "seats": {
+    "A": "baseline",
+    "B": "control"
+   }
+  },
+  {
+   "matchId": "match-b2dbf5b7-ed53-48c1-ad89-170714af005c",
+   "pairId": "pair-0392c2d4-438c-4e62-880a-057d51586786",
+   "replicate": 4,
+   "scenario": {
+    "scenarioId": "seed-7",
+    "gameSeed": 7,
+    "botSeeds": {
+     "A": 15,
+     "B": 16
+    }
+   },
+   "seats": {
+    "A": "capsule",
+    "B": "baseline"
+   }
+  },
+  {
+   "matchId": "match-cb12d9a2-3518-43c9-b922-c77740d654aa",
+   "pairId": "pair-0392c2d4-438c-4e62-880a-057d51586786",
+   "replicate": 5,
+   "scenario": {
+    "scenarioId": "seed-7",
+    "gameSeed": 7,
+    "botSeeds": {
+     "A": 15,
+     "B": 16
+    }
+   },
+   "seats": {
+    "A": "baseline",
+    "B": "capsule"
+   }
+  },
+  {
+   "matchId": "match-36beedc8-c699-41b6-8754-33d5cf69dd94",
+   "pairId": "pair-5718c625-05a6-4241-9c1a-329700d01cc5",
+   "replicate": 6,
+   "scenario": {
+    "scenarioId": "seed-8",
+    "gameSeed": 8,
+    "botSeeds": {
+     "A": 17,
+     "B": 18
+    }
+   },
+   "seats": {
+    "A": "capsule",
+    "B": "baseline"
+   }
+  },
+  {
+   "matchId": "match-6bd6314e-2057-4d3b-9657-3b144e4beca8",
+   "pairId": "pair-5718c625-05a6-4241-9c1a-329700d01cc5",
+   "replicate": 7,
+   "scenario": {
+    "scenarioId": "seed-8",
+    "gameSeed": 8,
+    "botSeeds": {
+     "A": 17,
+     "B": 18
+    }
+   },
+   "seats": {
+    "A": "baseline",
+    "B": "capsule"
+   }
+  }
+ ],
+ "behavior": {
+  "revision": "behavior-fingerprint/1",
+  "parts": {
+   "game": {
+    "profileId": "hapa_open_10x9_v3_07",
+    "profile": "08b42b6bbb78e3f1bba8165049082e3a9249d9095170879871f90e0ef3fdc26c",
+    "content": "5d67564722a73d542b1a349f171b0912ef1fb08fba559ac93e7daac6271605f0",
+    "rules": "hapa-versus-rules/0.7.0",
+    "agreement": "own_plan_ready_v1"
+   },
+   "action": {
+    "adapter": "model-assisted-shortlist/0.2.0",
+    "scope": "15e1efaa7ce696f82a44ac917714197d2bf59e49a6c0f5c3581836951db99ead",
+    "observation": "seat-view/1 (public board facts at the planning boundary)",
+    "planning": "one-pass-snapshot/v1",
+    "heuristic": "heuristic-bot/0.2.0"
+   },
+   "agents": {
+    "baseline": "a3f6d633945eeddbaa0deeecfff437db8bc50be81513e87b2e9e1a45245b21b4",
+    "capsule": "512d0052a99dee3835feaae2f96770c3d1e1ca3d3f8b16d627a3eb31365bcdf5",
+    "control": "b1cd66fef656a22ffa38a3461f45e1cfb9185fef424a597ba5eb4a4cf32e6a6c"
+   },
+   "owner": {
+    "provider": {
+     "kind": "openai-compatible",
+     "model": "qwen/qwen3.8-27b",
+     "digest": "4b2b715ef5cbea4f85f9e0dc4ade6524866fb6ff57d4af27b4e521b44d1ebbf1"
+    },
+    "view": "9d511e4c4dbe9ea3cad1ac0b5fce0acc6fb78269e933aa1ad085923b9672bac8",
+    "explained": true,
+    "review": true,
+    "participants": [
+     "red-reaper",
+     "versus-competitor"
+    ],
+    "decision": {
+     "schemas": [
+      "hapa.versus.decision-request/v1",
+      "hapa.versus.decision-request/v2",
+      "hapa.versus.decision-request/v3"
+     ],
+     "policy": {
+      "v1": "c748a4afafc1fa67b635b1225cb0e12f78c017a77effdd941dd23428b9b22c65",
+      "v2": "39d54704f52d30d4864c3d4316326261d0f74aa7aa47ffd498b12a330423d262"
+     },
+     "maxTokens": {
+      "v1": 300,
+      "v2": 700
+     },
+     "deadlineMax": {
+      "v1": 15000,
+      "v2": 120000
+     }
+    },
+    "reviewOp": {
+     "schema": "hapa.versus.game-review-request/v1",
+     "policy": "c8bf7ec9a6ead71ecbe8fc9093493314c50327875a7bab7385916474e3b99d0d",
+     "maxTokens": 4000,
+     "deadlineMax": 300000,
+     "evidenceMax": 24576,
+     "citationsMax": 160
+    }
+   },
+   "source": "28a0ea3437a5066ecb388d660ecacfc34bd3b1452e4fb85316360c275677b992"
+  },
+  "digest": "672aa5822672a73deea9f5b0bdc919e4d62ae334ce4112d0134e158dea9422f2"
+ },
+ "manifestHash": "a3263608da410bd1d33dfa1933cabe97b0999dcc5358b38a6ade9abaa4fc2941"
+}

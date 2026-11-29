@@ -1,0 +1,38 @@
+{
+ "qualification": {
+  "previouslyPublished": 612,
+  "now": 650,
+  "previousIsExactPrefix": true,
+  "appended": {
+   "review_budget_granted": 6,
+   "review_reserved": 6,
+   "review_dispatched": 6,
+   "review_settled": 6,
+   "lesson_proposed": 14
+  }
+ },
+ "recovery-witness": {
+  "previouslyPublished": 108,
+  "now": 123,
+  "previousIsExactPrefix": true,
+  "appended": {
+   "review_budget_granted": 2,
+   "review_reserved": 2,
+   "review_dispatched": 2,
+   "review_settled": 2,
+   "lesson_proposed": 7
+  }
+ },
+ "batch": {
+  "previouslyPublished": 619,
+  "now": 645,
+  "previousIsExactPrefix": true,
+  "appended": {
+   "review_budget_granted": 4,
+   "review_reserved": 4,
+   "review_dispatched": 4,
+   "review_settled": 4,
+   "lesson_proposed": 10
+  }
+ }
+}

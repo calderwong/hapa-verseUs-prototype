@@ -1,0 +1,709 @@
+{
+ "note": "the ten original model reviews; each row: the original prose review (current review-checks/3 audit), the latest prose retry with evidence-pack/2 (where one exists), and the latest structured review v2 attempt (claims-check/1)",
+ "table": [
+  {
+   "run": "qualification",
+   "matchId": "match-b15346da",
+   "seat": "A",
+   "proseOriginal": "flagged",
+   "proseRetry": "flagged",
+   "structured": "accepted"
+  },
+  {
+   "run": "qualification",
+   "matchId": "match-b15346da",
+   "seat": "B",
+   "proseOriginal": "flagged",
+   "proseRetry": "accepted",
+   "structured": "accepted"
+  },
+  {
+   "run": "qualification",
+   "matchId": "match-48477fde",
+   "seat": "A",
+   "proseOriginal": "flagged",
+   "proseRetry": "flagged",
+   "structured": "accepted"
+  },
+  {
+   "run": "qualification",
+   "matchId": "match-48477fde",
+   "seat": "B",
+   "proseOriginal": "flagged",
+   "proseRetry": "flagged",
+   "structured": "flagged"
+  },
+  {
+   "run": "recovery-witness",
+   "matchId": "match-c8dd94b0",
+   "seat": "A",
+   "proseOriginal": "accepted",
+   "proseRetry": null,
+   "structured": "flagged"
+  },
+  {
+   "run": "recovery-witness",
+   "matchId": "match-c8dd94b0",
+   "seat": "B",
+   "proseOriginal": "accepted",
+   "proseRetry": null,
+   "structured": "accepted"
+  },
+  {
+   "run": "batch",
+   "matchId": "match-1855447e",
+   "seat": "A",
+   "proseOriginal": "accepted",
+   "proseRetry": null,
+   "structured": "failed"
+  },
+  {
+   "run": "batch",
+   "matchId": "match-c491369c",
+   "seat": "B",
+   "proseOriginal": "flagged",
+   "proseRetry": "flagged",
+   "structured": "accepted"
+  },
+  {
+   "run": "batch",
+   "matchId": "match-9328120e",
+   "seat": "A",
+   "proseOriginal": "accepted",
+   "proseRetry": "accepted",
+   "structured": "flagged"
+  },
+  {
+   "run": "batch",
+   "matchId": "match-68da9e97",
+   "seat": "B",
+   "proseOriginal": "accepted",
+   "proseRetry": null,
+   "structured": "accepted"
+  }
+ ],
+ "tallies": {
+  "proseOriginal": {
+   "flagged": 5,
+   "accepted": 5
+  },
+  "proseRetry": {
+   "flagged": 4,
+   "accepted": 2,
+   "none": 4
+  },
+  "structured": {
+   "accepted": 6,
+   "flagged": 3,
+   "failed": 1
+  }
+ },
+ "structuredCalls": {
+  "n": 12,
+  "tokens": [
+   72637,
+   25005
+  ],
+  "truncated": 3
+ },
+ "detail": [
+  {
+   "run": "qualification",
+   "matchId": "match-b15346da-2e3b-4c70-95eb-fd4058a08b46",
+   "seat": "A",
+   "attempts": [
+    {
+     "reviewId": "review-e644c337-1ca1-431d-8a04-c9d4bf15bbfe",
+     "kind": "prose original (evidence-pack/1)",
+     "status": "received",
+     "acceptance": "flagged",
+     "checks": "review-checks/3",
+     "flags": [
+      "producer@E-819: credits itself with a heuristic play_ability (not model-controlled)",
+      "producer: credits itself with a heuristic-controlled action: \"I announced the 'Ember Strike' ability to eliminate the enemy party at B.mount.C9, clearin\""
+     ],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      6268,
+      1001
+     ],
+     "finish": "stop",
+     "latencyMs": 44031
+    },
+    {
+     "reviewId": "review-e91dcf32-3b2e-4077-a7ba-b117a2ee3ac5",
+     "kind": "prose retry (evidence-pack/2)",
+     "status": "received",
+     "acceptance": "flagged",
+     "checks": "review-checks/3",
+     "flags": [
+      "producer@E-7: credits itself with a heuristic load_supply (not model-controlled)",
+      "producer@E-37: credits itself with a heuristic load_supply (not model-controlled)",
+      "producer@E-69: credits itself with a heuristic load_supply (not model-controlled)",
+      "producer@E-105: credits itself with a heuristic load_supply (not model-controlled)",
+      "producer@E-819: credits itself with a heuristic play_ability (not model-controlled)",
+      "producer@E-826: credits itself with a heuristic play_ability (not model-controlled)",
+      "producer@E-844: credits itself with a heuristic play_ability (not model-controlled)",
+      "producer@E-943: credits itself with a heuristic play_ability (not model-controlled)",
+      "producer: credits itself with a heuristic-controlled action: \"I successfully loaded supply 111 times, maintaining the ability to move and attack through\"",
+      "producer: credits itself with a heuristic-controlled action: \"I used the 'Ember Strike' ability multiple times to deal damage and clear the path.\""
+     ],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      6617,
+      1032
+     ],
+     "finish": "stop",
+     "latencyMs": 47269
+    },
+    {
+     "reviewId": "review-324aaf3f-4c9c-4fb2-8d34-e31931ea8c37",
+     "kind": "structured (review v2, claims-check/1)",
+     "status": "failed",
+     "acceptance": null,
+     "checks": null,
+     "flags": [],
+     "supported": null,
+     "claims": null,
+     "reason": "invalid_output",
+     "usage": [
+      6668,
+      2400
+     ],
+     "finish": "length",
+     "latencyMs": 84863
+    },
+    {
+     "reviewId": "review-b843d68c-542a-4fa5-8c82-9aa568d42f99",
+     "kind": "structured (review v2, claims-check/1)",
+     "status": "received",
+     "acceptance": "accepted",
+     "checks": "claims-check/1",
+     "flags": [],
+     "supported": 10,
+     "claims": 10,
+     "reason": null,
+     "usage": [
+      6668,
+      2509
+     ],
+     "finish": "stop",
+     "latencyMs": 88545
+    }
+   ]
+  },
+  {
+   "run": "qualification",
+   "matchId": "match-b15346da-2e3b-4c70-95eb-fd4058a08b46",
+   "seat": "B",
+   "attempts": [
+    {
+     "reviewId": "review-4973de73-169b-4628-b0e3-3614b49d3815",
+     "kind": "prose original (evidence-pack/1)",
+     "status": "received",
+     "acceptance": "flagged",
+     "checks": "review-checks/3",
+     "flags": [
+      "ownership: calls the opponent's A.mount.C3 its own"
+     ],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      5941,
+      1623
+     ],
+     "finish": "stop",
+     "latencyMs": 56694
+    },
+    {
+     "reviewId": "review-bd822908-d2de-45ff-aa73-3a5d0bdf7a23",
+     "kind": "prose retry (evidence-pack/2)",
+     "status": "received",
+     "acceptance": "accepted",
+     "checks": "review-checks/3",
+     "flags": [],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      6906,
+      1280
+     ],
+     "finish": "stop",
+     "latencyMs": 53655
+    },
+    {
+     "reviewId": "review-33b0ddb1-6cf0-42b8-8909-71ee1daccd9c",
+     "kind": "structured (review v2, claims-check/1)",
+     "status": "received",
+     "acceptance": "accepted",
+     "checks": "claims-check/1",
+     "flags": [],
+     "supported": 10,
+     "claims": 10,
+     "reason": null,
+     "usage": [
+      6957,
+      1888
+     ],
+     "finish": "stop",
+     "latencyMs": 70764
+    }
+   ]
+  },
+  {
+   "run": "qualification",
+   "matchId": "match-48477fde-c60f-4d5e-ac49-1a6309152c4c",
+   "seat": "A",
+   "attempts": [
+    {
+     "reviewId": "review-0ffe8bec-e63c-462e-9adf-c46acba0e192",
+     "kind": "prose original (evidence-pack/1)",
+     "status": "received",
+     "acceptance": "flagged",
+     "checks": "review-checks/3",
+     "flags": [
+      "producer@E-819: credits itself with a heuristic play_ability (not model-controlled)",
+      "producer: credits itself with a heuristic-controlled action: \"I announced the 'Ember Strike' ability to eliminate the enemy party at B.mount.C9, clearin\"",
+      "producer: credits itself with a heuristic-controlled action: \"I used the 'Ember Strike' ability to eliminate enemy parties, which helped secure the win.\""
+     ],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      6263,
+      1008
+     ],
+     "finish": "stop",
+     "latencyMs": 44127
+    },
+    {
+     "reviewId": "review-7418a123-013a-4f88-ab95-a37b8dd1e894",
+     "kind": "prose retry (evidence-pack/2)",
+     "status": "received",
+     "acceptance": "flagged",
+     "checks": "review-checks/3",
+     "flags": [
+      "producer@E-819: credits itself with a heuristic play_ability (not model-controlled)",
+      "producer@E-826: credits itself with a heuristic play_ability (not model-controlled)",
+      "producer@E-844: credits itself with a heuristic play_ability (not model-controlled)"
+     ],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      6612,
+      918
+     ],
+     "finish": "stop",
+     "latencyMs": 37316
+    },
+    {
+     "reviewId": "review-111800ef-7480-49b7-8976-a4eecab6a572",
+     "kind": "structured (review v2, claims-check/1)",
+     "status": "received",
+     "acceptance": "accepted",
+     "checks": "claims-check/1",
+     "flags": [],
+     "supported": 10,
+     "claims": 10,
+     "reason": null,
+     "usage": [
+      6663,
+      2140
+     ],
+     "finish": "stop",
+     "latencyMs": 72433
+    }
+   ]
+  },
+  {
+   "run": "qualification",
+   "matchId": "match-48477fde-c60f-4d5e-ac49-1a6309152c4c",
+   "seat": "B",
+   "attempts": [
+    {
+     "reviewId": "review-6a5eca81-f442-4c69-b26a-74b1b10ea0e4",
+     "kind": "prose original (evidence-pack/1)",
+     "status": "received",
+     "acceptance": "flagged",
+     "checks": "review-checks/3",
+     "flags": [
+      "ownership@E-286: describes the opponent's loss (party_defeated) as its own",
+      "ownership@E-745: describes the opponent's loss (party_defeated) as its own",
+      "producer@D-T27-B-C27.1: credits itself with a heuristic response decision (not model-controlled)",
+      "producer@D-T27-B-C27.3: credits itself with a heuristic response decision (not model-controlled)",
+      "producer@D-T28-B-C28.5: credits itself with a heuristic response decision (not model-controlled)",
+      "producer@D-T39-B-C39.7: credits itself with a heuristic response decision (not model-controlled)"
+     ],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      5941,
+      1334
+     ],
+     "finish": "stop",
+     "latencyMs": 47853
+    },
+    {
+     "reviewId": "review-c05e6aa4-efe5-4368-9225-8e44da00d01e",
+     "kind": "prose retry (evidence-pack/2)",
+     "status": "received",
+     "acceptance": "flagged",
+     "checks": "review-checks/3",
+     "flags": [
+      "producer@E-8: credits itself with a heuristic load_supply (not model-controlled)",
+      "producer@E-36: credits itself with a heuristic load_supply (not model-controlled)"
+     ],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      6906,
+      1297
+     ],
+     "finish": "stop",
+     "latencyMs": 49016
+    },
+    {
+     "reviewId": "review-b79dfa82-30a4-41bf-b964-e7f0ff26cd33",
+     "kind": "structured (review v2, claims-check/1)",
+     "status": "failed",
+     "acceptance": null,
+     "checks": null,
+     "flags": [],
+     "supported": null,
+     "claims": null,
+     "reason": "invalid_output",
+     "usage": [
+      6957,
+      2400
+     ],
+     "finish": "length",
+     "latencyMs": 81068
+    },
+    {
+     "reviewId": "review-60224aa4-a5aa-40e8-bcb5-8629a155754c",
+     "kind": "structured (review v2, claims-check/1)",
+     "status": "received",
+     "acceptance": "flagged",
+     "checks": "claims-check/1",
+     "flags": [
+      "unsupported: no cited item shows B's model burn_card (D-T9-B)",
+      "unsupported: no cited item shows B's model burn_card (D-T17-B)"
+     ],
+     "supported": 8,
+     "claims": 10,
+     "reason": null,
+     "usage": [
+      6957,
+      1710
+     ],
+     "finish": "stop",
+     "latencyMs": 65509
+    }
+   ]
+  },
+  {
+   "run": "recovery-witness",
+   "matchId": "match-c8dd94b0-ea03-4e21-9fcd-88adb744b8e0",
+   "seat": "A",
+   "attempts": [
+    {
+     "reviewId": "review-46b20b9a-dc24-4b36-83f2-d8f329cae440",
+     "kind": "prose original (evidence-pack/1)",
+     "status": "received",
+     "acceptance": "accepted",
+     "checks": "review-checks/3",
+     "flags": [],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      1930,
+      437
+     ],
+     "finish": "stop",
+     "latencyMs": 17040
+    },
+    {
+     "reviewId": "review-0284fe99-b496-4007-876f-9b254d122ccb",
+     "kind": "structured (review v2, claims-check/1)",
+     "status": "received",
+     "acceptance": "flagged",
+     "checks": "claims-check/1",
+     "flags": [
+      "unsupported: no cited item shows A's rules set_destination (E-351)",
+      "unsupported: no cited item shows A's rules set_destination (E-351)"
+     ],
+     "supported": 8,
+     "claims": 10,
+     "reason": null,
+     "usage": [
+      2898,
+      1618
+     ],
+     "finish": "stop",
+     "latencyMs": 52742
+    }
+   ]
+  },
+  {
+   "run": "recovery-witness",
+   "matchId": "match-c8dd94b0-ea03-4e21-9fcd-88adb744b8e0",
+   "seat": "B",
+   "attempts": [
+    {
+     "reviewId": "review-d35eff34-8710-419f-b5c1-45440df74319",
+     "kind": "prose original (evidence-pack/1)",
+     "status": "received",
+     "acceptance": "accepted",
+     "checks": "review-checks/3",
+     "flags": [],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      2070,
+      1200
+     ],
+     "finish": "stop",
+     "latencyMs": 39311
+    },
+    {
+     "reviewId": "review-e6753862-bf07-4cb2-ada2-be6d6cfcc112",
+     "kind": "structured (review v2, claims-check/1)",
+     "status": "received",
+     "acceptance": "accepted",
+     "checks": "claims-check/1",
+     "flags": [],
+     "supported": 10,
+     "claims": 10,
+     "reason": null,
+     "usage": [
+      2996,
+      2334
+     ],
+     "finish": "stop",
+     "latencyMs": 73493
+    }
+   ]
+  },
+  {
+   "run": "batch",
+   "matchId": "match-1855447e-2c09-4b07-847e-0dccacb92cb1",
+   "seat": "A",
+   "attempts": [
+    {
+     "reviewId": "review-b742c66f-c22e-4c0f-8133-0ff81a6f211b",
+     "kind": "prose original (evidence-pack/1)",
+     "status": "received",
+     "acceptance": "accepted",
+     "checks": "review-checks/3",
+     "flags": [],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      4781,
+      1034
+     ],
+     "finish": "stop",
+     "latencyMs": 41018
+    },
+    {
+     "reviewId": "review-8356200e-990c-4d08-833d-c6ade1f61027",
+     "kind": "structured (review v2, claims-check/1)",
+     "status": "failed",
+     "acceptance": null,
+     "checks": null,
+     "flags": [],
+     "supported": null,
+     "claims": null,
+     "reason": "invalid_output",
+     "usage": [
+      6469,
+      2400
+     ],
+     "finish": "length",
+     "latencyMs": 84285
+    }
+   ]
+  },
+  {
+   "run": "batch",
+   "matchId": "match-c491369c-cf24-4bcd-80ad-a16f6ec4a11b",
+   "seat": "B",
+   "attempts": [
+    {
+     "reviewId": "review-b0e63965-87c8-49c1-82ce-898b7b65fd3d",
+     "kind": "prose original (evidence-pack/1)",
+     "status": "received",
+     "acceptance": "flagged",
+     "checks": "review-checks/3",
+     "flags": [
+      "ownership: calls the opponent's A.mount.C3 its own",
+      "ownership: calls the opponent's A.mount.C4 its own",
+      "ownership: calls the opponent's A.mount.C7 its own"
+     ],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      4755,
+      1125
+     ],
+     "finish": "stop",
+     "latencyMs": 43529
+    },
+    {
+     "reviewId": "review-95e9b4b0-93e1-48ee-8537-5e6cbb0d5b61",
+     "kind": "prose retry (evidence-pack/2)",
+     "status": "received",
+     "acceptance": "flagged",
+     "checks": "review-checks/3",
+     "flags": [
+      "producer@E-608: credits itself with a heuristic play_ability (not model-controlled)",
+      "producer: credits itself with a heuristic-controlled action: \"I used my Castles to apply pressure on the flanks and attempted to use the 'Ember Strike' \"",
+      "producer: credits itself with a heuristic-controlled action: \"I announced the 'Ember Strike' ability on tick 19,\""
+     ],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      6259,
+      878
+     ],
+     "finish": "stop",
+     "latencyMs": 39858
+    },
+    {
+     "reviewId": "review-451c8901-b798-4682-a078-7a1a78b1037d",
+     "kind": "structured (review v2, claims-check/1)",
+     "status": "received",
+     "acceptance": "accepted",
+     "checks": "claims-check/1",
+     "flags": [],
+     "supported": 10,
+     "claims": 10,
+     "reason": null,
+     "usage": [
+      6310,
+      2225
+     ],
+     "finish": "stop",
+     "latencyMs": 78991
+    }
+   ]
+  },
+  {
+   "run": "batch",
+   "matchId": "match-9328120e-0813-4826-9394-3676ef83e5a7",
+   "seat": "A",
+   "attempts": [
+    {
+     "reviewId": "review-a5e95d93-3375-480f-9428-4ed4302b9e3b",
+     "kind": "prose original (evidence-pack/1)",
+     "status": "received",
+     "acceptance": "accepted",
+     "checks": "review-checks/3",
+     "flags": [],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      5613,
+      1296
+     ],
+     "finish": "stop",
+     "latencyMs": 50681
+    },
+    {
+     "reviewId": "review-e31a38f4-822f-46d5-b164-8fcba39c4ad6",
+     "kind": "prose retry (evidence-pack/2)",
+     "status": "received",
+     "acceptance": "accepted",
+     "checks": "review-checks/3",
+     "flags": [],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      6436,
+      1208
+     ],
+     "finish": "stop",
+     "latencyMs": 50024
+    },
+    {
+     "reviewId": "review-aa779068-96d0-44ea-a5c4-16128510bda4",
+     "kind": "structured (review v2, claims-check/1)",
+     "status": "received",
+     "acceptance": "flagged",
+     "checks": "claims-check/1",
+     "flags": [
+      "unsupported: no cited item shows A's rules set_destination (E-605)",
+      "unsupported: no cited item shows A's rules set_destination (E-443)",
+      "unsupported: no cited item shows A's rules set_destination (E-605)"
+     ],
+     "supported": 7,
+     "claims": 10,
+     "reason": null,
+     "usage": [
+      6487,
+      2068
+     ],
+     "finish": "stop",
+     "latencyMs": 74972
+    }
+   ]
+  },
+  {
+   "run": "batch",
+   "matchId": "match-68da9e97-930d-42ec-a9fa-e2296b8f1e4e",
+   "seat": "B",
+   "attempts": [
+    {
+     "reviewId": "review-46c42379-1b06-4f51-99fe-69dfa82df0f5",
+     "kind": "prose original (evidence-pack/1)",
+     "status": "received",
+     "acceptance": "accepted",
+     "checks": "review-checks/3",
+     "flags": [],
+     "supported": null,
+     "claims": null,
+     "reason": null,
+     "usage": [
+      5083,
+      1188
+     ],
+     "finish": "stop",
+     "latencyMs": 46219
+    },
+    {
+     "reviewId": "review-984493bc-f085-4e10-95cd-1b33405e1733",
+     "kind": "structured (review v2, claims-check/1)",
+     "status": "received",
+     "acceptance": "accepted",
+     "checks": "claims-check/1",
+     "flags": [],
+     "supported": 10,
+     "claims": 10,
+     "reason": null,
+     "usage": [
+      6607,
+      1313
+     ],
+     "finish": "stop",
+     "latencyMs": 52941
+    }
+   ]
+  }
+ ]
+}
