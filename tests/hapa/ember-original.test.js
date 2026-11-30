@@ -101,10 +101,9 @@ test('PURPLE Sovereignty: a declared charter adds only one future frontier Suppl
   run(s,{A:[cast()],B:[]});
   let reward=0;
   for(let i=0;i<10&&!reward;i++){
-    beginCount(s.state,s.ctx);
+    const boundary=beginCount(s.state,s.ctx);
     if(s.state.activeColumns.includes(5)) {
-      const ev=s.state.ember.charters;
-      reward=ev.some(x=>x.spent)?1:0;
+      reward=boundary.some(x=>x.type==='ember_charter_harvested')?1:0;
       if(reward){
         const id=s.state.players.A.bank.minor['5'];
         assert.ok(s.state.cards[id].supply>=U);
@@ -134,7 +133,7 @@ test('WHITE Continuity: first casualty transfers a single bounded legacy Supply 
   assert.equal(ev.filter(x=>x.type==='ember_supply_granted'&&x.reason==='legacy_transfer').length,1);
 });
 test('EMBER action survives replay re-execution with matching canonical fingerprints', () => {
-  const base=scenario({profileId:'hapa_open_10x9_v3_07',catalog,keep:[],parties:[
+  const base=scenario({profileId:'hapa_open_10x9_v3_07',catalog,keep:[],decks:{A:{majors:{},bindings:{5:c.green.id}},B:{majors:{},bindings:{}}},parties:[
     {id:'A.actor',owner:'A',mount:'castle',column:5,row:5,slots:{5:'center'}},
     {id:'A.ally',owner:'A',mount:'castle',column:5,row:4,slots:{5:'center'}},
     {id:'B.commander',owner:'B',mount:'commander',column:9,row:10,slots:{5:'center'},commander:true},
@@ -143,12 +142,12 @@ test('EMBER action survives replay re-execution with matching canonical fingerpr
   base.state.tick=4;
   const s=createFixtureSession(base,{id:'ember-replay-v0',title:'EMBER original root choice replay'});
   openTick(s);
-  put(s,'A.cast',c.green);
-  // The fixture's cards are part of the recorded initial state only when inserted before fixture session:
-  // for this probe, mint the card as the profile's C5 binding instead in the next test pass.
-  assert.equal(validatePlan(s.state,s.ctx,'A',[cast()]).ok,true);
-  const result=closeTick(s,{A:[cast()],B:[]},()=>({pass:true}));
+  const id=s.state.players.A.bank.minor['5'];
+  assert.equal(s.state.cards[id].abilityId,c.green.id);
+  assert.equal(validatePlan(s.state,s.ctx,'A',[cast(id)]).ok,true);
+  const result=closeTick(s,{A:[cast(id)],B:[]},()=>({pass:true}));
   assert.deepEqual(result.rejected,{A:[],B:[]});
   assert.equal(s.replay.ticks.length,1);
   assert.equal(typeof s.replay.ticks[0].fingerprint,'string');
+  assert.equal(verifyReplay(s.replay).ok,true);
 });
