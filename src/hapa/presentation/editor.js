@@ -81,17 +81,34 @@ export function openEditor(app) {
       ...ui.messages.map((m) => h('p', { class: 'small ok' }, m)));
 
     // deck bindings for the next match
-    const decks = store.decks ?? { A: { bindings: {} }, B: { bindings: {} } };
+    const decks = store.decks ?? { A: { bindings: {}, majors: {} }, B: { bindings: {}, majors: {} } };
     const usable = Object.values(cat.cards).filter((c) => ['ordinary_action', 'response'].includes(c.timing) || c.category === 'resource');
     const bindSel = (seat, lc) => {
       const cur = decks[seat]?.bindings?.[lc] ?? BASE_PROFILE.cards.bindings[lc];
       return h('select', { 'aria-label': `Seat ${seat} column ${lc}`, onchange: (e) => { const st = readStore(); st.decks = st.decks ?? { A: { bindings: {} }, B: { bindings: {} } }; st.decks[seat].bindings[lc] = e.target.value; writeStore(st); render(); } },
         ...usable.map((c) => h('option', { value: c.id, selected: c.id === cur }, `${c.title} r${c.revision}`)));
     };
+    const availableMajors = Object.values(cat.cards).filter((c) => c.category === 'major' && c.timing === 'setup');
+    const majorSel = (seat, lc) => {
+      const cur = decks[seat]?.majors?.[lc] ?? BASE_PROFILE.cards.majors?.[lc] ?? '';
+      return h('select', { 'aria-label': `Seat ${seat} Major at column ${lc}`, onchange: (e) => {
+        const st = readStore();
+        st.decks ??= { A: { bindings: {}, majors: {} }, B: { bindings: {}, majors: {} } };
+        st.decks[seat] ??= { bindings: {}, majors: {} };
+        st.decks[seat].majors ??= {};
+        st.decks[seat].majors[lc] = e.target.value || null;
+        writeStore(st); render();
+      } },
+        h('option', { value: '', selected: !cur }, '— no Major —'),
+        ...availableMajors.map((c) => h('option', { value: c.id, selected: c.id === cur }, `${c.title} r${c.revision}`)));
+    };
     const deckGrid = h('div', { class: 'ed-deck' },
       h('table', {}, h('tr', {}, h('th', {}, 'Local column'), h('th', {}, 'Seat A deck'), h('th', {}, 'Seat B deck')),
         ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((lc) => h('tr', {}, h('td', {}, `C${lc}`), h('td', {}, bindSel('A', lc)), h('td', {}, bindSel('B', lc))))),
-      h('p', { class: 'dim small' }, 'Each generated Minor Arcana from a column carries the bound Card. Bindings apply to the next match you start; both seats\' decks are public in the match manifest.'),
+      h('p', { class: 'dim small' }, 'Each minted Minor gets its column binding. Major Arcana persist behind the chosen column at match setup. Nothing here changes a live match.'),
+      h('h4', {}, 'Major Arcana — persistent setup standards'),
+      h('table', {}, h('tr', {}, h('th', {}, 'Local column'), h('th', {}, 'Seat A Major'), h('th', {}, 'Seat B Major')),
+        ...[1,2,3,4,5,6,7,8,9].map((lc) => h('tr', {}, h('td', {}, `C${lc}`), h('td', {}, majorSel('A', lc)), h('td', {}, majorSel('B', lc))))),
       h('button', { onclick: () => { const st = readStore(); st.decks = null; writeStore(st); render(); } }, 'Reset both decks to the profile'));
 
     // exchange
@@ -104,6 +121,10 @@ export function openEditor(app) {
       const r = loadBundle(bundle, cat, { receivedFrom: bundle.exporter?.id ?? null });
       if (!r.ok) { ui.messages = [`✗ Not imported — ${r.errors.join('; ')}`]; return render(); }
       const st = readStore();
+      st.operations ??= {};
+      for (const [type, version] of Object.entries(bundle.operations ?? {})) {
+        if (!CATALOG.operations[type] && r.catalog.operations[type]?.version === version) st.operations[type] = version;
+      }
       for (const rec of r.received) st.cards[rec.id] = r.catalog.cards[rec.id];
       st.received.push(...r.received.map((x) => ({ ...x, at: 'local-import' })));
       writeStore(st);
