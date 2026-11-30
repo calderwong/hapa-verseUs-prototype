@@ -5,6 +5,7 @@
 import { emit, COLORS } from './context.js';
 import { SEATS, livingMembers } from './state.js';
 import { exposed } from './terrain.js';
+import { emberMintSupplyBonus, emberCharterMinted } from './ember.js';
 
 // --- clock ------------------------------------------------------------------------------------
 
@@ -94,7 +95,8 @@ export function mintForecast(state, ctx, seat, column) {
   }
   const mana = {};
   for (const p of pips) mana[p.color] = (mana[p.color] ?? 0) + p.amount;
-  return { rank, supply: rank * U, mana, pips, frontierParty: front.id, frontierRow: front.region.row, blocker: blocker?.id ?? null };
+  const charter = emberMintSupplyBonus(state, seat, column);
+  return { rank, supply: rank * U + (charter?.bonusSupply ?? 0) * U, mana, pips, frontierParty: front.id, frontierRow: front.region.row, blocker: blocker?.id ?? null, ...(charter ? { emberCharterBonus: charter.bonusSupply } : {}) };
 }
 
 /**
@@ -134,6 +136,7 @@ export function mintAndClear(state, ctx, events) {
       }
       state.cards[id] = card;
       bank[String(column)] = id;
+      if (f.emberCharterBonus) emberCharterMinted(state, ctx, events, seat, column);
       emit(state, events, 'card_minted', {
         seat, column, localColumn, cardId: id, retired: old ?? null, rank: f.rank, suit: colInfo.suit,
         supply: f.supply, mana: f.mana, pips: f.pips, frontierParty: f.frontierParty, frontierRow: f.frontierRow, blocker: f.blocker, ability: card.ability,

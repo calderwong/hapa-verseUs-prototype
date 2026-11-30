@@ -177,3 +177,7 @@ implementation evidence template, and the CJ ↔ reviewer ↔ local coding agent
 The dated notes include the original screenshot, prioritized findings, source references and
 acceptance checks. Overwatch `hapa-versus` remains the canonical task tracker.
 
+
+## EMBER Original Tarot — optional playable Minors V0
+
+The independent [Rainbow and EMBER Original collections](docs/cards/ember-original-minors-v0.md) have an **opt-in 112-Minor content bundle**, eight deterministic Dao operations and [four nine-column setups](fixtures/hapa/ember-original-setups.json). The [eight-color identity canon](docs/cards/hapa-color-identities-v1.md) is documented separately (no Pink). **The 44 Major Arcana remain design-only**, and original Loom cards and default profiles are unchanged. Import the [bundle](fixtures/hapa/ember-original-minors.verseus-bundle.json) only into a compatible client. Check the test workflow before calling it a release.

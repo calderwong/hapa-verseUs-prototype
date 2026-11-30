@@ -14,6 +14,7 @@ import { exposed } from './terrain.js';
 import { FACINGS, slotOffset } from './geometry.js';
 import { livingMembers, other } from './state.js';
 import { touchingPairs, contactTolerance, engagementBetween, placeMembers as placeAll, speedOf } from './movement.js';
+import { emberProtectionLayers, emberExposureLayers, emberRedirectCardHit } from './ember.js';
 
 const FRONT_SLOTS = [1, 2, 3], SIDE_SLOTS = [4, 6], REAR_SLOTS = [7, 8, 9];
 
@@ -54,6 +55,7 @@ function partyLayers(state, ctx, party, channel, face) {
     const applies = eff.scope === 'bound_party' ? eff.boundParty === party.id : eff.scope === 'column_parties' ? party.region.column === eff.column : false;
     if (applies) layers.push({ id: eff.id, stage: eff.stage ?? 'add', value: eff.amount, ratio: eff.ratio, min: eff.min, max: eff.max, createdSeq: eff.createdSeq ?? 0, dependsOn: eff.dependsOn, source: eff.id, kind: eff.definition, scope: eff.scope });
   }
+  layers.push(...emberProtectionLayers(state, party, channel));
   return layers;
 }
 
@@ -74,7 +76,7 @@ export function individualProtection(state, ctx, m, channel, face) {
   let total = 0;
   for (const p of memberProtections(state, ctx, m)) if (p.scope !== 'party' && covers(p, channel, face)) { total += p.amount; sources.push({ source: m.id, kind: p.id, amount: p.amount, scope: 'individual' }); }
   // party protection follows membership, even for a helper standing in another party's strip
-  return protectionTotal(total, sources, partyLayers(state, ctx, state.parties[m.party], channel, face));
+  return protectionTotal(total, sources, [...partyLayers(state, ctx, state.parties[m.party], channel, face), ...emberExposureLayers(state, m)]);
 }
 
 /** Shared line protection: each eligible contribution on the attacked line once, plus party layers. */
@@ -334,7 +336,8 @@ export function resolveExchange(state, ctx, events, batch, cause) {
  */
 export function applyCardHit(state, ctx, events, { source, cardId, recipientId, channel, power, face }) {
   const { U } = ctx;
-  const r = state.members[recipientId];
+  const redirected = emberRedirectCardHit(state, ctx, events, recipientId);
+  const r = state.members[redirected];
   const { total, sources } = individualProtection(state, ctx, r, channel, face);
   const damage = residual(U, power, [1, 1], total);
   // admitted content guarantees a finite power; fail loudly before touching authoritative state

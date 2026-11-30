@@ -1,0 +1,35 @@
+name: EMBER original rules slice
+on:
+  pull_request:
+    paths:
+      - 'src/hapa/rules/**'
+      - 'src/hapa/presentation/app.js'
+      - 'fixtures/hapa/**'
+      - 'tests/hapa/ember-original.test.js'
+      - 'docs/cards/**'
+      - '.github/workflows/ember-original.yml'
+  workflow_dispatch:
+jobs:
+  ember-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JavaScript syntax
+        run: |
+          node --check src/hapa/rules/ember.js
+          node --check src/hapa/rules/match.js
+          node --check src/hapa/rules/combat.js
+          node --check src/hapa/rules/economy.js
+          node --check src/hapa/presentation/app.js
+      - name: Focused EMBER and existing content-contract tests
+        run: |
+          node --test tests/hapa/ember-original.test.js tests/hapa/content-payments.test.js tests/hapa/content.test.js tests/hapa/effects.test.js
+      - name: Install production protocol dependencies (without Electron)
+        run: npm install --omit=dev --ignore-scripts --no-audit --no-fund --package-lock=false
+      - name: Historical replay and deterministic regression tests
+        run: |
+          node --test tests/hapa/golden.test.js tests/hapa/history.test.js tests/hapa/play-loop.test.js

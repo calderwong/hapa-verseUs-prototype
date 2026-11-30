@@ -12,6 +12,7 @@
 import { fingerprint, clone, canonicalize } from '../rules/encoding.js';
 import { validateContent } from '../rules/validate.js';
 import { COLORS } from '../rules/context.js';
+import { EMBER_OPERATION_TYPES } from '../rules/ember.js';
 
 export const BUNDLE_KIND = 'hapa-versus-content-bundle';
 export const definitionHash = (def) => fingerprint(def);
@@ -48,17 +49,26 @@ export const bundleText = (bundle) => canonicalize(bundle);
 export function loadBundle(bundle, catalog, { receivedFrom = null } = {}) {
   const errors = [];
   if (bundle?.schemaVersion !== 1 || bundle?.kind !== BUNDLE_KIND) return { ok: false, errors: ['not a Hapa Versus content bundle'], catalog, received: [] };
+  // Independently installed EMBER resolvers are advertised only by an explicitly imported bundle.
+  // Never mutate the default catalog: historic manifest fingerprints and replay proofs depend on it.
+  const offeredOperation = (type) => catalog.operations?.[type] ?? (EMBER_OPERATION_TYPES.includes(type) ? { version: 1, fields: [] } : null);
   for (const [type, version] of Object.entries(bundle.operations ?? {})) {
-    const local = catalog.operations?.[type];
+    const local = offeredOperation(type);
     if (!local) errors.push(`unsupported operation "${type}" (v${version}): this client cannot execute it`);
     else if (local.version < version) errors.push(`operation "${type}" needs v${version}; this client has v${local.version}`);
   }
   const next = clone(catalog);
+  for (const [type, version] of Object.entries(bundle.operations ?? {})) {
+    if (EMBER_OPERATION_TYPES.includes(type) && version === 1) next.operations[type] = { version: 1, fields: [] };
+  }
   const received = [];
   for (const { hash, definition } of bundle.definitions ?? []) {
     const id = definition?.id ?? '(no id)';
     if (definitionHash(definition) !== hash) { errors.push(`${id}: content hash mismatch (the definition bytes changed after export)`); continue; }
-    for (const op of definition.operations ?? []) if (!catalog.operations?.[op.type] && !errors.some((e) => e.includes(`"${op.type}"`))) errors.push(`${id}: unsupported operation "${op.type}"`);
+    for (const op of definition.operations ?? []) {
+      const declared = Object.hasOwn(bundle.operations ?? {}, op.type);
+      if ((!offeredOperation(op.type) || (EMBER_OPERATION_TYPES.includes(op.type) && !declared)) && !errors.some((e) => e.includes(`"${op.type}"`))) errors.push(`${id}: unsupported or undeclared operation "${op.type}"`);
+    }
     if (definition.wording === 'generated' && definition.text !== generateWording(definition)) errors.push(`${id}: its wording does not match its operations`);
     const existing = next.cards[id];
     if (existing && definitionHash(existing) !== hash) {
