@@ -121,6 +121,7 @@ export const OPERATION_SCHEMAS = Object.freeze({
   charter_boundary: { required: { bonusSupply: int(1, 2), expiresAfterTicks: int(1, 16) }, optional: {} },
   shadow_watch: { required: { range: int(1, 2), rewardSupply: int(1, 2), durationTicks: int(1, 2) }, optional: {} },
   legacy_transfer: { required: { durationTicks: int(1, 2), rewardSupply: int(1, 2) }, optional: {} },
+  ember_major_trial: { required: { index: int(0, 21), deck: oneOf(['rainbow', 'ember']), rewardSupply: int(1, 2) }, optional: {} },
   excavate: { required: {}, optional: {} },
   fill: { required: {}, optional: {} },
 });
