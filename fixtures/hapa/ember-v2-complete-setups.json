@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 2,
+  "author": {
+    "id": "hapa:ember",
+    "kind": "author_mark",
+    "label": "EMBER 🔥"
+  },
+  "notes": "EMBER V2 mixed-origin Tarot decks. 156 functional Tarot slots; only V2 Red, Yellow and five explicit Tarot trial Majors use new immutable IDs. All untouched V1 IDs and hashes are preserved. Not a rewrite of historical matches.",
+  "setups": [
+    {
+      "id": "ember-v2-rainbow-1",
+      "title": "Prismatic First Light · V2",
+      "deck": "rainbow",
+      "profile": "hapa_open_10x9_v3_07",
+      "bindings": {
+        "1": "ember-v2.rainbow.cups-05",
+        "2": "ember-v2.rainbow.cups-07",
+        "3": "ember-original.rainbow.pentacles-06",
+        "4": "ember-original.rainbow.swords-06",
+        "5": "ember-original.rainbow.wands-10",
+        "6": "ember-original.rainbow.wands-12",
+        "7": "ember-original.rainbow.swords-07",
+        "8": "ember-original.rainbow.swords-02",
+        "9": "ember-v2.rainbow.cups-09"
+      },
+      "majors": {
+        "1": "ember-original.rainbow.major-03",
+        "3": "ember-v2.rainbow.major-06",
+        "6": "ember-original.rainbow.major-10",
+        "9": "ember-original.rainbow.major-19"
+      },
+      "status": "original 78-card Tarot V2 mixed immutable definitions; art inherited only from own EMBER V1"
+    },
+    {
+      "id": "ember-v2-rainbow-2",
+      "title": "Eightfold Council · V2",
+      "deck": "rainbow",
+      "profile": "hapa_open_10x9_v3_07",
+      "bindings": {
+        "1": "ember-original.rainbow.pentacles-04",
+        "2": "ember-original.rainbow.wands-04",
+        "3": "ember-original.rainbow.pentacles-14",
+        "4": "ember-original.rainbow.swords-01",
+        "5": "ember-original.rainbow.swords-08",
+        "6": "ember-v2.rainbow.wands-11",
+        "7": "ember-v2.rainbow.pentacles-11",
+        "8": "ember-original.rainbow.pentacles-02",
+        "9": "ember-original.rainbow.swords-06"
+      },
+      "majors": {
+        "1": "ember-original.rainbow.major-01",
+        "3": "ember-v2.rainbow.major-05",
+        "6": "ember-original.rainbow.major-14",
+        "9": "ember-original.rainbow.major-21"
+      },
+      "status": "original 78-card Tarot V2 mixed immutable definitions; art inherited only from own EMBER V1"
+    },
+    {
+      "id": "ember-v2-ember-1",
+      "title": "Kindling Run · V2",
+      "deck": "ember",
+      "profile": "hapa_open_10x9_v3_07",
+      "bindings": {
+        "1": "ember-v2.ember.cups-04",
+        "2": "ember-v2.ember.wands-03",
+        "3": "ember-original.ember.pentacles-08",
+        "4": "ember-original.ember.swords-09",
+        "5": "ember-original.ember.swords-14",
+        "6": "ember-original.ember.pentacles-11",
+        "7": "ember-original.ember.wands-08",
+        "8": "ember-original.ember.swords-13",
+        "9": "ember-v2.ember.cups-09"
+      },
+      "majors": {
+        "1": "ember-original.ember.major-02",
+        "3": "ember-original.ember.major-08",
+        "6": "ember-original.ember.major-11",
+        "9": "ember-original.ember.major-20"
+      },
+      "status": "original 78-card Tarot V2 mixed immutable definitions; art inherited only from own EMBER V1"
+    },
+    {
+      "id": "ember-v2-ember-2",
+      "title": "Witness and Renewal · V2",
+      "deck": "ember",
+      "profile": "hapa_open_10x9_v3_07",
+      "bindings": {
+        "1": "ember-original.ember.pentacles-07",
+        "2": "ember-original.ember.swords-07",
+        "3": "ember-original.ember.wands-04",
+        "4": "ember-original.ember.pentacles-05",
+        "5": "ember-original.ember.swords-05",
+        "6": "ember-v2.ember.wands-11",
+        "7": "ember-v2.ember.wands-09",
+        "8": "ember-original.ember.cups-03",
+        "9": "ember-original.ember.swords-03"
+      },
+      "majors": {
+        "1": "ember-original.ember.major-04",
+        "3": "ember-original.ember.major-07",
+        "6": "ember-original.ember.major-13",
+        "9": "ember-original.ember.major-17"
+      },
+      "status": "original 78-card Tarot V2 mixed immutable definitions; art inherited only from own EMBER V1"
+    }
+  ]
+}
