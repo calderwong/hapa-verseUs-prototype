@@ -1,0 +1,414 @@
+{
+  "source": "https://github.com/calderwong/hapa-ecosystem-explorer/tree/1b4da4ff552f5ab64d748524730766b07802f6df",
+  "author": "Loom 🧵",
+  "assets": {
+    "hapa-302569d301-art.webp": {
+      "source": "art/nodes/hapa-302569d301-art.webp",
+      "sha256": "d5aa6b18fe8dd86a7b5acb4c381804c45ec6a5a327d5f0ce706ca52a80d49819"
+    },
+    "hapa-anvil-node-0bcad16c4f-art.webp": {
+      "source": "art/nodes/hapa-anvil-node-0bcad16c4f-art.webp",
+      "sha256": "249b5c7613f637f8cea4c49f3ee777e00da233f0e7edf8c196cc5daa4fea3b86"
+    },
+    "hapa-second-brain-node-3d5ff743ca-art.webp": {
+      "source": "art/nodes/hapa-second-brain-node-3d5ff743ca-art.webp",
+      "sha256": "431dd2b0d72715aab09fb26ff33e89ebb142de9d0085636e7724e288cf1ea128"
+    },
+    "hapa-cultivation-suite-85dae80472-art.webp": {
+      "source": "art/nodes/hapa-cultivation-suite-85dae80472-art.webp",
+      "sha256": "3f035c54df58e4c1847e60eb3a47424778fed765325b62b1ce082db226c3d497"
+    },
+    "overwatch-8525859115-art.webp": {
+      "source": "art/nodes/overwatch-8525859115-art.webp",
+      "sha256": "d1a857b48307259c73e309ca0dfffab69339caba62a4e220b3dc3d575399f97b"
+    },
+    "hapa-worldbuilding-wiki-a655dbd54f-art.webp": {
+      "source": "art/nodes/hapa-worldbuilding-wiki-a655dbd54f-art.webp",
+      "sha256": "45143a6675670a079dfd852996508e51de6fb760afe20af21e4dbe891d6262f4"
+    },
+    "hapa-roomlet-37a3e2d571-art.webp": {
+      "source": "art/nodes/hapa-roomlet-37a3e2d571-art.webp",
+      "sha256": "52cf20c24c93833e713a228f020154d65ce55a7111c96a90097f684037db6bde"
+    },
+    "hapa-spaceship-desktop-hijack-8b84981892-art.webp": {
+      "source": "art/nodes/hapa-spaceship-desktop-hijack-8b84981892-art.webp",
+      "sha256": "99df9a93096385a778ccac383069c586e9e32b50afaf778274d76b986145da20"
+    },
+    "hapa-wisdom-studio-f754b11f60-art.webp": {
+      "source": "art/nodes/hapa-wisdom-studio-f754b11f60-art.webp",
+      "sha256": "ef2b99cdd01604209dee0e151581ee0fb6841c9829e88da230d17008caf991c2"
+    },
+    "hapa-lance-node-1a5bc53278-art.webp": {
+      "source": "art/nodes/hapa-lance-node-1a5bc53278-art.webp",
+      "sha256": "6d4e56f8b009962951e0fd6bc1d376889cdf1c0abef90eae4de3f08a5e6c5ce7"
+    },
+    "hapa-overwind-node-7eca88d3ac-art.webp": {
+      "source": "art/nodes/hapa-overwind-node-7eca88d3ac-art.webp",
+      "sha256": "96f41c730ca1d560b24dfd5e0f6a0b98edcc53e15ccd3e727976726d93b87991"
+    },
+    "tidemark-justice.webp": {
+      "source": "tarot/art/tidemark-justice.webp",
+      "sha256": "8c8b0e3e5b6f4ecefae11a173a11f03ae5179726474062ae16d543be4286be11"
+    },
+    "hapa-wiki-viewer-6ae334617a-art.webp": {
+      "source": "art/nodes/hapa-wiki-viewer-6ae334617a-art.webp",
+      "sha256": "15ac9853a68db94ae04a62983e3c780766631140ab3230092263baedc2f4ba62"
+    },
+    "hapa-og-a71517316b-art.webp": {
+      "source": "art/nodes/hapa-og-a71517316b-art.webp",
+      "sha256": "d0b7537c98bcccf522ddf79d4f21631f7a7105c2afa582325a43dfd17e4d5080"
+    },
+    "hapa-luminastem-station-13c7c2ae7c-art.webp": {
+      "source": "art/nodes/hapa-luminastem-station-13c7c2ae7c-art.webp",
+      "sha256": "8f80b2ff633f8e4c461ee365a848b97daf14fb4b200582ab846a862e1bf5d098"
+    },
+    "hapa-keys-node-a07d872ba4-art.webp": {
+      "source": "art/nodes/hapa-keys-node-a07d872ba4-art.webp",
+      "sha256": "b6c5eaffbdb0504b99ffd43a635db11d127789a05caab28d7ebf196a0ade23a7"
+    },
+    "hapa-red-team-39084df979-art.webp": {
+      "source": "art/nodes/hapa-red-team-39084df979-art.webp",
+      "sha256": "0153c70afdd12041a7d6b3b538a4e8c8a51cafc60629f2caabd8be5988fa19d8"
+    },
+    "hapa-telemetry-node-04c740775d-art.webp": {
+      "source": "art/nodes/hapa-telemetry-node-04c740775d-art.webp",
+      "sha256": "943fec5a466e265cb6d1563a27e33fb3ec9a0893664005e38a840b7b60a85eb7"
+    },
+    "cymatica-c5d8e5a896-art.webp": {
+      "source": "art/nodes/cymatica-c5d8e5a896-art.webp",
+      "sha256": "f3a828e1da1eb2b98527d687b8ecff8be90d188fc1878e812e9f8d081ca3a725"
+    },
+    "hapa-mlx-station-23612e6406-art.webp": {
+      "source": "art/nodes/hapa-mlx-station-23612e6406-art.webp",
+      "sha256": "352de20898ec0eea9062217fb500a51d969c6672a466fd0f1f4267d978cba597"
+    },
+    "consul-node-proto-bd3b9d4d19-art.webp": {
+      "source": "art/nodes/consul-node-proto-bd3b9d4d19-art.webp",
+      "sha256": "053e9ff434a966ba7b1d59d5bc6b9dda2d33ea580c568ed29365359b4a83b341"
+    },
+    "hapa-janus-world-node-c3f7cfd5a8-art.webp": {
+      "source": "art/nodes/hapa-janus-world-node-c3f7cfd5a8-art.webp",
+      "sha256": "28bf04b627390bf17fb49ca1abedf446c838f9f3b328a9ddf33990657aa31327"
+    },
+    "hapa-wiki-growth-agent-692f82e337-art.webp": {
+      "source": "art/nodes/hapa-wiki-growth-agent-692f82e337-art.webp",
+      "sha256": "996d6b8ee35f36abd30f51a532cd2086692daa4c3b7bf06b63998914010521be"
+    },
+    "hapa-dev-proto-35884b7ec3-art.webp": {
+      "source": "art/nodes/hapa-dev-proto-35884b7ec3-art.webp",
+      "sha256": "5c6ad7e26d4cade2a538cb39ea3c12ca18429e46e70d5552a8fae519f7031506"
+    },
+    "hapa-llada-node-ac18c53a8f-art.webp": {
+      "source": "art/nodes/hapa-llada-node-ac18c53a8f-art.webp",
+      "sha256": "e33d0d18b12045ba1889ada8368b81dbd8a2ce80eba3579a4c8e163a49eec93b"
+    },
+    "hapa-avatar-node-5417c1593e-art.webp": {
+      "source": "art/nodes/hapa-avatar-node-5417c1593e-art.webp",
+      "sha256": "23313f94073479b7fc5a64ab60bd8bcc25c5e3eadac9440ae4230ad87f90871a"
+    },
+    "hapa-trellis-4d42abcccc-art.webp": {
+      "source": "art/nodes/hapa-trellis-4d42abcccc-art.webp",
+      "sha256": "89375634dfdb6c804b00eed8602c74afd40055a62b971baf7799205e9d36b6fb"
+    },
+    "hapa-song-registry-6712ab2237-art.webp": {
+      "source": "art/nodes/hapa-song-registry-6712ab2237-art.webp",
+      "sha256": "567e384a06f56378fa41121e9b399dc205a1f269aa6c221b78d672301f07fbae"
+    },
+    "hapa-open-tasks-node-c3f5236785-art.webp": {
+      "source": "art/nodes/hapa-open-tasks-node-c3f5236785-art.webp",
+      "sha256": "a9178b78e157c17ea2c0d69e5f2bd9e05b9dfe23b3692c0811f8e1ca02b732e8"
+    },
+    "hapa-language-1050552681-art.webp": {
+      "source": "art/nodes/hapa-language-1050552681-art.webp",
+      "sha256": "d1baf2521c0536b1c03d43c43833857d5363c7dd35c5488763f77dca9ac49023"
+    },
+    "hapa-agent-registry-node-00869d08f2-art.webp": {
+      "source": "art/nodes/hapa-agent-registry-node-00869d08f2-art.webp",
+      "sha256": "206f35d89d1c6aa99fed8d36f8d88915f6d1bdcab9f12336a27cdb722cf21917"
+    },
+    "hapa-overcard-c46ae96f42-art.webp": {
+      "source": "art/nodes/hapa-overcard-c46ae96f42-art.webp",
+      "sha256": "f21548d320cd5d7c1c8e7d994054e78f3d3ad7ac3183ca2ce65a1e90749a6ead"
+    },
+    "hapa-drama-a837d1dd9f-art.webp": {
+      "source": "art/nodes/hapa-drama-a837d1dd9f-art.webp",
+      "sha256": "a33ae96dbf934129efbd3afab888b92f90bf9e470a67afdffd08b5969aaf25a8"
+    },
+    "hapa-lito-b9bbb6d0cc-art.webp": {
+      "source": "art/nodes/hapa-lito-b9bbb6d0cc-art.webp",
+      "sha256": "052a18310ab951ff105d4dff957cd1184c1701532d9cc35969e17755d77371e8"
+    },
+    "hapa-awesome-521736bfde-art.webp": {
+      "source": "art/nodes/hapa-awesome-521736bfde-art.webp",
+      "sha256": "5f034756c4933d53e0e9a8de87befdd03a08d052fbf022ce285634f4ebd69b40"
+    },
+    "hapa-catalog-node-ef4053c5bc-art.webp": {
+      "source": "art/nodes/hapa-catalog-node-ef4053c5bc-art.webp",
+      "sha256": "f719b7f364eb705d402beaad9c7be8d77e5f6d99c67d430fdf9710f76c0a3b8e"
+    },
+    "hapa-chat-app-93624c3893-art.webp": {
+      "source": "art/nodes/hapa-chat-app-93624c3893-art.webp",
+      "sha256": "ae3f34e8aa01dabad13fc7fb6bf293081539ecaaaaa5debeb8e9109bbed6dddf"
+    },
+    "hapa-living-comic-0aca64977d-art.webp": {
+      "source": "art/nodes/hapa-living-comic-0aca64977d-art.webp",
+      "sha256": "1dc1f2196ab2d08f589de9c2dff97befec01d4bd3a6b9c2346308c080705199e"
+    },
+    "help-fund-hapa-capsule-09bfc17e93-art.webp": {
+      "source": "art/nodes/help-fund-hapa-capsule-09bfc17e93-art.webp",
+      "sha256": "e909c890c78ebf587dee8821b584d7a19acdf17e6e6a5f3108b456fbfdc9c083"
+    },
+    "hapa-subscriber-app-9979bee378-art.webp": {
+      "source": "art/nodes/hapa-subscriber-app-9979bee378-art.webp",
+      "sha256": "4a66aa665086b1d0e5635e6f42f9f427302b69c19d640e006f10ed70b7da9e77"
+    },
+    "hapa-lore-node-85ab0585e6-art.webp": {
+      "source": "art/nodes/hapa-lore-node-85ab0585e6-art.webp",
+      "sha256": "dd609e2d728fa363859c4e006fe053eaa78405d5ea918b1b9aee6cfdbdd84432"
+    },
+    "hapa-scroll-site-4c9c4eec62-art.webp": {
+      "source": "art/nodes/hapa-scroll-site-4c9c4eec62-art.webp",
+      "sha256": "624b12ecc1784fc89a1baba1010b685cfdb99fda02f061cd734df817a8e50e1d"
+    },
+    "hapa-node-atlas-aafb954da9-art.webp": {
+      "source": "art/nodes/hapa-node-atlas-aafb954da9-art.webp",
+      "sha256": "2bd9d6ed5f056968daadc02046971b4b1b29ac0af7bc8073b81d66f9a40706c4"
+    },
+    "hapa-quest-keeper-5a502a700c-art.webp": {
+      "source": "art/nodes/hapa-quest-keeper-5a502a700c-art.webp",
+      "sha256": "84ea5816fa2ab067ccb42c0ca38b5252f775edaaed489a98912631d87af83689"
+    },
+    "hapa-avatar-builder-7cd692e706-art.webp": {
+      "source": "art/nodes/hapa-avatar-builder-7cd692e706-art.webp",
+      "sha256": "47e7fd879478a892d3b7586900d7dca82a5a5f682f718cc8d4e3c1f54f029112"
+    },
+    "hapa-living-resume-24564b19d1-art.webp": {
+      "source": "art/nodes/hapa-living-resume-24564b19d1-art.webp",
+      "sha256": "68ad50c2a58f9f7ad1f0eb648a32975c20fea14fa8bed5bf0d162523f721b139"
+    },
+    "hapa-spec-scaffold-d54de954af-art.webp": {
+      "source": "art/nodes/hapa-spec-scaffold-d54de954af-art.webp",
+      "sha256": "033e64ce3fa383318b0df6a562332c6f39590c7c6321a48511382144a6859ba4"
+    },
+    "hapa-graphify-645cf2c2cc-art.webp": {
+      "source": "art/nodes/hapa-graphify-645cf2c2cc-art.webp",
+      "sha256": "f880213d7d6b5e3bb63584bbd8227e5b351a45e9861c075d8b4245b73f0e4e3c"
+    },
+    "hapa-character-sheet-070ea0d2aa-art.webp": {
+      "source": "art/nodes/hapa-character-sheet-070ea0d2aa-art.webp",
+      "sha256": "333922de6458ec16477c92a381895d28f862c264af589af66cb8ad01a7e8bc06"
+    },
+    "hapa-overwatch-kanban-66685e4d07-art.webp": {
+      "source": "art/nodes/hapa-overwatch-kanban-66685e4d07-art.webp",
+      "sha256": "c2e59e4987cb14709dc4cf95de6c9f4bc3f9096919c1fe2191330aed3294aee2"
+    },
+    "hapa-crypto-node-ebc478fd78-art.webp": {
+      "source": "art/nodes/hapa-crypto-node-ebc478fd78-art.webp",
+      "sha256": "9e04a29ed50dbe08a68eaf35a54c8be24b5e25634811145e7e79538d99198e41"
+    },
+    "hapa-echo-island-4e5d54db94-art.webp": {
+      "source": "art/nodes/hapa-echo-island-4e5d54db94-art.webp",
+      "sha256": "303e97829ba27f9ad130fb9f2b8b6065d8b1509d15e168f20559f05ae2a8b13b"
+    },
+    "hapa-code2video-studio-c4565eb2bb-art.webp": {
+      "source": "art/nodes/hapa-code2video-studio-c4565eb2bb-art.webp",
+      "sha256": "1a2f00f440dbdd6a932a605bedfdbf12f5bde59121adbf431d541d12c92abb4b"
+    },
+    "hapa-raw-library-intelligence-3b1b33c80f-art.webp": {
+      "source": "art/nodes/hapa-raw-library-intelligence-3b1b33c80f-art.webp",
+      "sha256": "0323b1a06709e8464821ebe98cdf1d1ac085fec89d054149910b878df9791b61"
+    },
+    "hapa-worldweaver-b0f29bbc30-art.webp": {
+      "source": "art/nodes/hapa-worldweaver-b0f29bbc30-art.webp",
+      "sha256": "b930a63c03fdcf5f317efacac7725dc65ab92d29cd89821936d200b97ccc5298"
+    },
+    "hapa-space-65cf47d016-art.webp": {
+      "source": "art/nodes/hapa-space-65cf47d016-art.webp",
+      "sha256": "105c3e6b4e96667275b19d567a12b036761c50fa1711a1589e749ee655972d6a"
+    },
+    "hapa-skills-app-c578417951-art.webp": {
+      "source": "art/nodes/hapa-skills-app-c578417951-art.webp",
+      "sha256": "7fec7a96829a25fd6fea70dc9c8c94877d8275c9e19a47b381fefdb6db6c3b22"
+    },
+    "hapa-palmier-pro-video-e028e3fc14-art.webp": {
+      "source": "art/nodes/hapa-palmier-pro-video-e028e3fc14-art.webp",
+      "sha256": "df8c9682686b36ad7469be9aa5c27d1c4dd7a2d45fa5b03d1c9e141471186485"
+    },
+    "sailing-duel-proto-a53bf1443d-art.webp": {
+      "source": "art/nodes/sailing-duel-proto-a53bf1443d-art.webp",
+      "sha256": "178d7d9cd28fffdaa64513bf698b0d9adc04faff47ea1055d9c6e67a3802a41f"
+    },
+    "hapa-harness-cdf8cc0560-art.webp": {
+      "source": "art/nodes/hapa-harness-cdf8cc0560-art.webp",
+      "sha256": "41221001d92383143c1bdb46b67758bff938e537e68dbcadb41bb79b6cc7feef"
+    },
+    "open-notebook-hapa-cut-7318f7ef74-art.webp": {
+      "source": "art/nodes/open-notebook-hapa-cut-7318f7ef74-art.webp",
+      "sha256": "8ba56f8a057d602c31b8e739fd2758722dd5ac6a0052acb9a5679d1c43ac47f1"
+    },
+    "pi-runtime-a445b7d8b2-art.webp": {
+      "source": "art/nodes/pi-runtime-a445b7d8b2-art.webp",
+      "sha256": "4ace481f276b5d1e225e68fce94790f24c136395b5c6290516340a0d202176a1"
+    },
+    "hapa-arena-node-ac221ad84f-art.webp": {
+      "source": "art/nodes/hapa-arena-node-ac221ad84f-art.webp",
+      "sha256": "a79de76cb39e5836c454926460381728745e572f4ca0811735690bf003244967"
+    },
+    "hapa-aholo-viewer-386385f8de-art.webp": {
+      "source": "art/nodes/hapa-aholo-viewer-386385f8de-art.webp",
+      "sha256": "1c2e269af693f325f4fd634bddae869d3213a66594db74500f9aaab421285ee1"
+    },
+    "hapa-memvid-node-d4174d9772-art.webp": {
+      "source": "art/nodes/hapa-memvid-node-d4174d9772-art.webp",
+      "sha256": "e1206bb047ead20884d479e0cf273960196dbb37c5cbb8440f3d982f9262b705"
+    },
+    "sunwake-bank-ember.webp": {
+      "source": "tarot/art/sunwake-bank-ember.webp",
+      "sha256": "917ff3649d0af90ff7dcf49a83e4e1e44a7d791acdc998e8500c0716d250d3ca"
+    },
+    "cardappprototype-0828507e5f-art.webp": {
+      "source": "art/nodes/cardappprototype-0828507e5f-art.webp",
+      "sha256": "d798b7be5f7275a905082ca983e256d1ca52437e50a850511edc0b0c87cc1e2b"
+    },
+    "hapa-maintenance-console-31bb9a7e3a-art.webp": {
+      "source": "art/nodes/hapa-maintenance-console-31bb9a7e3a-art.webp",
+      "sha256": "362222fbb8a5bd4db76d94cc9c59bf22887be4251bcd46933aa08a64048e85dc"
+    },
+    "hapa-ecosystem-atlas-9a4f30bd10-art.webp": {
+      "source": "art/nodes/hapa-ecosystem-atlas-9a4f30bd10-art.webp",
+      "sha256": "31f71068ba176d80adb08ab2525e6158884b01ba23f0a9a67ced30eabadec94d"
+    },
+    "hapa-dreamer-47de4fb296-art.webp": {
+      "source": "art/nodes/hapa-dreamer-47de4fb296-art.webp",
+      "sha256": "854f8bd117bed1c32355dc3d8a77b98e0219d184e9e9b600329ee5e218c36710"
+    },
+    "hapa-living-light-73d5dc8421-art.webp": {
+      "source": "art/nodes/hapa-living-light-73d5dc8421-art.webp",
+      "sha256": "16705f500f001af0f0d4ce0ccb7cc3f418240105f6b1697b9f929f9575ad77b6"
+    },
+    "hapa-agent-mind-parity-d76ec871d0-art.webp": {
+      "source": "art/nodes/hapa-agent-mind-parity-d76ec871d0-art.webp",
+      "sha256": "fe20afd09fd95767d90c50b76ce49710f0bd9b164daed3a9360a6e72afb0fda6"
+    },
+    "papas-island-ec606c2216-art.webp": {
+      "source": "art/nodes/papas-island-ec606c2216-art.webp",
+      "sha256": "f68cc30d1f6870b62a5163c9e9e72aa0629b791fa17798e2d429b0d99757fdbd"
+    },
+    "hapa-music-node-2ac08e7b56-art.webp": {
+      "source": "art/nodes/hapa-music-node-2ac08e7b56-art.webp",
+      "sha256": "aa0b806155a07a12942c47f3b07727574d90b729286b4d79182b9a3f3407b7a4"
+    },
+    "magenta-realtime-d8c71a06b6-art.webp": {
+      "source": "art/nodes/magenta-realtime-d8c71a06b6-art.webp",
+      "sha256": "5fdc8b9193ef1e0966328d27f81588da7eb53a33e466e845f761d57b713eeaae"
+    },
+    "hapa-fleet-compiler-e11840aa61-art.webp": {
+      "source": "art/nodes/hapa-fleet-compiler-e11840aa61-art.webp",
+      "sha256": "26238682ad2437631ca39c3dd77f099212d72d1379f27b215be1f68810a747b7"
+    },
+    "hapa-campfire-89b3ba7671-art.webp": {
+      "source": "art/nodes/hapa-campfire-89b3ba7671-art.webp",
+      "sha256": "89efe522c3f8fe12e0cb3fe382d966aaf4817a11f7a6366d0449a3bd9d5dc127"
+    },
+    "hapa-verseUs-prototype-64ffd8d423-art.webp": {
+      "source": "art/nodes/hapa-verseUs-prototype-64ffd8d423-art.webp",
+      "sha256": "4bfe6f0a99b812082aaff9660306ba9c6928df6af3eba2a22c332ae6eb8d3e92"
+    },
+    "hapa-game-generation-node-436df6a665-art.webp": {
+      "source": "art/nodes/hapa-game-generation-node-436df6a665-art.webp",
+      "sha256": "350f9cfbc724f0bfbc8867ef2bc18f1614afda777cfe0b6dab2b226a3d74fa09"
+    },
+    "hapa-assetfurnace-1c5c820b90-art.webp": {
+      "source": "art/nodes/hapa-assetfurnace-1c5c820b90-art.webp",
+      "sha256": "73983e91d91e1f1903d3e42cefe8a497b13c92be8e1428611107aa53b54f5d51"
+    },
+    "hapa-video-generation-node-3be0f6882f-art.webp": {
+      "source": "art/nodes/hapa-video-generation-node-3be0f6882f-art.webp",
+      "sha256": "96c0319ae1dbfbc9633dbae9dd46c7c51e6a43623094e8aff2ef908733937fae"
+    },
+    "hapa-music-viz-b8390355ed-art.webp": {
+      "source": "art/nodes/hapa-music-viz-b8390355ed-art.webp",
+      "sha256": "4f23948e121d2be8c5a1e04b5276572a1c5d8cb8b6c3487ba426d1f6875c3399"
+    },
+    "omnivoice-b01822b31f-art.webp": {
+      "source": "art/nodes/omnivoice-b01822b31f-art.webp",
+      "sha256": "c82839e0721c119eaf77d4061fe8e445e358a3cd00e63a4a36cee9f73709d427"
+    },
+    "hapa-audio-atlas-d0d4e8c9e2-art.webp": {
+      "source": "art/nodes/hapa-audio-atlas-d0d4e8c9e2-art.webp",
+      "sha256": "699873bc3cad2d3d177c037da190cffce4b9502729bd6f7c5d6f554d63e29642"
+    },
+    "hapa-writers-room-a9a725e630-art.webp": {
+      "source": "art/nodes/hapa-writers-room-a9a725e630-art.webp",
+      "sha256": "f4d534d8951026badeaf7551192d6731fb11d07a9adc6a24989c7a639ba2c5ae"
+    },
+    "hapa-krea2-identity-node-0b61d9aa27-art.webp": {
+      "source": "art/nodes/hapa-krea2-identity-node-0b61d9aa27-art.webp",
+      "sha256": "890340b0f5b305fb3df5a8b3513ef8e208a91947e1501b2727d30fb6b2bce659"
+    },
+    "hapa-harbor-storefront-ad33b95a4a-art.webp": {
+      "source": "art/nodes/hapa-harbor-storefront-ad33b95a4a-art.webp",
+      "sha256": "7c15843b0ee77041b32399ba5e72c9f2af0c22a7bd4c5a91251648eda8226c20"
+    },
+    "hapa-mesh-avatar-be0d38576a-art.webp": {
+      "source": "art/nodes/hapa-mesh-avatar-be0d38576a-art.webp",
+      "sha256": "d524af4741bdfd41129c770459e6a45045d97f39c422891836bfd0b8151470b4"
+    },
+    "hapa-avatar-dashboard-c9ac50a2e5-art.webp": {
+      "source": "art/nodes/hapa-avatar-dashboard-c9ac50a2e5-art.webp",
+      "sha256": "45d8646f189492e62542b155ee29659829f22712e9ccd05cf37ca7e6c1a2debf"
+    },
+    "hermes-desktop-f4a1439673-art.webp": {
+      "source": "art/nodes/hermes-desktop-f4a1439673-art.webp",
+      "sha256": "ecc4ef48a87e192edb773f9a7e39fa24183e1793bc7661d271563bdf2150f967"
+    },
+    "hapa-capability-explorer-b7224e36df-art.webp": {
+      "source": "art/nodes/hapa-capability-explorer-b7224e36df-art.webp",
+      "sha256": "c16adc106c7e1d0545abfbc99d765c0dbd3e048373b033a7b2101c5e3b745f7e"
+    },
+    "hapa-flowcraft-6a0fe22406-art.webp": {
+      "source": "art/nodes/hapa-flowcraft-6a0fe22406-art.webp",
+      "sha256": "94707cb028dd224945f4b7dc6771abe9422dffcaff88c5550faa47dbedf7ad39"
+    },
+    "mtplx-1370c3cbd3-art.webp": {
+      "source": "art/nodes/mtplx-1370c3cbd3-art.webp",
+      "sha256": "81790a90e5def846f4bd4d3008075f6b7027e233a17dce2b6ca20e3de7f16458"
+    },
+    "overwind-elasticsearch-c7e38d3ecb-art.webp": {
+      "source": "art/nodes/overwind-elasticsearch-c7e38d3ecb-art.webp",
+      "sha256": "fa33648dc3266beaef64cceffab2cf23a29952a62b0836fb8fad475826e716f0"
+    },
+    "gmail-self-sends-74354c640c-art.webp": {
+      "source": "art/nodes/gmail-self-sends-74354c640c-art.webp",
+      "sha256": "88ea6e045739e4e5a571d73ddba26a2f307ac7e5c7615867100c25668df80d20"
+    },
+    "hapa-vault-0c284b646f-art.webp": {
+      "source": "art/nodes/hapa-vault-0c284b646f-art.webp",
+      "sha256": "78056ac5aac00e4c09c4d1076a5438f36671fdafcc16f8b77c370adefc35dc00"
+    },
+    "overwind-redis-ccd09e1902-art.webp": {
+      "source": "art/nodes/overwind-redis-ccd09e1902-art.webp",
+      "sha256": "3f18743eb0d4e385f43595dd4646301eb46d9cf7afff1100b50b43a7f908486f"
+    },
+    "overwind-postgres-75b606f1f4-art.webp": {
+      "source": "art/nodes/overwind-postgres-75b606f1f4-art.webp",
+      "sha256": "f313eda540b6fa6f6c292a2986d958ee871b024b473adcb8f19bb44f5d507c86"
+    },
+    "hapa-platos-prawn-shop-5da4644ae5-art.webp": {
+      "source": "art/nodes/hapa-platos-prawn-shop-5da4644ae5-art.webp",
+      "sha256": "c3346475a3be807cb9692484896e581d99dd8a3439b8e495699f62e7f69a44d2"
+    },
+    "tech-inbox-f700392d0a-art.webp": {
+      "source": "art/nodes/tech-inbox-f700392d0a-art.webp",
+      "sha256": "7866cf3d3a62b75bd607e01e4db35caa0d8ec36d36da88a22cb3e8268729de0e"
+    },
+    "hypercore-dht-f5bb21f5fc-art.webp": {
+      "source": "art/nodes/hypercore-dht-f5bb21f5fc-art.webp",
+      "sha256": "0f21cb273f500768d8f00129ae25d6729cdd947e2da08eeba3932f7a0fd77682"
+    },
+    "hapa-sprite-74b6d9ef19-art.webp": {
+      "source": "art/nodes/hapa-sprite-74b6d9ef19-art.webp",
+      "sha256": "e508d8d7ccc24632392e574e5d78d82f1422ae88e6131c2d60d732751f8af5f7"
+    }
+  }
+}

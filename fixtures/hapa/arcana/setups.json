@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "kind": "hapa-verseus-loom-setups",
+  "author": {
+    "id": "hapa:loom",
+    "kind": "author_mark",
+    "label": "Loom 🧵"
+  },
+  "profile": "hapa_open_10x9_v3_07",
+  "engineCommit": "7af6147ab9a854134006d23875070c021bf1b6d6",
+  "sources": {
+    "verseUs": "https://github.com/calderwong/hapa-verseUs-prototype/tree/7af6147ab9a854134006d23875070c021bf1b6d6",
+    "tarot": "Tidemark Concord and Sunwake Expedition reinterpret, rather than replace, the existing Hapa Tarot prototype."
+  },
+  "setups": [
+    {
+      "id": "tidemark-1",
+      "name": "Evidence Line",
+      "deck": "tidemark",
+      "bindings": {
+        "1": "loom.tidemark.wands-01",
+        "2": "loom.tidemark.pentacles-02",
+        "3": "loom.tidemark.cups-04",
+        "4": "loom.tidemark.swords-06",
+        "5": "loom.tidemark.cups-03",
+        "6": "loom.tidemark.swords-01",
+        "7": "loom.tidemark.cups-01",
+        "8": "loom.tidemark.pentacles-01",
+        "9": "loom.tidemark.wands-10"
+      },
+      "majors": {
+        "2": "loom.tidemark.major-02",
+        "3": "loom.tidemark.major-07",
+        "5": "loom.tidemark.major-11",
+        "8": "loom.tidemark.major-21"
+      }
+    },
+    {
+      "id": "tidemark-2",
+      "name": "Common Lantern",
+      "deck": "tidemark",
+      "bindings": {
+        "1": "loom.tidemark.wands-03",
+        "2": "loom.tidemark.pentacles-03",
+        "3": "loom.tidemark.cups-07",
+        "4": "loom.tidemark.swords-03",
+        "5": "loom.tidemark.pentacles-08",
+        "6": "loom.tidemark.swords-13",
+        "7": "loom.tidemark.cups-02",
+        "8": "loom.tidemark.pentacles-06",
+        "9": "loom.tidemark.wands-05"
+      },
+      "majors": {
+        "1": "loom.tidemark.major-05",
+        "4": "loom.tidemark.major-08",
+        "6": "loom.tidemark.major-14",
+        "9": "loom.tidemark.major-19"
+      }
+    },
+    {
+      "id": "sunwake-1",
+      "name": "Dawn Run",
+      "deck": "sunwake",
+      "bindings": {
+        "1": "loom.sunwake.wands-05",
+        "2": "loom.sunwake.pentacles-06",
+        "3": "loom.sunwake.cups-05",
+        "4": "loom.sunwake.swords-08",
+        "5": "loom.sunwake.pentacles-02",
+        "6": "loom.sunwake.swords-04",
+        "7": "loom.sunwake.cups-01",
+        "8": "loom.sunwake.pentacles-10",
+        "9": "loom.sunwake.wands-04"
+      },
+      "majors": {
+        "2": "loom.sunwake.major-00",
+        "3": "loom.sunwake.major-07",
+        "5": "loom.sunwake.major-17",
+        "8": "loom.sunwake.major-19"
+      }
+    },
+    {
+      "id": "sunwake-2",
+      "name": "Banked Ember",
+      "deck": "sunwake",
+      "bindings": {
+        "1": "loom.sunwake.wands-01",
+        "2": "loom.sunwake.pentacles-08",
+        "3": "loom.sunwake.cups-07",
+        "4": "loom.sunwake.swords-13",
+        "5": "loom.sunwake.cups-03",
+        "6": "loom.sunwake.swords-06",
+        "7": "loom.sunwake.cups-02",
+        "8": "loom.sunwake.pentacles-04",
+        "9": "loom.sunwake.wands-02"
+      },
+      "majors": {
+        "1": "loom.sunwake.major-04",
+        "4": "loom.sunwake.major-09",
+        "6": "loom.sunwake.major-14",
+        "9": "loom.sunwake.major-21"
+      }
+    }
+  ]
+}

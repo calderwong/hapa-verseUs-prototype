@@ -15,7 +15,7 @@ import { BoardView, COLOR_HEX, OWNER_HEX, S as MEMBER_S } from './board-view.js'
 import { eventLine, explainHit, memberName, partyName, fmtMana } from './explain.js';
 import { createSession, createFixtureSession, openTick } from '../rules/session.js';
 import { validatePlan, resolveTick, responseOptions, projectPlan } from '../rules/match.js';
-import { legalDestinations, planPartyRoute, routeOrigin, routeFromHere, routeClearance, atNode, travelTicks, knightTurnPolicy, FACES4, touchingPairs, contactTolerance, quotedDestinations, quoteRoute, destinationPolicy } from '../rules/movement.js';
+import { rearrangementError, legalDestinations, planPartyRoute, routeOrigin, routeFromHere, routeClearance, atNode, travelTicks, knightTurnPolicy, FACES4, touchingPairs, contactTolerance, quotedDestinations, quoteRoute, destinationPolicy } from '../rules/movement.js';
 import { surfaceBand } from '../rules/terrain.js';
 import { pieceOf, PIECE_NAME } from './pieces.js';
 import { mintForecast, nextActivation, roundOf, supplyOf, quotePayment } from '../rules/economy.js';
@@ -35,8 +35,11 @@ const cmdKey = (c) => canonicalize(c);
 import { UI_FIXTURES } from '../../../fixtures/hapa/ui-fixtures.js';
 import { standingOf, fmtBand, bandY } from './terrain-view.js';
 import { snapshot, poseAt, timeline, eventsBeforeMovement } from './playback.js';
-import { loadRenditions, renditionFor, drawCover } from './renditions.js';
+import { loadRenditions, loadArcanaRenditions, renditionFor, drawCover } from './renditions.js';
 import { h } from './dom.js';
+import { arcanaTable, arcanaAtlasURL } from './arcana-table.js';
+import { ARCANA_MARK, ARCANA_PROFILE, originalArcana } from '../../../fixtures/hapa/arcana/index.js';
+import { ArcanaBot, ARCANA_BOT_REV } from '../controllers/arcana-bot.js';
 import { ROSTER, loadRoster, saveRoster, selectAvatar, resolveChoice, statusOf, soundOf } from './roster.js';
 import { VersusSound } from './sound.js';
 import { Table, spokenParty } from './table.js';
@@ -265,6 +268,7 @@ export class VersusApp {
           h('button', { class: 'primary', onclick: () => start() }, 'Start match'),
           h('button', { onclick: () => openEditor(this) }, 'Cards & decks…')),
         this._tableSetup()),
+      arcanaTable(this, () => read().seed),
       h('details', { class: 'advanced' }, h('summary', {}, 'Advanced — profiles, seats, seed, presets, experiments and diagnostic fixtures'),
       h('div', { class: 'form' },
         h('label', { class: 'wide' }, 'Profile', profileSel),
@@ -402,7 +406,8 @@ export class VersusApp {
       search, results);
   }
 
-  async startMatch({ profileId = DEFAULT_PROFILE_ID, profile: profileObj = null, seats = { A: 'human', B: 'bot' }, seed = 1, watch = false, policies = { A: 'slot_order', B: 'slot_order' }, fixture = null, table = this._tableChoice ?? { avatarId: 'red-reaper', songIds: [] }, online = null }) {
+  async startMatch({ profileId = DEFAULT_PROFILE_ID, profile: profileObj = null, seats = { A: 'human', B: 'bot' }, seed = 1, watch = false, policies = { A: 'slot_order', B: 'slot_order' }, fixture = null, table = this._tableChoice ?? { avatarId: 'red-reaper', songIds: [] }, online = null, arcana = null }) {
+    if (arcana && (profileId !== ARCANA_PROFILE || profileObj || fixture || online)) throw new Error('Arcana spreads require the ordinary local Arcana profile.');
     // the figure choice is re-checked against the roster at Start (V22-02 / N24-02): an ineligible
     // choice plays without a figure and says why — it is never swapped for another figure
     if (table?.avatarId) { const rc = resolveChoice(table, loadRoster()); if (rc.changed) { table = { ...table, avatarId: null }; this._pendingNotice = `Playing without a figure — ${rc.why}.`; } }
@@ -415,6 +420,7 @@ export class VersusApp {
     this.view?.sites.clearEffects();
     await loadCharacterKit(); // crowns, helmets and the guard preset are kit parts
     await loadRenditions(); // optional local card faces; placeholders otherwise
+    if (arcana) await loadArcanaRenditions(Object.values(arcana.decks).flatMap(d => [...Object.values(d.bindings), ...Object.values(d.majors)]));
     if (gen !== this.generation) return; // a newer New match replaced this one while loading
     const fx = fixture ? UI_FIXTURES[fixture] : null;
     this._onlineUnsub?.();
@@ -449,8 +455,8 @@ export class VersusApp {
       const profile = profileObj ? JSON.parse(JSON.stringify(profileObj)) : anyProfile(profileId) ?? profileById(DEFAULT_PROFILE_ID);
       profileId = profile.id;
       this.session = createSession({
-        matchId: `local-${profileId}-${seed}-${Date.now().toString(36)}`, profile, catalog: localCatalog(), decks: localDecks(profile), seed, allocationPolicies: policies,
-        controllers: Object.fromEntries(['A', 'B'].map((s) => [s, { type: seats[s], revision: seats[s] !== 'bot' ? 'ui/0.2.0' : this._modelSeat(seats, table, fixture) === s ? `${MODEL_CONTROLLER_REVISION}+heuristic-bot/0.2.0` : 'heuristic-bot/0.2.0' }])),
+        matchId: `local-${profileId}-${seed}-${Date.now().toString(36)}`, profile, catalog: arcana?.catalog ?? localCatalog(), decks: arcana?.decks ?? localDecks(profile), seed, allocationPolicies: policies,
+        controllers: Object.fromEntries(['A', 'B'].map((s) => [s, { type: seats[s], revision: seats[s] !== 'bot' ? 'ui/0.2.0' : arcana ? ARCANA_BOT_REV : this._modelSeat(seats, table, fixture) === s ? `${MODEL_CONTROLLER_REVISION}+heuristic-bot/0.2.0` : 'heuristic-bot/0.2.0' }])),
       });
     }
     this.ctx = this.session.ctx;
@@ -458,10 +464,10 @@ export class VersusApp {
     this.seats = seats;
     this.watch = watch || (seats.A === 'bot' && seats.B === 'bot');
     this.auto = this.watch ? { mode: 'run' } : null;
-    this.effective = { seats: { ...seats }, seed, profileId: fixture ? null : profileId, fixture };
+    this.effective = { seats: { ...seats }, seed, profileId: fixture ? null : profileId, fixture, arcana };
     this.bots = {};
-    for (const s of ['A', 'B']) if (seats[s] === 'bot') this.bots[s] = new HeuristicBot({ seat: s, seed: seed * 2 + (s === 'A' ? 1 : 2) });
-    const ms = this._modelSeat(seats, table, fixture);
+    for (const s of ['A', 'B']) if (seats[s] === 'bot') this.bots[s] = new (arcana ? ArcanaBot : HeuristicBot)({ seat: s, seed: seed * 2 + (s === 'A' ? 1 : 2) });
+    const ms = arcana ? null : this._modelSeat(seats, table, fixture);
     this.deciders = ms ? { [ms]: new ModelDecider({ seat: ms, avatarId: table.avatarId, identityRevision: 'red-v1.0', deadlines: table.deadlines }) } : {};
     this.viewSeat = seats.A === 'human' ? 'A' : seats.B === 'human' ? 'B' : 'A';
     this._initEngine();
@@ -537,7 +543,7 @@ export class VersusApp {
       // no figure at this table (Addendum 12 HF12-03): your music and the scene's response stay; no
       // Avatar is created and each seat keeps its own controller
       const humanSeat = this.viewSeat, oppSeat = other(humanSeat);
-      const label = this.seats[oppSeat] === 'bot' ? 'Heuristic bot' : `Seat ${oppSeat}`;
+      const label = this.seats[oppSeat] === 'bot' ? (this.session.manifest.controllers?.[oppSeat]?.revision === ARCANA_BOT_REV ? 'Arcana bot' : 'Heuristic bot') : `Seat ${oppSeat}`;
       this.table = new Table({ world: this.el.world, scene: { root: this.view.root, board: { w: this.view.w, h: this.view.h, S: MEMBER_S } }, sessionId: this.session.manifest.matchId, epoch: gen, avatarSeat: oppSeat, humanSeat, avatarId: null, opponentLabel: label, opponentNote: 'no figure', songIds: table?.songIds ?? [],
         controller: { kind: this.seats[oppSeat] === 'bot' ? 'heuristic' : 'human', revision: this.session.manifest.controllers?.[oppSeat]?.revision ?? 'ui/0.2.0', label: label.toLowerCase() }, partyLabel: (id) => spokenParty(this.state, id), onLayout: () => this._syncFreeSpace(), onPanel: (which) => this._onePanel(which) });
       this.table.start().catch((err) => console.warn('[versus] music unavailable', err));
@@ -1500,7 +1506,7 @@ export class VersusApp {
    * named separately (review UX-08).
    */
   _faceBand(card) {
-    const art = renditionFor(card);
+    const art = renditionFor(card, activeCatalog.cards[card.abilityId]);
     return art
       ? h('div', { class: 'face', style: `background-image:url("${art.url}")`, role: 'img', 'aria-label': `Face: ${art.title}` })
       : h('div', { class: `face fallback suit-${card.suit}`, 'aria-hidden': 'true' }, h('span', {}, SUIT[card.suit] ?? '◆'));
@@ -1716,7 +1722,7 @@ export class VersusApp {
     const groups = protectionGroups(f);
     const def = groups.map((g) => `${ch[g.channel]} ${g.total} ${g.faces.length === 6 ? 'all sides' : g.faces.length >= 5 ? 'all but ' + FACES_ALL.filter((x) => !g.faces.includes(x)).join('/') : g.faces.join('/')}${g.total !== g.base ? ' (+applied)' : ''}`);
     const combat = `Atk ${atk || '—'} · ${line ? 'Line contribution' : 'Def'} ${def.length ? def.join(' · ') : 'none'}${f.alive ? '' : ' · fallen'}`;
-    const name = (src) => { const m = S.members[src.source]; if (src.source === f.id) return src.kind === 'shield' ? 'its own shield' : `its own ${String(src.kind).replace(/_/g, ' ')}`; if (m) return `the party ${cap(m.archetype)} (${String(src.kind).replace(/_/g, ' ')})`; return cardEffectName(src.kind); };
+    const name = (src) => { const m = S.members[src.source]; if (src.source === f.id) return src.kind === 'shield' ? 'its own shield' : `its own ${String(src.kind).replace(/_/g, ' ')}`; if (m) return `the party ${cap(m.archetype)} (${String(src.kind).replace(/_/g, ' ')})`; return this.ctx.catalog.cards[S.cards[S.effects?.[src.source]?.source]?.abilityId]?.title ?? cardEffectName(src.kind); };
     // the explanation: built only when this member is opened (R6-04), from the same facts and context
     const detail = () => {
       const out = [];
@@ -2235,6 +2241,7 @@ export class VersusApp {
   _devSection() {
     const c = this.effective;
     if (!c) return null;
+    if (c.arcana) return h('p', { class: 'small dim' }, 'Local Arcana playtest · the replay records both spreads. Start a new match to change them.');
     const url = launchURL({ ...c, profileId: c.fixture ? null : (c.profileId ?? this.ctx.profile.id) });
     const swap = (A, B) => h('button', { disabled: c.seats.A === A && c.seats.B === B, onclick: () => { this._closeSheet({ restore: false }); this.startMatch({ fixture: c.fixture, profileId: c.profileId ?? undefined, seats: { A, B }, seed: c.seed }); } }, `A ${A} · B ${B}`);
     return h('div', { class: 'dev-preset' },
@@ -2519,8 +2526,8 @@ export class VersusApp {
       const c = s.cards[sub.id];
       if (!c) return null;
       const def = activeCatalog.cards[c.abilityId];
-      const type = c.major ? 'Major Arcana' : c.placedRow ? 'row Enchantment' : 'Minor Arcana';
-      return { title: `${c.rank ?? ''} ${SUIT_NAME[c.suit] ? `of ${SUIT_NAME[c.suit]}` : def?.title ?? 'Card'}`.trim(), tag: `${c.owner === this.viewSeat ? 'Your' : `${c.owner}'s`} ${type}`, node: this._cardPanel(c) };
+      const type = c.category === 'major' ? 'Major Arcana' : c.state === 'placed' ? 'row Enchantment' : 'Minor Arcana';
+      return { title: def?.tarot ? def.title : `${c.rank ?? ''} ${SUIT_NAME[c.suit] ? `of ${SUIT_NAME[c.suit]}` : def?.title ?? 'Card'}`.trim(), tag: `${c.owner === this.viewSeat ? 'Your' : `${c.owner}'s`} ${type}`, node: this._cardPanel(c) };
     }
     if (sub.kind === 'party') {
       const p = s.parties[sub.id];
@@ -3197,6 +3204,7 @@ export class VersusApp {
    */
   _cardPanel(card) {
     const s = this.state, def = activeCatalog.cards[card.abilityId], seat = card.owner;
+    const tarot = originalArcana(def) ? def.tarot : null;
     const mine = seat === this.viewSeat && this.seats[seat] === 'human';
     const plannedUse = this._plannedCardIds(seat).has(card.id) ? this._plannedUse(seat, card.id) : null;
     const slotCol = String(card.column), inSlot = s.players[seat].bank.minor[slotCol] === card.id;
@@ -3205,14 +3213,16 @@ export class VersusApp {
     const face = drawCardCanvas(card, s, 336, 448); // crisp at the roomier trial size on 2× displays
     face.className = 'inspect-face';
     face.setAttribute('role', 'img');
-    face.setAttribute('aria-label', `${card.rank} of ${SUIT_NAME[card.suit] ?? card.suit}: Supply ${pts(card.supply ?? 0)}, ${manaN ? fmtMana(card.mana) : 'no Mana'}, ability ${def?.title ?? 'none'}`);
+    face.setAttribute('aria-label', card.category === 'major' ? def?.title ?? 'Major Arcana' : `${card.rank} of ${SUIT_NAME[card.suit] ?? card.suit}: Supply ${pts(card.supply ?? 0)}, ${manaN ? fmtMana(card.mana) : 'no Mana'}, ability ${def?.title ?? 'none'}`);
     const STATE = { available: 'Available in its bank slot', supply: 'Consumed: loaded as Supply', burned: 'Consumed: burned for Mana', played: 'Consumed: its ability was used', replaced: 'Replaced by a newer mint', reserved: 'Reserved for a pending use' };
-    const stateLine = card.state === 'available' && !inSlot ? 'No longer in its slot' : STATE[card.state] ?? cap(card.state);
+    const major = card.category === 'major';
+    const stateLine = major ? 'In play · passive protection' : card.state === 'available' && !inSlot ? 'No longer in its slot' : STATE[card.state] ?? cap(card.state);
     const manaRows = Object.entries(card.mana ?? {}).filter(([, n]) => n > 0);
     const isMinor = card.supply != null;
     // the viewer's actions on this instance, or the reason there are none
     let actions;
-    if (!mine) actions = h('p', { class: 'dim small' }, `${seat}'s public Card: you can inspect it; only ${seat} can use it.`);
+    if (major) actions = h('p', { class: 'dim small' }, 'Placed at setup. Its protection applies automatically; it is not spent or cast.');
+    else if (!mine) actions = h('p', { class: 'dim small' }, `${seat}'s public Card: you can inspect it; only ${seat} can use it.`);
     else if (card.state !== 'available' || !inSlot) actions = h('p', { class: 'dim small' }, 'This instance has been used; it has no actions.');
     else if (plannedUse) {
       const i = this.plans[seat].findIndex((c) => c.cardId === card.id || c.burns?.includes(card.id));
@@ -3229,29 +3239,55 @@ export class VersusApp {
         h('button', { class: 'burn', 'aria-label': manaN ? `Burn ${cardShort(s, card.id)} for ${fmtMana(card.mana)}` : `Burn ${cardShort(s, card.id)} for 0 Mana; consumes this Card`, onclick: () => { if (this._addCommand(seat, { type: 'burn', cardId: card.id })) this._toast(manaN ? `Burned: +${fmtMana(card.mana)} available this Tick` : '0 Mana — the Card is consumed'); } },
           manaN ? `Burn for ${fmtMana(card.mana)}` : 'Burn for 0 Mana — consumes this Card'),
         def && def.category !== 'resource' ? h('button', { disabled: def.timing === 'response', title: def.timing === 'response' ? 'A response: offered when the opponent announces a Spell' : '', onclick: () => { this.pinned = { kind: 'card', id: card.id }; this._cardTool('ability'); } }, def.timing === 'response' ? `${def.title} (response only)` : `Use ${def.title}…`) : null,
+        tarot && def.operations?.[0]?.type === 'formation_immediate' ? this._arcanaFacingChoices(card, parties) : null,
         this.tool?.cardId === card.id && this.tool.step === 'facing' ? h('div', { class: 'row' }, 'Facing ', ...['N', 'E', 'S', 'W'].map((f) => h('button', { onclick: () => { this._addCommand(seat, { type: 'play_ability', cardId: card.id, actorPartyId: this.tool.actorPartyId, target: { facing: f } }); this.tool = null; this._renderAll(); } }, f))) : null);
     }
-    const art = renditionFor(card);
+    const art = renditionFor(card, activeCatalog.cards[card.abilityId]);
     return h('div', { class: 'cardview' },
       h('div', { class: 'cv-top' }, face,
         h('div', {},
           h('div', { class: 'cv-id' }, `${card.rank ?? ''}${SUIT[card.suit] ?? ''} ${SUIT_NAME[card.suit] ? `of ${SUIT_NAME[card.suit]}` : ''}`),
           h('div', { class: 'small' }, `${seat === this.viewSeat ? 'Your' : `${seat}'s`} C${card.localColumn}`, isMinor ? [' · ', term('minor')] : null),
+          tarot && isMinor ? h('div', { class: 'dim small' }, 'Minted rank and suit come from the board; the spread supplies the ability.') : null,
           h('div', { class: `cv-state ${card.state}` }, stateLine, plannedUse ? ` · planned: ${plannedUse}` : ''),
           replacedBy ? h('div', { class: 'small warn' }, `Its slot now holds ${cardShort(s, replacedBy)}.`) : null,
           isMinor ? h('div', { class: 'cv-res' }, h('div', {}, h('b', {}, term('supply')), ' ', pts(card.supply)),
             h('div', {}, h('b', {}, term('mana')), ' ', manaRows.length ? manaRows.map(([c, n]) => h('span', { class: `mchip c-${c}` }, h('img', { src: emblemURL(c, 14), alt: '' }), `${n} ${COLOR_NAME[c]}`)) : '0 (none)')) : null)),
       h('h4', {}, def?.title ?? 'No attached ability', def ? h('span', { class: 'dim small' }, ' · ', term('ability', def.category === 'spell' ? 'Spell' : def.category === 'skill' ? 'Skill' : 'ability')) : null),
       def ? h('p', { class: 'small' }, def.text, def.cost?.mana && Object.keys(def.cost.mana).length ? h('span', { class: 'dim' }, ` Cost: ${fmtMana(def.cost.mana)}${def.cost.consumeSourceInstance ? ', consumes this Card' : ''}.`) : null) : null,
+      tarot ? h('div', { class: 'arcana-lesson small' },
+        h('i', {}, tarot.flavor), h('p', {}, tarot.lesson),
+        h('span', {}, ARCANA_MARK, ' · '),
+        h('a', { href: arcanaAtlasURL(def), target: '_blank', rel: 'noopener noreferrer' }, 'Explore its Hapa node')) : null,
       actions,
       h('details', { class: 'details' }, h('summary', {}, 'Details'),
         h('div', { class: 'kv' },
           h('span', {}, 'Instance'), h('span', { class: 'mono' }, card.id),
-          h('span', {}, 'Minted'), h('span', {}, `Tick ${card.tick}${card.frontierParty ? ` from ${partyName(s, card.frontierParty)}` : ''}${card.blocker ? `, cut at ${card.blocker}` : ''}`),
+          h('span', {}, major ? 'Placed' : 'Minted'), h('span', {}, major ? 'At match setup' : `Tick ${card.tick}${card.frontierParty ? ` from ${partyName(s, card.frontierParty)}` : ''}${card.blocker ? `, cut at ${card.blocker}` : ''}`),
           h('span', {}, 'Definition'), h('span', {}, `${card.ability} · creator ${def?.lineage?.creator?.label ?? def?.lineage?.creator?.id ?? '—'}${def?.lineage?.parents?.length ? ` · derived from ${def.lineage.parents.map((p) => (typeof p === 'string' ? p : `${p.id}@${p.revision}`)).join(', ')}` : ''}`)),
         card.pips?.length ? h('div', { class: 'small' }, 'Mana provenance: ', ...card.pips.map((p) => h('span', { class: `chip c-${p.color}` }, `R${p.row}:${COLOR_LETTER[p.color]}${p.amount}`))) : null,
-        art ? h('div', { class: 'artcredit small' }, h('span', { class: 'dim' }, `Face: “${art.title}” from the ${art.deck} (local rendition; the art stays with its owner and never affects play)`))
+        art ? h('div', { class: 'artcredit small' }, h('span', { class: 'dim' }, `Face: “${art.title}” from the ${art.deck} (${tarot ? "bundled Arcana art" : "local rendition"}; art never affects play)`))
           : h('p', { class: 'dim small' }, 'Face: procedural placeholder (no local rendition for this rank and suit; play is identical)')));
+  }
+
+  /** A keyboard-accessible path for the first common Arcana decision: turn or keep the Supply. */
+  _arcanaFacingChoices(card, parties) {
+    const seat = card.owner, plan = this.plans[seat];
+    const next = projectPlan(this.state, this.ctx, seat, plan).state;
+    const targets = parties.flatMap(({ id }) => {
+      const p = next.parties[id];
+      if (!p?.alive || p.retired || !next.activeColumns.includes(p.region.column)) return [];
+      const buttons = Object.keys(FACINGS).filter(f => f !== p.facing && rearrangementError(next, this.ctx, p, f).ok)
+        .map(f => h('button', { 'aria-label': `Turn ${partyShort(next, id)} to ${FACING_NAME[f]}`, onclick: () => {
+          if (this._addCommand(seat, { type: 'play_ability', cardId: card.id, actorPartyId: id, target: { facing: f } })) {
+            this.tool = null;
+            this._renderAll();
+          }
+        } }, FACING_NAME[f]));
+      return buttons.length ? [h('div', { class: 'row' }, h('span', {}, partyShort(next, id) + ' faces ' + FACING_NAME[p.facing]), buttons)] : [];
+    });
+    return targets.length ? h('details', { class: 'arcana-turns' }, h('summary', {}, 'Turn a formation instead of loading Supply…'), ...targets)
+      : h('p', { class: 'dim small' }, 'No friendly formation in an active column can legally turn right now.');
   }
 
   _eventPanel(e) {
@@ -3369,13 +3405,17 @@ export function drawCardCanvas(card, state, w = 240, h2 = 320) {
   if (card.category === 'major') {
     g.fillStyle = INK.brass; g.fillRect(14, 16, W - 28, 18);
     g.fillStyle = INK.slate; g.font = '700 10px Cinzel, Georgia, serif'; g.fillText('MAJOR ARCANA', W / 2, 29);
-    g.font = '700 14px Cinzel, Georgia, serif';
-    (def?.title ?? '').split(' ').forEach((wd, i) => g.fillText(wd, W / 2, 62 + i * 18));
+    const art = renditionFor(card, def);
+    if (art) drawCover(g, art.img, 12, 41, W - 24, 91);
+    else {
+      g.font = '700 12px Cinzel, Georgia, serif';
+      g.fillText(def?.tarot?.archetype ?? def?.title ?? 'Major', W / 2, 80, W - 24);
+    }
     g.font = '10px system-ui, sans-serif'; g.fillStyle = '#4B5866';
     g.fillText(`${card.owner} · C${card.localColumn}`, W / 2, H - 18);
     return cv;
   }
-  const art = renditionFor(card);
+  const art = renditionFor(card, activeCatalog.cards[card.abilityId]);
   if (art) { g.save(); g.beginPath(); g.rect(12, 44, W - 24, 62); g.clip(); drawCover(g, art.img, 12, 44, W - 24, 62); g.restore(); g.strokeStyle = 'rgba(23,33,45,0.6)'; g.lineWidth = 1; g.strokeRect(12, 44, W - 24, 62); }
   // rank and suit
   g.font = '700 30px Cinzel, Georgia, serif'; g.textAlign = 'left'; g.fillStyle = INK.slate;
@@ -3395,6 +3435,12 @@ export function drawCardCanvas(card, state, w = 240, h2 = 320) {
   // the attached ability on a slate band
   g.fillStyle = INK.slate; g.fillRect(8, H - 26, W - 16, 18);
   g.fillStyle = INK.ivory; g.textAlign = 'center'; g.font = '600 10px system-ui, sans-serif';
-  g.fillText(def?.title ?? '—', W / 2, H - 13);
+  let caption = def?.tarot ? def.title.split(' · ').at(-1) : (def?.title ?? '—');
+  if (g.measureText(caption).width > W - 24) {
+    let n = caption.length;
+    while (n > 1 && g.measureText(caption.slice(0, n) + '…').width > W - 24) n--;
+    caption = caption.slice(0, n).trimEnd() + '…';
+  }
+  g.fillText(caption, W / 2, H - 13);
   return cv;
 }

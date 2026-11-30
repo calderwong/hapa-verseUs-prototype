@@ -812,3 +812,17 @@ button.opp-hit:hover:not(:disabled) { background: transparent; border: 0; box-sh
 .roster-row .roster-details summary { cursor: pointer; width: max-content; }
 .roster-row .roster-details > div { overflow-wrap: anywhere; }
 .roster-note:empty { display: none; }
+
+/* Optional Arcana table: independent of the standard and online setup. */
+.arcana-table { margin: 14px 0; padding: 11px 13px; border: 1px solid #665638; border-radius: 8px; background: #17202b; color: #f6ead0; }
+.arcana-table summary { color: #f5d598; cursor: pointer; font-weight: 700; }
+.arcana-table a, .arcana-lesson a { color: #ecca81; }
+.arcana-seats { display: grid; gap: 9px; margin-block: 12px; }
+.arcana-seat { border-top: 1px solid #665638; padding-top: 6px; }
+.arcana-seat > label { display: flex; gap: 8px; align-items: center; }
+.arcana-seat > label select { flex: 1; max-width: 85%; }
+.arcana-column { display: grid; grid-template-columns: 28px 1fr 1fr; gap: 5px; margin: 5px 0; align-items: center; }
+.arcana-column select { min-width: 0; width: 100%; }
+.arcana-card-read { display: flex; align-items: start; gap: 12px; padding: 7px 0; }
+.arcana-card-read img { width: 68px; height: auto; border: 1px solid #665638; border-radius: 4px; }
+.arcana-lesson { margin: 9px 0; padding: 8px; border-left: 2px solid #bc9b62; }

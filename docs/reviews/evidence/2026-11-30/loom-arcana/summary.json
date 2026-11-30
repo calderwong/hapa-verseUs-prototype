@@ -1,0 +1,1309 @@
+{
+  "kind": "loom-arcana-playtest/1",
+  "tickBudget": 60,
+  "rows": [
+    {
+      "id": "arcana-7-tidemark-1-sunwake-2-base",
+      "seed": 7,
+      "A": "tidemark-1",
+      "B": "sunwake-2",
+      "policy": "heuristic-bot/0.2.0",
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 49,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          }
+        ]
+      },
+      "ticks": 49,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 95,
+      "supply": 50,
+      "boostedMints": 0,
+      "guardHits": 44,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "B.C1.p2",
+        "source": "F.B.major.C1.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {
+        "damage": {
+          "ability_announced": 3,
+          "ability_resolved": 3
+        }
+      },
+      "samples": [
+        {
+          "tick": 24,
+          "card": "loom.tidemark.swords-01",
+          "op": "damage",
+          "name": "Ace of Swords · The First Exact Cut"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:8d3cebd1fd5fba9ac15fd7fe8f9d3eb33281b6915d53bd9e850d3730dea4e7c2"
+    },
+    {
+      "id": "arcana-7-tidemark-1-sunwake-2-arcana",
+      "seed": 7,
+      "A": "tidemark-1",
+      "B": "sunwake-2",
+      "policy": "arcana-bot/1",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 23,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C6",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "ticks": 23,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 62,
+      "supply": 46,
+      "boostedMints": 0,
+      "guardHits": 43,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "B.C1.p2",
+        "source": "F.B.major.C1.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {
+        "formation_immediate": {
+          "ability_announced": 2,
+          "ability_resolved": 2
+        },
+        "place_row_enchantment": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        }
+      },
+      "samples": [
+        {
+          "tick": 20,
+          "card": "loom.sunwake.wands-02",
+          "op": "formation_immediate",
+          "name": "2 of Wands · The Answering Baton"
+        },
+        {
+          "tick": 21,
+          "card": "loom.tidemark.pentacles-02",
+          "op": "place_row_enchantment",
+          "name": "2 of Pentacles · Two Jobs, One First Light"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:13446657d3e99c21a934716889a34e44e667389b673cf081c5f7ab2cd8ad7be2"
+    },
+    {
+      "id": "arcana-7-sunwake-2-tidemark-1-base",
+      "seed": 7,
+      "A": "sunwake-2",
+      "B": "tidemark-1",
+      "policy": "heuristic-bot/0.2.0",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 31,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "commander_died",
+            "memberId": "A.C5.m5"
+          },
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C8",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "ticks": 31,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 69,
+      "supply": 48,
+      "boostedMints": 0,
+      "guardHits": 31,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "A.C1.p2",
+        "source": "F.A.major.C1.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {
+        "damage": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        }
+      },
+      "samples": [
+        {
+          "tick": 26,
+          "card": "loom.tidemark.swords-01",
+          "op": "damage",
+          "name": "Ace of Swords · The First Exact Cut"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:196ca01687c2e60137f9dd89c9432fb8ee2766962bec304ce88bdf92426ad865"
+    },
+    {
+      "id": "arcana-7-sunwake-2-tidemark-1-arcana",
+      "seed": 7,
+      "A": "sunwake-2",
+      "B": "tidemark-1",
+      "policy": "arcana-bot/1",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 31,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "commander_died",
+            "memberId": "A.C5.m5"
+          },
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C8",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "ticks": 31,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 69,
+      "supply": 46,
+      "boostedMints": 2,
+      "guardHits": 31,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "A.C1.p2",
+        "source": "F.A.major.C1.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {
+        "formation_immediate": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        },
+        "place_row_enchantment": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        }
+      },
+      "samples": [
+        {
+          "tick": 21,
+          "card": "loom.sunwake.wands-02",
+          "op": "formation_immediate",
+          "name": "2 of Wands · The Answering Baton"
+        },
+        {
+          "tick": 25,
+          "card": "loom.tidemark.pentacles-02",
+          "op": "place_row_enchantment",
+          "name": "2 of Pentacles · Two Jobs, One First Light"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:829a64f5bb1e1dbf835c1adc75ef06c94681b9c3d98126971e72ef5c97625eda"
+    },
+    {
+      "id": "arcana-7-tidemark-2-sunwake-1-base",
+      "seed": 7,
+      "A": "tidemark-2",
+      "B": "sunwake-1",
+      "policy": "heuristic-bot/0.2.0",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 21,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "commander_died",
+            "memberId": "A.C5.m5"
+          },
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C6",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "ticks": 21,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 57,
+      "supply": 48,
+      "boostedMints": 0,
+      "guardHits": 40,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "B.C4.p1",
+        "source": "F.B.major.C3.0",
+        "damage": 0,
+        "protection": 1
+      },
+      "uses": {},
+      "samples": [],
+      "replay": true,
+      "fingerprint": "sha256:86b8ba84cdc15b28821ffa9963026fe15ff9c0e50acd4627fbea3ef16bf52ee9"
+    },
+    {
+      "id": "arcana-7-tidemark-2-sunwake-1-arcana",
+      "seed": 7,
+      "A": "tidemark-2",
+      "B": "sunwake-1",
+      "policy": "arcana-bot/1",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 21,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "commander_died",
+            "memberId": "A.C5.m5"
+          },
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C6",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "ticks": 21,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 57,
+      "supply": 46,
+      "boostedMints": 3,
+      "guardHits": 40,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "B.C4.p1",
+        "source": "F.B.major.C3.0",
+        "damage": 0,
+        "protection": 1
+      },
+      "uses": {
+        "place_row_enchantment": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        },
+        "formation_immediate": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        }
+      },
+      "samples": [
+        {
+          "tick": 16,
+          "card": "loom.tidemark.pentacles-08",
+          "op": "place_row_enchantment",
+          "name": "8 of Pentacles · Eight Leaves in Small Batches"
+        },
+        {
+          "tick": 21,
+          "card": "loom.sunwake.pentacles-10",
+          "op": "formation_immediate",
+          "name": "10 of Pentacles · A House That Outlasts the Trip"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:999df6fb482c006339f852fcb02fbfc06b619f7d3494bf8edfa2530dd6f03499"
+    },
+    {
+      "id": "arcana-7-sunwake-1-tidemark-2-base",
+      "seed": 7,
+      "A": "sunwake-1",
+      "B": "tidemark-2",
+      "policy": "heuristic-bot/0.2.0",
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 21,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C6",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "ticks": 21,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 54,
+      "supply": 46,
+      "boostedMints": 0,
+      "guardHits": 46,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "B.C1.p2",
+        "source": "F.B.major.C1.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {},
+      "samples": [],
+      "replay": true,
+      "fingerprint": "sha256:1daaef91c09c58c2b433f8012344ac5b7c4c1880aafb92cce26d01a1085accf6"
+    },
+    {
+      "id": "arcana-7-sunwake-1-tidemark-2-arcana",
+      "seed": 7,
+      "A": "sunwake-1",
+      "B": "tidemark-2",
+      "policy": "arcana-bot/1",
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 21,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C6",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "ticks": 21,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 54,
+      "supply": 47,
+      "boostedMints": 0,
+      "guardHits": 46,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "B.C1.p2",
+        "source": "F.B.major.C1.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {
+        "formation_immediate": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        }
+      },
+      "samples": [
+        {
+          "tick": 17,
+          "card": "loom.tidemark.pentacles-06",
+          "op": "formation_immediate",
+          "name": "6 of Pentacles · Six Chits Under One Lantern"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:84a77264e2cd6c50ef1ac141087e9184967134a4cb0f1a98d4ebe1d2ff94a098"
+    },
+    {
+      "id": "arcana-19-tidemark-1-sunwake-2-base",
+      "seed": 19,
+      "A": "tidemark-1",
+      "B": "sunwake-2",
+      "policy": "heuristic-bot/0.2.0",
+      "result": {
+        "result": "unfinished",
+        "reason": "tick_budget",
+        "tick": 60
+      },
+      "ticks": 60,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 127,
+      "supply": 49,
+      "boostedMints": 0,
+      "guardHits": 32,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "B.C1.p2",
+        "source": "F.B.major.C1.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {},
+      "samples": [],
+      "replay": true,
+      "fingerprint": "sha256:e8949f07f9f8592507f436dbf8d0cb27b4801874c6374369f8895d2639eab3d3"
+    },
+    {
+      "id": "arcana-19-tidemark-1-sunwake-2-arcana",
+      "seed": 19,
+      "A": "tidemark-1",
+      "B": "sunwake-2",
+      "policy": "arcana-bot/1",
+      "result": {
+        "result": "unfinished",
+        "reason": "tick_budget",
+        "tick": 60
+      },
+      "ticks": 60,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 127,
+      "supply": 49,
+      "boostedMints": 6,
+      "guardHits": 32,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "B.C1.p2",
+        "source": "F.B.major.C1.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {
+        "formation_immediate": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        },
+        "place_row_enchantment": {
+          "ability_announced": 2,
+          "ability_resolved": 2
+        }
+      },
+      "samples": [
+        {
+          "tick": 17,
+          "card": "loom.tidemark.swords-06",
+          "op": "formation_immediate",
+          "name": "6 of Swords · Crossing with the Reading Lantern"
+        },
+        {
+          "tick": 30,
+          "card": "loom.tidemark.pentacles-02",
+          "op": "place_row_enchantment",
+          "name": "2 of Pentacles · Two Jobs, One First Light"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:f4de8c38e24788bca0d692b7ca71c10f85d6ebdba7624344c783c7027e667d3e"
+    },
+    {
+      "id": "arcana-19-sunwake-2-tidemark-1-base",
+      "seed": 19,
+      "A": "sunwake-2",
+      "B": "tidemark-1",
+      "policy": "heuristic-bot/0.2.0",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 56,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C9",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "ticks": 56,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 109,
+      "supply": 50,
+      "boostedMints": 0,
+      "guardHits": 29,
+      "firstGuard": {
+        "tick": 7,
+        "recipient": "B.C2.p1",
+        "source": "F.B.major.C3.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {},
+      "samples": [],
+      "replay": true,
+      "fingerprint": "sha256:6646a16a63fe4d862ef9de55d108f8c6a935192b31fbb1e331f24251a033936c"
+    },
+    {
+      "id": "arcana-19-sunwake-2-tidemark-1-arcana",
+      "seed": 19,
+      "A": "sunwake-2",
+      "B": "tidemark-1",
+      "policy": "arcana-bot/1",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 56,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C9",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "ticks": 56,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 109,
+      "supply": 50,
+      "boostedMints": 0,
+      "guardHits": 29,
+      "firstGuard": {
+        "tick": 7,
+        "recipient": "B.C2.p1",
+        "source": "F.B.major.C3.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {
+        "formation_immediate": {
+          "ability_announced": 2,
+          "ability_resolved": 2
+        }
+      },
+      "samples": [
+        {
+          "tick": 21,
+          "card": "loom.tidemark.swords-06",
+          "op": "formation_immediate",
+          "name": "6 of Swords · Crossing with the Reading Lantern"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:c621473298e2d900d7e4380c6ba9ea24fa5fbe713e61ae4f86265f34d8d62e7c"
+    },
+    {
+      "id": "arcana-19-tidemark-2-sunwake-1-base",
+      "seed": 19,
+      "A": "tidemark-2",
+      "B": "sunwake-1",
+      "policy": "heuristic-bot/0.2.0",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 43,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "commander_died",
+            "memberId": "A.C5.m5"
+          }
+        ]
+      },
+      "ticks": 43,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 111,
+      "supply": 47,
+      "boostedMints": 0,
+      "guardHits": 51,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "B.C4.p3",
+        "source": "F.B.major.C3.0",
+        "damage": 0,
+        "protection": 1
+      },
+      "uses": {
+        "damage": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        }
+      },
+      "samples": [
+        {
+          "tick": 18,
+          "card": "loom.tidemark.wands-03",
+          "op": "damage",
+          "name": "3 of Wands · Completion at the Last Stair"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:68ac4c77d1740de8ba3ec86abbcaeb6914738b81fca1c4bb1f195d2e2baa4dfc"
+    },
+    {
+      "id": "arcana-19-tidemark-2-sunwake-1-arcana",
+      "seed": 19,
+      "A": "tidemark-2",
+      "B": "sunwake-1",
+      "policy": "arcana-bot/1",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 43,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "commander_died",
+            "memberId": "A.C5.m5"
+          }
+        ]
+      },
+      "ticks": 43,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 111,
+      "supply": 47,
+      "boostedMints": 13,
+      "guardHits": 47,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "B.C4.p3",
+        "source": "F.B.major.C3.0",
+        "damage": 0,
+        "protection": 1
+      },
+      "uses": {
+        "formation_immediate": {
+          "ability_announced": 3,
+          "ability_resolved": 3
+        },
+        "damage": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        },
+        "place_row_enchantment": {
+          "ability_announced": 3,
+          "ability_resolved": 3
+        }
+      },
+      "samples": [
+        {
+          "tick": 17,
+          "card": "loom.tidemark.cups-02",
+          "op": "formation_immediate",
+          "name": "2 of Cups · Two Panels, One Rainstorm"
+        },
+        {
+          "tick": 18,
+          "card": "loom.tidemark.wands-03",
+          "op": "damage",
+          "name": "3 of Wands · Completion at the Last Stair"
+        },
+        {
+          "tick": 25,
+          "card": "loom.sunwake.pentacles-02",
+          "op": "place_row_enchantment",
+          "name": "2 of Pentacles · Two Hands on the Working Tray"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:c2d26ce9368e6dd21908964fd514d01d0c5d0472ce2a1d721a6ab6c2d055c599"
+    },
+    {
+      "id": "arcana-19-sunwake-1-tidemark-2-base",
+      "seed": 19,
+      "A": "sunwake-1",
+      "B": "tidemark-2",
+      "policy": "heuristic-bot/0.2.0",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 41,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "commander_died",
+            "memberId": "A.C5.m5"
+          },
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C9",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "ticks": 41,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 97,
+      "supply": 52,
+      "boostedMints": 0,
+      "guardHits": 48,
+      "firstGuard": {
+        "tick": 7,
+        "recipient": "A.C4.p2",
+        "source": "F.A.major.C3.0",
+        "damage": 0,
+        "protection": 1
+      },
+      "uses": {
+        "damage": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        }
+      },
+      "samples": [
+        {
+          "tick": 18,
+          "card": "loom.tidemark.wands-03",
+          "op": "damage",
+          "name": "3 of Wands · Completion at the Last Stair"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:b6b4bd80c01d68a27a2b5b463e7a2d7d6749d340c177f7424e9a501da9cba637"
+    },
+    {
+      "id": "arcana-19-sunwake-1-tidemark-2-arcana",
+      "seed": 19,
+      "A": "sunwake-1",
+      "B": "tidemark-2",
+      "policy": "arcana-bot/1",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 41,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C9",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "ticks": 41,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 97,
+      "supply": 49,
+      "boostedMints": 11,
+      "guardHits": 42,
+      "firstGuard": {
+        "tick": 7,
+        "recipient": "A.C4.p2",
+        "source": "F.A.major.C3.0",
+        "damage": 0,
+        "protection": 1
+      },
+      "uses": {
+        "place_row_enchantment": {
+          "ability_announced": 2,
+          "ability_resolved": 2
+        },
+        "formation_immediate": {
+          "ability_announced": 3,
+          "ability_resolved": 3
+        }
+      },
+      "samples": [
+        {
+          "tick": 16,
+          "card": "loom.tidemark.pentacles-08",
+          "op": "place_row_enchantment",
+          "name": "8 of Pentacles · Eight Leaves in Small Batches"
+        },
+        {
+          "tick": 17,
+          "card": "loom.sunwake.pentacles-10",
+          "op": "formation_immediate",
+          "name": "10 of Pentacles · A House That Outlasts the Trip"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:aa843aefe78b05c7ef0b0d39a44d0c4a314e6f1c1e8d28a10a70f883ed752e6a"
+    },
+    {
+      "id": "arcana-42-tidemark-1-sunwake-2-base",
+      "seed": 42,
+      "A": "tidemark-1",
+      "B": "sunwake-2",
+      "policy": "heuristic-bot/0.2.0",
+      "result": {
+        "result": "unfinished",
+        "reason": "tick_budget",
+        "tick": 60
+      },
+      "ticks": 60,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 95,
+      "supply": 49,
+      "boostedMints": 0,
+      "guardHits": 31,
+      "firstGuard": {
+        "tick": 7,
+        "recipient": "A.C3.p1",
+        "source": "F.A.major.C3.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {
+        "damage": {
+          "ability_announced": 2,
+          "ability_resolved": 2
+        }
+      },
+      "samples": [
+        {
+          "tick": 16,
+          "card": "loom.tidemark.swords-01",
+          "op": "damage",
+          "name": "Ace of Swords · The First Exact Cut"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:dc894ca28bbe85e2172bfb7c19091bee98e0285e174a5f97c00af5c0771cf03f"
+    },
+    {
+      "id": "arcana-42-tidemark-1-sunwake-2-arcana",
+      "seed": 42,
+      "A": "tidemark-1",
+      "B": "sunwake-2",
+      "policy": "arcana-bot/1",
+      "result": {
+        "result": "unfinished",
+        "reason": "tick_budget",
+        "tick": 60
+      },
+      "ticks": 60,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 103,
+      "supply": 51,
+      "boostedMints": 15,
+      "guardHits": 31,
+      "firstGuard": {
+        "tick": 7,
+        "recipient": "A.C3.p1",
+        "source": "F.A.major.C3.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {
+        "damage": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        },
+        "formation_immediate": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        },
+        "place_row_enchantment": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        }
+      },
+      "samples": [
+        {
+          "tick": 16,
+          "card": "loom.tidemark.swords-01",
+          "op": "damage",
+          "name": "Ace of Swords · The First Exact Cut"
+        },
+        {
+          "tick": 17,
+          "card": "loom.tidemark.swords-06",
+          "op": "formation_immediate",
+          "name": "6 of Swords · Crossing with the Reading Lantern"
+        },
+        {
+          "tick": 26,
+          "card": "loom.tidemark.pentacles-02",
+          "op": "place_row_enchantment",
+          "name": "2 of Pentacles · Two Jobs, One First Light"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:6f7429586ad9c152cadc68ea03a5f00c85f5ea223411c40fb9c7f59efb2cffa7"
+    },
+    {
+      "id": "arcana-42-sunwake-2-tidemark-1-base",
+      "seed": 42,
+      "A": "sunwake-2",
+      "B": "tidemark-1",
+      "policy": "heuristic-bot/0.2.0",
+      "result": {
+        "result": "unfinished",
+        "reason": "tick_budget",
+        "tick": 60
+      },
+      "ticks": 60,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 122,
+      "supply": 47,
+      "boostedMints": 0,
+      "guardHits": 42,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "A.C1.p2",
+        "source": "F.A.major.C1.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {
+        "damage": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        }
+      },
+      "samples": [
+        {
+          "tick": 16,
+          "card": "loom.sunwake.swords-06",
+          "op": "damage",
+          "name": "6 of Swords · Make the Instructions Bite"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:32908c6c5480b0a0c6d1b17d556ea6c74c4e3213965da3c8f2c31b53db7cf4d8"
+    },
+    {
+      "id": "arcana-42-sunwake-2-tidemark-1-arcana",
+      "seed": 42,
+      "A": "sunwake-2",
+      "B": "tidemark-1",
+      "policy": "arcana-bot/1",
+      "result": {
+        "result": "unfinished",
+        "reason": "tick_budget",
+        "tick": 60
+      },
+      "ticks": 60,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 122,
+      "supply": 47,
+      "boostedMints": 10,
+      "guardHits": 42,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "A.C1.p2",
+        "source": "F.A.major.C1.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {
+        "damage": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        },
+        "place_row_enchantment": {
+          "ability_announced": 2,
+          "ability_resolved": 2
+        },
+        "formation_immediate": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        }
+      },
+      "samples": [
+        {
+          "tick": 16,
+          "card": "loom.sunwake.swords-06",
+          "op": "damage",
+          "name": "6 of Swords · Make the Instructions Bite"
+        },
+        {
+          "tick": 21,
+          "card": "loom.sunwake.pentacles-08",
+          "op": "place_row_enchantment",
+          "name": "8 of Pentacles · Eight Stakes in the Silt"
+        },
+        {
+          "tick": 32,
+          "card": "loom.sunwake.wands-02",
+          "op": "formation_immediate",
+          "name": "2 of Wands · The Answering Baton"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:279c19d9ab4fe6f88109504e70b469baa4de452b67d0d80ad8db6620f8a2d734"
+    },
+    {
+      "id": "arcana-42-tidemark-2-sunwake-1-base",
+      "seed": 42,
+      "A": "tidemark-2",
+      "B": "sunwake-1",
+      "policy": "heuristic-bot/0.2.0",
+      "result": {
+        "result": "unfinished",
+        "reason": "tick_budget",
+        "tick": 60
+      },
+      "ticks": 60,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 122,
+      "supply": 53,
+      "boostedMints": 0,
+      "guardHits": 39,
+      "firstGuard": {
+        "tick": 7,
+        "recipient": "B.C4.p2",
+        "source": "F.B.major.C3.0",
+        "damage": 0,
+        "protection": 1
+      },
+      "uses": {
+        "damage": {
+          "ability_announced": 6,
+          "ability_resolved": 6
+        }
+      },
+      "samples": [
+        {
+          "tick": 23,
+          "card": "loom.tidemark.wands-03",
+          "op": "damage",
+          "name": "3 of Wands · Completion at the Last Stair"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:adc6d5052a77d19df2d40a5a4ce1d7c03ad5bd56fb17ad31ddd68465b7f11d5b"
+    },
+    {
+      "id": "arcana-42-tidemark-2-sunwake-1-arcana",
+      "seed": 42,
+      "A": "tidemark-2",
+      "B": "sunwake-1",
+      "policy": "arcana-bot/1",
+      "result": {
+        "result": "unfinished",
+        "reason": "tick_budget",
+        "tick": 60
+      },
+      "ticks": 60,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 122,
+      "supply": 53,
+      "boostedMints": 9,
+      "guardHits": 39,
+      "firstGuard": {
+        "tick": 7,
+        "recipient": "B.C4.p2",
+        "source": "F.B.major.C3.0",
+        "damage": 0,
+        "protection": 1
+      },
+      "uses": {
+        "formation_immediate": {
+          "ability_announced": 3,
+          "ability_resolved": 3
+        },
+        "damage": {
+          "ability_announced": 5,
+          "ability_resolved": 5
+        },
+        "place_row_enchantment": {
+          "ability_announced": 3,
+          "ability_resolved": 3
+        }
+      },
+      "samples": [
+        {
+          "tick": 21,
+          "card": "loom.sunwake.pentacles-10",
+          "op": "formation_immediate",
+          "name": "10 of Pentacles · A House That Outlasts the Trip"
+        },
+        {
+          "tick": 23,
+          "card": "loom.tidemark.wands-03",
+          "op": "damage",
+          "name": "3 of Wands · Completion at the Last Stair"
+        },
+        {
+          "tick": 39,
+          "card": "loom.sunwake.pentacles-02",
+          "op": "place_row_enchantment",
+          "name": "2 of Pentacles · Two Hands on the Working Tray"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:c424ef99015b32e754781221d17885afe157397ffa30976278bd9afcd1740300"
+    },
+    {
+      "id": "arcana-42-sunwake-1-tidemark-2-base",
+      "seed": 42,
+      "A": "sunwake-1",
+      "B": "tidemark-2",
+      "policy": "heuristic-bot/0.2.0",
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 21,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C6",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "ticks": 21,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 59,
+      "supply": 51,
+      "boostedMints": 0,
+      "guardHits": 42,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "B.C1.p2",
+        "source": "F.B.major.C1.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {},
+      "samples": [],
+      "replay": true,
+      "fingerprint": "sha256:7de6c44da5f496685a9f99d8b975ef2b27c39883bab290da7112c54e52af416d"
+    },
+    {
+      "id": "arcana-42-sunwake-1-tidemark-2-arcana",
+      "seed": 42,
+      "A": "sunwake-1",
+      "B": "tidemark-2",
+      "policy": "arcana-bot/1",
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 21,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C6",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "ticks": 21,
+      "rejectedPlans": 0,
+      "rejectedAtResolution": 0,
+      "mints": 59,
+      "supply": 51,
+      "boostedMints": 0,
+      "guardHits": 42,
+      "firstGuard": {
+        "tick": 8,
+        "recipient": "B.C1.p2",
+        "source": "F.B.major.C1.0",
+        "damage": 0,
+        "protection": 2
+      },
+      "uses": {
+        "formation_immediate": {
+          "ability_announced": 1,
+          "ability_resolved": 1
+        }
+      },
+      "samples": [
+        {
+          "tick": 17,
+          "card": "loom.tidemark.pentacles-06",
+          "op": "formation_immediate",
+          "name": "6 of Pentacles · Six Chits Under One Lantern"
+        }
+      ],
+      "replay": true,
+      "fingerprint": "sha256:c40d18697b98d7ce226d4654d43c2b728e65343316a585ebead3de0c2ceea469"
+    }
+  ]
+}
