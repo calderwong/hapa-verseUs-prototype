@@ -19,6 +19,7 @@ import { setDestination, simulateMovement, placeMembers, planRoute, planPartyRou
 import { resolveExchange, openEngagements, checkVictory, refreshEngagements, applyCardHit, killMember, applyBreaches, applyCornerHelpers, returnHelpers } from './combat.js';
 import { workError, startWork, completeWork } from './terrain.js';
 import { EMBER_OPERATION_TYPES, emberActionError, resolveEmber, emberAfterCount, emberAfterTick, emberMentorEcho } from './ember.js';
+import { emberMajorAfterEvents } from './ember-major.js';
 
 // --- the Tick boundary ------------------------------------------------------------------------
 
@@ -33,6 +34,7 @@ export function beginCount(state, ctx) {
   emit(state, events, 'tick_started', { activeColumns: state.activeColumns, period: r.period, round: r.round });
   mintAndClear(state, ctx, events);
   emberAfterCount(state, ctx, events);
+  emberMajorAfterEvents(state, ctx, events);
   state.phase = 'planning';
   return events;
 }
@@ -536,6 +538,7 @@ function finishTick(state, ctx, events) {
   refreshEngagements(state, ctx, events);
   emberAfterTick(state, ctx, events);
   emit(state, events, 'tick_finished', { parties: Object.values(state.parties).filter((p) => p.alive && !p.retired).length, members: Object.values(state.members).filter((m) => m.alive).length });
+  emberMajorAfterEvents(state, ctx, events);
 }
 
 /**
