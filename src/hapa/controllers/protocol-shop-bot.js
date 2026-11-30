@@ -1,9 +1,11 @@
+import { EmberLeagueBot } from './ember-league-bot.js';
 import { ArcanaBot } from './arcana-bot.js';
 import { commandError, projectPlan, validatePlan } from '../rules/match.js';
 import { rearrangementError } from '../rules/movement.js';
 import { shopRetryTargets } from '../rules/protocol-shop.js';
 import { supplyOf } from '../rules/economy.js';
 
+export const EMBER_MARKET_BOT_REV = 'ember-protocol-market-bot/1';
 export const MARKET_BOT_REV = 'protocol-market-bot/2';
 const nearest = (a, b) => Math.max(Math.abs(a.region.row - b.region.row), Math.abs(a.region.column - b.region.column));
 const facing = (p, e) => {
@@ -13,9 +15,14 @@ const facing = (p, e) => {
 const eligible = (state, seat) => Object.values(state.parties).filter(p => p.owner === seat && p.alive && !p.retired && state.activeColumns.includes(p.region.column));
 
 export class ProtocolShopBot extends ArcanaBot {
+  constructor(options) {
+    super(options);
+    this.emberBase = options.ember ? new EmberLeagueBot({ seat: options.seat, seed: options.seed, mode: 'dao' }) : null;
+  }
+
   plan(state, ctx) {
     const seat = this.seat, rival = seat === 'A' ? 'B' : 'A';
-    const base = super.plan(state, ctx);
+    const base = this.emberBase ? this.emberBase.plan(state, ctx) : super.plan(state, ctx);
     if (!state.shop || state.tick < 3) return base;
     const catalog = ctx.manifest.shop.cards;
     let end = base.length;
@@ -88,6 +95,6 @@ export class ProtocolShopBot extends ArcanaBot {
         return { shopPurchaseId: id, actorPartyId: p.id, target: { stackId: entry.id } };
       }
     }
-    return super.choose(req, state, ctx);
+    return this.emberBase ? this.emberBase.choose(req, state, ctx) : super.choose(req, state, ctx);
   }
 }

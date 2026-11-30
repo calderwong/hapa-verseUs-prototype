@@ -1,0 +1,291 @@
+{
+  "version": 1,
+  "bundle": "sha256:c8e2791414368cee2d120b08675c0cf05a9b4c6bceffdcfc5e8bfe186c66df53",
+  "controller": "ember-protocol-market-bot/1",
+  "tickBudget": 50,
+  "rows": [
+    {
+      "matchId": "ember-shop-7-AB-off",
+      "seed": 7,
+      "swap": false,
+      "shopOn": false,
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 22,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C4",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "firstContact": 11,
+      "nativeResolutions": 29,
+      "protocolResolutions": 0,
+      "purchased": 0,
+      "rival": 0,
+      "spentSupply": 0,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 0,
+      "bountyAwards": 0,
+      "rejected": 0,
+      "replay": "sha256:95ee979475b907432d83f98b0bbb60b96730727b657143e82ac22885e3c46fa3"
+    },
+    {
+      "matchId": "ember-shop-7-AB-on",
+      "seed": 7,
+      "swap": false,
+      "shopOn": true,
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 33,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C9",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "firstContact": 11,
+      "nativeResolutions": 41,
+      "protocolResolutions": 10,
+      "purchased": 12,
+      "rival": 7,
+      "spentSupply": 20,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 1,
+      "bountyAwards": 6,
+      "rejected": 0,
+      "replay": "sha256:d83f997dcfeeea9c59861e22fafbdbb00d2f2b018ed2c10dcada7a4f7412c6df"
+    },
+    {
+      "matchId": "ember-shop-7-BA-off",
+      "seed": 7,
+      "swap": true,
+      "shopOn": false,
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 50,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C6",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "firstContact": 15,
+      "nativeResolutions": 63,
+      "protocolResolutions": 0,
+      "purchased": 0,
+      "rival": 0,
+      "spentSupply": 0,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 0,
+      "bountyAwards": 0,
+      "rejected": 0,
+      "replay": "sha256:b28989650bb5d6b8f0344d1db43b84de5883bdaa0186e05bac70367c24d7d193"
+    },
+    {
+      "matchId": "ember-shop-7-BA-on",
+      "seed": 7,
+      "swap": true,
+      "shopOn": true,
+      "result": {
+        "result": "unfinished",
+        "reason": "tick_budget",
+        "tick": 50
+      },
+      "firstContact": 12,
+      "nativeResolutions": 53,
+      "protocolResolutions": 10,
+      "purchased": 12,
+      "rival": 10,
+      "spentSupply": 13,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 0,
+      "bountyAwards": 5,
+      "rejected": 0,
+      "replay": "sha256:59eae3a801aac1754cddc96d098047d301c0087c8a41e4b91ba581a2f39160b6"
+    },
+    {
+      "matchId": "ember-shop-11-AB-off",
+      "seed": 11,
+      "swap": false,
+      "shopOn": false,
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 32,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "commander_died",
+            "memberId": "A.C5.m5"
+          },
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C6",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "firstContact": 11,
+      "nativeResolutions": 45,
+      "protocolResolutions": 0,
+      "purchased": 0,
+      "rival": 0,
+      "spentSupply": 0,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 0,
+      "bountyAwards": 0,
+      "rejected": 0,
+      "replay": "sha256:7142c714078b8db163308ddbcba2e21de7ad23957e180cc6823b02653b755779"
+    },
+    {
+      "matchId": "ember-shop-11-AB-on",
+      "seed": 11,
+      "swap": false,
+      "shopOn": true,
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 41,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C4",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "firstContact": 11,
+      "nativeResolutions": 49,
+      "protocolResolutions": 11,
+      "purchased": 12,
+      "rival": 10,
+      "spentSupply": 18,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 1,
+      "bountyAwards": 7,
+      "rejected": 0,
+      "replay": "sha256:cb42516ff671178ddf5b5083b32c7622a014586637a5c32c5e5fdebd08b7862e"
+    },
+    {
+      "matchId": "ember-shop-11-BA-off",
+      "seed": 11,
+      "swap": true,
+      "shopOn": false,
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 22,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C4",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "firstContact": 15,
+      "nativeResolutions": 30,
+      "protocolResolutions": 0,
+      "purchased": 0,
+      "rival": 0,
+      "spentSupply": 0,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 0,
+      "bountyAwards": 0,
+      "rejected": 0,
+      "replay": "sha256:fa07a9fa6c7d23752f763c0ed2a2575ceb14258eb3b278f7463e0f04ae55b342"
+    },
+    {
+      "matchId": "ember-shop-11-BA-on",
+      "seed": 11,
+      "swap": true,
+      "shopOn": true,
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 24,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C4",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "firstContact": 12,
+      "nativeResolutions": 32,
+      "protocolResolutions": 6,
+      "purchased": 8,
+      "rival": 6,
+      "spentSupply": 16,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 0,
+      "bountyAwards": 1,
+      "rejected": 0,
+      "replay": "sha256:d1aa819b7cbcfc64090a4066a55edf58815cc577e14b20a49df5b88437e84922"
+    }
+  ]
+}

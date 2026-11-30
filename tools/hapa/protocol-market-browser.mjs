@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { ProtocolShopBot } from '../../src/hapa/controllers/protocol-shop-bot.js';
 import { createContext } from '../../src/hapa/rules/context.js';
 const pacing = process.env.HAPA_SHOP_PACING;
+const emberTest = process.env.HAPA_EMBER_SHOP_SMOKE === '1';
 const shelfTest = process.env.HAPA_SHELF_SMOKE === '1';
 const teaching = process.env.HAPA_TEACHING_SMOKE === '1';
 const sample = teaching ? { seller: 'A', id: 'infinite-sharpening-loop-second-pass' } : { seller: 'B', id: 'every-which-way' };
@@ -37,6 +38,7 @@ try{
  const begin = async () => {
    await ex('document.querySelector("#protocol-market-setup").open=true');
    if (pacing) await ex(`document.querySelector('select[aria-label="Shop purchase pacing"]').value=${JSON.stringify(pacing)}`);
+   if (emberTest) await ex(`const x=document.querySelector('select[aria-label="Shop deck source"]');x.value="ember";x.dispatchEvent(new Event('change'));`);
    await press('Start Shop match');
  };
  await begin();
@@ -48,6 +50,18 @@ try{
      assert.equal(rules.reserveCount, 2);
      assert.equal(rules.reserveUntil, 28);
    } else assert.equal(rules.purchaseInterval, 5);
+ }
+ if (emberTest) {
+   const rules = await ex(`(() => {
+     const a = window.__versus;
+     return { source: a.effective.arcana.source, A: Object.values(a.state.cards).filter(c => c.owner === 'A').map(c => c.abilityId),
+       deck: a.ctx.catalog.cards['ember-original.ember.cups-02'].lineage.creator.id,
+       shop: a.session.manifest.shop.cards['every-which-way'].creator.id };
+   })()`);
+   assert.equal(rules.source, 'ember');
+   assert.ok(rules.A.some(id => id?.startsWith('ember-original.rainbow.')));
+   assert.equal(rules.deck,'hapa:ember');
+   assert.equal(rules.shop,'hapa:loom');
  }
  const seed = await ex('window.__versus.session.manifest.randomStream.seed');
  await click('.protocol-shop-open');
@@ -90,7 +104,7 @@ try{
  assert.equal(play.purchaseId,'shop.B.every-which-way');
  await click('.ps-close');
  await click('.ready-big');
- if (pacing) {
+ if (pacing || emberTest) {
    for (let i=0; i<200; i++) {
      if (await ex('window.__versus.state.tick>=3 && !window.__versus.resolving && !window.__versus.playback')) break;
      const canPass = await ex(`[...document.querySelectorAll('button')].some(b=>!b.disabled && b.textContent.trim()==='Pass')`);
@@ -100,7 +114,7 @@ try{
    await until('window.__versus.state.tick===3 && !window.__versus.resolving && !window.__versus.playback');
    assert.equal(await ex('window.__versus.session.events.some(e=>e.type==="ability_resolved"&&e.cardId==="shop.B.every-which-way")'),true);
    assert.deepEqual(exceptions, []);
-   console.log(JSON.stringify({status:'passed',seed,pacing,verified:['setup option stamped in manifest','rival purchase','cast next Tick', ...(pacing==='interval' ? ['reopening Tick shown after buying'] : [])]}));
+   console.log(JSON.stringify({status:'passed',seed,pacing,emberTest,verified:[...(emberTest ? ['native EMBER table and minted Cards', 'separate author marks'] : []),'setup option stamped in manifest','rival purchase','cast next Tick', ...(pacing==='interval' ? ['reopening Tick shown after buying'] : [])]}));
    ws.close();
  } else {
  // The first two actions used only player controls. For the rest of the match an offline

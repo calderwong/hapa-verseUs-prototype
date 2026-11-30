@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { SHOP_CARDS, SHOP_PRESETS } from '../../../fixtures/hapa/protocol-shop.js';
 import { ARCANA_PROFILE, arcanaMatch, arcanaPreset } from '../../../fixtures/hapa/arcana/index.js';
+import { EMBER_SHOP_PRESETS, emberShopTable } from '../../../fixtures/hapa/ember-shop-table.js';
 import { readProtocolCollection } from './protocol-collection.js';
 import { readShelf, saveShelf, shelfOptions, validShelf } from './protocol-shelf.js';
 
@@ -19,6 +20,17 @@ export function protocolShopSetup(app, getSeed) {
     h('option', { value: 'open' }, 'Open market (original)'),
     h('option', { value: 'interval' }, 'Five-Tick gap per buyer (experiment)'),
     h('option', { value: 'reserve' }, 'Last two offers open at Tick 28 (experiment)'));
+  const cardTable = h('select', { 'aria-label': 'Shop deck source' },
+    h('option', { value: 'loom' }, 'Loom · Tidemark / Sunwake (original)'),
+    h('option', { value: 'ember' }, 'EMBER · Rainbow / EMBER (compatibility sandbox)'));
+  const emberSeat = seat => h('select', { 'aria-label': `Seat ${seat} EMBER preset` },
+    ...EMBER_SHOP_PRESETS.map((s,i) => h('option', { value: s.id, selected: i === (seat === 'A' ? 0 : 2) }, s.title)));
+  const emberA = emberSeat('A'), emberB = emberSeat('B');
+  const emberSetup = h('div', { class: 'ps-ember-setup' },
+    h('label', {}, 'Seat A deck ', emberA), h('label', {}, 'Seat B deck ', emberB),
+    h('p', { class: 'small dim' }, 'EMBER 🔥 authored the board decks; Loom 🧵 authored the shop stock. Optional deck art is separate from match rules.'));
+  emberSetup.hidden = true;
+  cardTable.onchange = () => { emberSetup.hidden = cardTable.value !== 'ember'; };
   const status = h('p', { class: 'small', role: 'status' });
   const start = h('button', { class: 'primary' }, 'Start Shop match');
 
@@ -71,8 +83,9 @@ export function protocolShopSetup(app, getSeed) {
     h('summary', {}, 'Protocol Shop ', h('span', { class: 'small' }, '🧵 · Experimental')),
     h('p', { class: 'small' }, 'Bring one shared shelf per seat. Both sides can shop from both; a bought card is gone from that shelf for the match. Your board still makes the Supply.'),
     h('div', { class: 'arcana-seats' }, setupSeat('A', idList[0]), setupSeat('B', idList[1])),
-    h('label', {}, 'Players ', mode), h('label', {}, 'Pacing ', pacing), h('div', { class: 'row' }, start),
-    h('p', { class: 'small dim' }, 'Rival-shelf cards from completed games join the buyer’s local seat collection. Concessions, abandoned games and bot seats don’t unlock cards. Uses the Arcana board and starter spreads.'),
+    h('label', {}, 'Players ', mode), h('label', {}, 'Pacing ', pacing),
+    h('label', {}, 'Board decks ', cardTable), emberSetup, h('div', { class: 'row' }, start),
+    h('p', { class: 'small dim' }, 'Rival-shelf cards from completed games join the buyer’s local seat collection. Concessions, abandoned games and bot seats don’t unlock cards. Shop cards and board decks remain separate.'),
     status);
   start.onclick = async () => {
     const offers = Object.fromEntries(seats.map(s => [s, selections[s]()]));
@@ -85,7 +98,8 @@ export function protocolShopSetup(app, getSeed) {
       mode.value === 'watch' ? { A: 'bot', B: 'bot' } : { A: 'human', B: 'bot' };
     try {
       await app.startMatch({ profileId: ARCANA_PROFILE, seed: getSeed(), seats: seating,
-        arcana: arcanaMatch(arcanaPreset('tidemark-1'), arcanaPreset('sunwake-2')),
+        arcana: cardTable.value === 'ember' ? emberShopTable(emberA.value, emberB.value)
+          : arcanaMatch(arcanaPreset('tidemark-1'), arcanaPreset('sunwake-2')),
         shop: { ...(pacing.value === 'reserve' ? { version: 3, reserveCount: 2, reserveUntil: 28 } :
           pacing.value === 'interval' ? { version: 2, purchaseInterval: 5 } : { version: 1 }),
           offers, cards: SHOP_CARDS }, table: { avatarId: null, songIds: [] } });

@@ -41,7 +41,7 @@ import { arcanaTable, arcanaAtlasURL } from './arcana-table.js';
 import { protocolShopSetup } from './protocol-shop-setup.js';
 import { protocolShopView, protocolShopResponses } from './protocol-shop-view.js';
 import { settleProtocolCollection } from './protocol-collection.js';
-import { ProtocolShopBot, MARKET_BOT_REV } from '../controllers/protocol-shop-bot.js';
+import { ProtocolShopBot, MARKET_BOT_REV, EMBER_MARKET_BOT_REV } from '../controllers/protocol-shop-bot.js';
 import { ARCANA_MARK, ARCANA_PROFILE, originalArcana } from '../../../fixtures/hapa/arcana/index.js';
 import { ArcanaBot, ARCANA_BOT_REV } from '../controllers/arcana-bot.js';
 import { ROSTER, loadRoster, saveRoster, selectAvatar, resolveChoice, statusOf, soundOf } from './roster.js';
@@ -426,7 +426,7 @@ export class VersusApp {
     this.view?.sites.clearEffects();
     await loadCharacterKit(); // crowns, helmets and the guard preset are kit parts
     await loadRenditions(); // optional local card faces; placeholders otherwise
-    if (arcana) await loadArcanaRenditions(Object.values(arcana.decks).flatMap(d => [...Object.values(d.bindings), ...Object.values(d.majors)]));
+    if (arcana && arcana.source !== 'ember') await loadArcanaRenditions(Object.values(arcana.decks).flatMap(d => [...Object.values(d.bindings), ...Object.values(d.majors)]));
     if (gen !== this.generation) return; // a newer New match replaced this one while loading
     const fx = fixture ? UI_FIXTURES[fixture] : null;
     this._onlineUnsub?.();
@@ -462,7 +462,7 @@ export class VersusApp {
       profileId = profile.id;
       this.session = createSession({
         matchId: `local-${profileId}-${seed}-${Date.now().toString(36)}`, profile, catalog: arcana?.catalog ?? localCatalog(), decks: arcana?.decks ?? localDecks(profile), seed, allocationPolicies: policies, ...(shop ? { shop } : {}),
-        controllers: Object.fromEntries(['A', 'B'].map((s) => [s, { type: seats[s], revision: seats[s] !== 'bot' ? 'ui/0.2.0' : shop ? MARKET_BOT_REV : arcana ? ARCANA_BOT_REV : this._modelSeat(seats, table, fixture) === s ? `${MODEL_CONTROLLER_REVISION}+heuristic-bot/0.2.0` : 'heuristic-bot/0.2.0' }])),
+        controllers: Object.fromEntries(['A', 'B'].map((s) => [s, { type: seats[s], revision: seats[s] !== 'bot' ? 'ui/0.2.0' : shop ? (arcana?.source === 'ember' ? EMBER_MARKET_BOT_REV : MARKET_BOT_REV) : arcana ? ARCANA_BOT_REV : this._modelSeat(seats, table, fixture) === s ? `${MODEL_CONTROLLER_REVISION}+heuristic-bot/0.2.0` : 'heuristic-bot/0.2.0' }])),
       });
     }
     this.ctx = this.session.ctx;
@@ -473,7 +473,7 @@ export class VersusApp {
     this.effective = { seats: { ...seats }, seed, profileId: fixture ? null : profileId, fixture, arcana };
     this._protocolSettlement = null;
     this.bots = {};
-    for (const s of ['A', 'B']) if (seats[s] === 'bot') this.bots[s] = new (shop ? ProtocolShopBot : arcana ? ArcanaBot : HeuristicBot)({ seat: s, seed: seed * 2 + (s === 'A' ? 1 : 2) });
+    for (const s of ['A', 'B']) if (seats[s] === 'bot') this.bots[s] = new (shop ? ProtocolShopBot : arcana ? ArcanaBot : HeuristicBot)({ seat: s, seed: seed * 2 + (s === 'A' ? 1 : 2), ember: arcana?.source === 'ember' });
     const ms = arcana ? null : this._modelSeat(seats, table, fixture);
     this.deciders = ms ? { [ms]: new ModelDecider({ seat: ms, avatarId: table.avatarId, identityRevision: 'red-v1.0', deadlines: table.deadlines }) } : {};
     this.viewSeat = seats.A === 'human' ? 'A' : seats.B === 'human' ? 'B' : 'A';
@@ -1446,6 +1446,10 @@ export class VersusApp {
         if (op === 'damage') { t.step = 'target'; this._toast('Now click an enemy member in an adjacent territory'); }
         else if (op === 'place_row_enchantment') { t.step = 'row'; this._toast('Now click a territory in an enemy-half Mana row'); }
         else if (op === 'formation_immediate') { t.step = 'facing'; }
+        else if (['vow_intercept', 'hypothesis_mark', 'rooted_choice', 'bank_heat', 'mentor_link', 'charter_boundary', 'shadow_watch', 'legacy_transfer'].includes(op)) {
+          if (this._addCommand(seat, { type: 'play_ability', cardId: t.cardId, actorPartyId: t.actorPartyId, target: {}, burns: this._autoBurns(seat, def, t.cardId) })) this._toast(`${def.title} planned — original EMBER rite`);
+          this.tool = null;
+        }
         this._renderAll(); return;
       }
       if (t.step === 'target' && pick.member) {
@@ -3236,7 +3240,9 @@ export class VersusApp {
    */
   _cardPanel(card) {
     const s = this.state, def = activeCatalog.cards[card.abilityId], seat = card.owner;
-    const tarot = originalArcana(def) ? def.tarot : null;
+    const loomTarot = originalArcana(def);
+    const emberTarot = def?.lineage?.creator?.id === 'hapa:ember' && def?.tarot;
+    const tarot = loomTarot || emberTarot ? def.tarot : null;
     const mine = seat === this.viewSeat && this.seats[seat] === 'human';
     const plannedUse = this._plannedCardIds(seat).has(card.id) ? this._plannedUse(seat, card.id) : null;
     const slotCol = String(card.column), inSlot = s.players[seat].bank.minor[slotCol] === card.id;
@@ -3289,8 +3295,8 @@ export class VersusApp {
       def ? h('p', { class: 'small' }, def.text, def.cost?.mana && Object.keys(def.cost.mana).length ? h('span', { class: 'dim' }, ` Cost: ${fmtMana(def.cost.mana)}${def.cost.consumeSourceInstance ? ', consumes this Card' : ''}.`) : null) : null,
       tarot ? h('div', { class: 'arcana-lesson small' },
         h('i', {}, tarot.flavor), h('p', {}, tarot.lesson),
-        h('span', {}, ARCANA_MARK, ' · '),
-        h('a', { href: arcanaAtlasURL(def), target: '_blank', rel: 'noopener noreferrer' }, 'Explore its Hapa node')) : null,
+        h('span', {}, loomTarot ? ARCANA_MARK : 'EMBER 🔥'),
+        loomTarot ? h('a', { href: arcanaAtlasURL(def), target: '_blank', rel: 'noopener noreferrer' }, ' · Explore its Hapa node') : null) : null,
       actions,
       h('details', { class: 'details' }, h('summary', {}, 'Details'),
         h('div', { class: 'kv' },
@@ -3298,7 +3304,7 @@ export class VersusApp {
           h('span', {}, major ? 'Placed' : 'Minted'), h('span', {}, major ? 'At match setup' : `Tick ${card.tick}${card.frontierParty ? ` from ${partyName(s, card.frontierParty)}` : ''}${card.blocker ? `, cut at ${card.blocker}` : ''}`),
           h('span', {}, 'Definition'), h('span', {}, `${card.ability} · creator ${def?.lineage?.creator?.label ?? def?.lineage?.creator?.id ?? '—'}${def?.lineage?.parents?.length ? ` · derived from ${def.lineage.parents.map((p) => (typeof p === 'string' ? p : `${p.id}@${p.revision}`)).join(', ')}` : ''}`)),
         card.pips?.length ? h('div', { class: 'small' }, 'Mana provenance: ', ...card.pips.map((p) => h('span', { class: `chip c-${p.color}` }, `R${p.row}:${COLOR_LETTER[p.color]}${p.amount}`))) : null,
-        art ? h('div', { class: 'artcredit small' }, h('span', { class: 'dim' }, `Face: “${art.title}” from the ${art.deck} (${tarot ? "bundled Arcana art" : "local rendition"}; art never affects play)`))
+        art ? h('div', { class: 'artcredit small' }, h('span', { class: 'dim' }, `Face: “${art.title}” from the ${art.deck} (${loomTarot ? "bundled Arcana art" : "local rendition"}; art never affects play)`))
           : h('p', { class: 'dim small' }, 'Face: procedural placeholder (no local rendition for this rank and suit; play is identical)')));
   }
 

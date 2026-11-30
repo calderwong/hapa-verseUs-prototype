@@ -28,10 +28,11 @@ export async function loadRenditions(base = import.meta.env?.BASE_URL ?? '/') {
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) throw new Error('no renditions');
     loaded.index = await res.json();
   } catch {
-    loaded.index = { entries: {}, source: null };
+    loaded.index = { entries: {}, definitions: {}, source: null };
     return loaded.index;
   }
-  const waits = Object.entries(loaded.index.entries).map(([key, e]) => new Promise((resolve) => {
+  const files = [...Object.entries(loaded.index.entries ?? {}), ...Object.entries(loaded.index.definitions ?? {}).map(([id,e]) => ['def:'+id,e])];
+  const waits = files.map(([key, e]) => new Promise((resolve) => {
     const img = new Image();
     img.onload = () => { loaded.images.set(key, img); resolve(); };
     img.onerror = () => resolve(); // a missing face falls back to the placeholder
@@ -49,7 +50,14 @@ export function renditionFor(card, definition) {
     return { key: id, img: imgArcana, url: imgArcana.src, title: definition.title,
       sourceCardId: id, deck: ARCANA_TITLES[definition.tarot.deck], owner: ARCANA_MARK };
   }
-  if (!card || card.category === 'major' || !card.suit || !card.rank) return null;
+  if (!card) return null;
+  const defKey = definition?.lineage?.creator?.id === 'hapa:ember' ? definition.id : null;
+  const custom = defKey ? loaded.index?.definitions?.[defKey] : null;
+  const customImg = defKey ? loaded.images.get('def:'+defKey) : null;
+  if (custom && customImg) return { key:'def:'+defKey, img:customImg, url:customImg.src, title:custom.title ?? definition.title,
+    sourceCardId:defKey, deck:custom.deck ?? definition.tarot?.deck ?? 'EMBER Original', owner:'EMBER 🔥' };
+  if (defKey) return null; // Missing EMBER art is a placeholder, never a Loom or generic borrowed face.
+  if (card.category === 'major' || !card.suit || !card.rank) return null;
   const key = `${card.suit}-${card.rank}`;
   const e = loaded.index?.entries?.[key];
   const img = loaded.images.get(key);

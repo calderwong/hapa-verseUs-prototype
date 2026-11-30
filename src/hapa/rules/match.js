@@ -19,6 +19,8 @@ import { setDestination, simulateMovement, placeMembers, planRoute, planPartyRou
 import { resolveExchange, openEngagements, checkVictory, refreshEngagements, applyCardHit, killMember, applyBreaches, applyCornerHelpers, returnHelpers } from './combat.js';
 import { workError, startWork, completeWork } from './terrain.js';
 import { quoteShopPurchase, purchaseFromShop, shopPlayError, shopRecord, shopRetryTargets, recordShopCounter, readyTick } from './protocol-shop.js';
+import { EMBER_OPERATION_TYPES, emberActionError, resolveEmber, emberAfterCount, emberAfterTick, emberMentorEcho } from './ember.js';
+import { emberMajorAfterEvents } from './ember-major.js';
 
 // --- the Tick boundary ------------------------------------------------------------------------
 
@@ -32,6 +34,8 @@ export function beginCount(state, ctx) {
   const r = roundOf(ctx.profile, state.tick);
   emit(state, events, 'tick_started', { activeColumns: state.activeColumns, period: r.period, round: r.round });
   mintAndClear(state, ctx, events);
+  emberAfterCount(state, ctx, events);
+  emberMajorAfterEvents(state, ctx, events);
   state.phase = 'planning';
   return events;
 }
@@ -158,6 +162,7 @@ function abilityError(state, ctx, seat, cmd, timing) {
     if (!['N', 'S', 'E', 'W'].includes(cmd.target?.facing)) return 'choose a facing';
     // Wheel Formation changes duration only: contact restrictions are checked when it resolves
   }
+  if (EMBER_OPERATION_TYPES.includes(op?.type)) return emberActionError(state, ctx, seat, actor, op, planPayment(pool, def.cost?.mana ?? {}).remaining);
   return null;
 }
 
@@ -384,6 +389,9 @@ function resolveEntry(state, ctx, events, entry) {
       placeMembers(state, ctx, actor);
       emit(state, events, 'formation_changed', { partyId: actor.id, facing: actor.facing, cause: entry.cardId, immediate: true });
       rebuildContacts(state, ctx, events, actor);
+      emberMentorEcho(state, ctx, events, actor, actor.facing, rearrangementError, placeMembers, rebuildContacts);
+    } else if (EMBER_OPERATION_TYPES.includes(op.type)) {
+      resolveEmber(state, ctx, events, entry, op);
     } else if (op.type === 'place_row_enchantment') {
       const row = entry.target.row;
       state.players[entry.seat].bank.rows[String(row)] = entry.cardId;
@@ -628,7 +636,9 @@ function finishTick(state, ctx, events) {
   }
   completeWork(state, ctx, events);
   refreshEngagements(state, ctx, events);
+  emberAfterTick(state, ctx, events);
   emit(state, events, 'tick_finished', { parties: Object.values(state.parties).filter((p) => p.alive && !p.retired).length, members: Object.values(state.members).filter((m) => m.alive).length });
+  emberMajorAfterEvents(state, ctx, events);
 }
 
 /**
