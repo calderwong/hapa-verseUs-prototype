@@ -197,3 +197,9 @@ npm run league:ember -- --seeds 3,5 --ticks 72 --out .data/ember-league/01
 ```
 
 The source reports and replays are retained in [the GitHub Actions artifact](https://github.com/calderwong/hapa-verseUs-prototype/actions/runs/46405655440). Current next design questions: [self-contained Red and Yellow abilities](https://github.com/calderwong/hapa-verseUs-prototype/issues/15), and [all-44 Major trigger accessibility plus a held-out rematch](https://github.com/calderwong/hapa-verseUs-prototype/issues/16). Existing V1 Card definition hashes remain unchanged.
+
+## EMBER V2 — Playable Dao rebalancing and verified holdout
+
+The [versioned EMBER V2 tuning](docs/cards/ember-v2-playable-update.md) adds self-contained **Red Love Aegis** and **Yellow Fellowship training**, fixes five dependent original Tarot trials, and retains the other 120/156 V1 definitions byte-for-byte. No Pink, no Loom borrowed card mechanics, no default match modifications. See the complete [V2 native bundle](fixtures/hapa/ember-v2-complete.verseus-bundle.json), [four V2 setups](fixtures/hapa/ember-v2-complete-setups.json), and [all 44 Major accessibility classifications](docs/cards/ember-v2-major-accessibility-matrix.md).
+
+**League 02:** A [pre-registered matched holdout](docs/reviews/2026-11-30-ember-league-02-v2.md) on seeds 7,11 verified 32/32 replays with zero illegal actions. V2 Red actually mitigated hits, Yellow both transferred existing Supply and produced a trained defense, and the policy displaced far fewer movement orders. **Blue and Orange were never selected by the revised heuristic**, so this is an evidence-backed playable iteration, **not** a balanced full-color competitive format. Reproduce with `npm run league:ember:v2 -- --seeds 7,11 --ticks 72`. V1 remains available with its own bundle and controller.
