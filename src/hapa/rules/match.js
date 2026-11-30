@@ -157,7 +157,7 @@ function abilityError(state, ctx, seat, cmd, timing) {
     if (!['N', 'S', 'E', 'W'].includes(cmd.target?.facing)) return 'choose a facing';
     // Wheel Formation changes duration only: contact restrictions are checked when it resolves
   }
-  if (EMBER_OPERATION_TYPES.includes(op?.type)) return emberActionError(state, ctx, seat, actor, op, pool);
+  if (EMBER_OPERATION_TYPES.includes(op?.type)) return emberActionError(state, ctx, seat, actor, op, planPayment(pool, def.cost?.mana ?? {}).remaining);
   return null;
 }
 
