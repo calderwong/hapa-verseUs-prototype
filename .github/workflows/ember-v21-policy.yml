@@ -1,0 +1,39 @@
+name: EMBER League 03 — Blue Orange policy coverage
+on:
+  pull_request:
+    paths:
+      - 'src/hapa/controllers/ember-league-v21-bot.js'
+      - 'tools/hapa/ember-v21-league.mjs'
+      - 'tests/hapa/ember-v21.test.js'
+      - 'tools/hapa/experiments/ember-v21-policy-coverage.md'
+      - '.github/workflows/ember-v21-policy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Source syntax
+        run: |
+          node --check src/hapa/controllers/ember-league-v21-bot.js
+          node --check tools/hapa/ember-v21-league.mjs
+          node --check tests/hapa/ember-v21.test.js
+      - name: Identical native catalog / replay gate
+        run: |
+          node --test tests/hapa/ember-v21.test.js tests/hapa/ember-v2.test.js
+      - name: Fresh heldout seeds 13,17, same V2 cards, 32 mirrored matches
+        run: npm run league:ember:v21 -- --seeds 13,17 --ticks 72 --out .data/ember-league/03
+      - name: Archive full match and policy decision evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ember-league-03-${{ github.sha }}
+          path: .data/ember-league/03
+          if-no-files-found: warn
+          retention-days: 30
