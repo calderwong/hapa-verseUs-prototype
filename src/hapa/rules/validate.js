@@ -124,6 +124,7 @@ export const OPERATION_SCHEMAS = Object.freeze({
   ember_major_trial: { required: { index: int(0, 21), deck: oneOf(['rainbow', 'ember']), rewardSupply: int(1, 2) }, optional: {} },
   vow_aegis_v2: { required: { defense: int(1, 2), exposure: int(1, 1), durationTicks: int(1, 2) }, optional: {} },
   mentor_drill_v2: { required: { supplyUnits: int(1, 1), defense: int(1, 1) }, optional: {} },
+  ember_major_trial_v2: { required: { index: int(0, 21), deck: oneOf(['rainbow', 'ember']), rewardSupply: int(1, 2) }, optional: {} },
   excavate: { required: {}, optional: {} },
   fill: { required: {}, optional: {} },
 });
