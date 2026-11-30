@@ -77,12 +77,12 @@ export function quoteShopPurchase(state, ctx, seat, cmd) {
   if (!def) return { error: 'unknown offer' };
   const rules = ctx.manifest.shop;
   if (rules.version === 3 && state.tick < rules.reserveUntil && offers.length <= rules.reserveCount) {
-    return { error: `Final ${rules.reserveCount} offers on this shelf open on Tick ${rules.reserveUntil}` };
+    return { error: `Final ${rules.reserveCount} offers on this shelf open on Tick ${rules.reserveUntil}`, opensOnTick: rules.reserveUntil };
   }
   const interval = ctx.manifest.shop.version === 2 ? ctx.manifest.shop.purchaseInterval : 0;
   const last = state.shop.owned[seat].at(-1);
   if (interval && last && state.tick < last.tick + interval) {
-    return { error: `Shop reopens for you on Tick ${last.tick + interval}` };
+    return { error: `Shop reopens for you on Tick ${last.tick + interval}`, opensOnTick: last.tick + interval };
   }
   let supply = 0;
   if (cmd.supplyCardId != null) {

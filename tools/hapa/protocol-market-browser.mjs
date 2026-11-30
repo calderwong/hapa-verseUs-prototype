@@ -7,6 +7,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { ProtocolShopBot } from '../../src/hapa/controllers/protocol-shop-bot.js';
 import { createContext } from '../../src/hapa/rules/context.js';
+const pacing = process.env.HAPA_SHOP_PACING;
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:5199/versus.html?debug=1');
 assert.equal(url.origin.startsWith('http://127.0.0.1:'), true, 'Use the local dev or preview server');
 assert.equal(url.searchParams.has('debug'), true);
@@ -32,10 +33,19 @@ try{
  const click = sel => ex(`document.querySelector(${JSON.stringify(sel)}).click()`);
  const begin = async () => {
    await ex('document.querySelector("#protocol-market-setup").open=true');
+   if (pacing) await ex(`document.querySelector('select[aria-label="Shop purchase pacing"]').value=${JSON.stringify(pacing)}`);
    await press('Start Shop match');
  };
  await begin();
  await until('window.__versus.session?.state.tick===1 && window.__versus.el.overlay.hidden && document.querySelector(".protocol-shop-open")');
+ if (pacing) {
+   const rules = await ex('window.__versus.session.manifest.shop');
+   assert.equal(rules.version, pacing === 'reserve' ? 3 : 2);
+   if (pacing === 'reserve') {
+     assert.equal(rules.reserveCount, 2);
+     assert.equal(rules.reserveUntil, 28);
+   } else assert.equal(rules.purchaseInterval, 5);
+ }
  const seed = await ex('window.__versus.session.manifest.randomStream.seed');
  await click('.protocol-shop-open');
  await click('[data-focus-key="offer-B-every-which-way"]');
@@ -55,12 +65,29 @@ try{
  assert.equal(await ex('window.__versus.state.shop.owned.A[0].defId'),'every-which-way');
  assert.equal(await ex('localStorage.getItem("hapa-versus.protocol-collection.v1")'),null);
  await click('.protocol-shop-open');
+ if (pacing === 'interval') {
+   await click('[data-focus-key="offer-B-continuity-directive"]');
+   assert.match(await ex('document.querySelector(".ps-detail").textContent'),/Shop reopens for you on Tick 6/);
+ }
  await click('[data-focus-key="owned-shop.B.every-which-way"]');
  await press('Add play order');
  const play = await ex('window.__versus.plans.A.find(o=>o.type==="shop_play")');
  assert.equal(play.purchaseId,'shop.B.every-which-way');
  await click('.ps-close');
  await click('.ready-big');
+ if (pacing) {
+   for (let i=0; i<200; i++) {
+     if (await ex('window.__versus.state.tick>=3 && !window.__versus.resolving && !window.__versus.playback')) break;
+     const canPass = await ex(`[...document.querySelectorAll('button')].some(b=>!b.disabled && b.textContent.trim()==='Pass')`);
+     if (canPass) await press('Pass');
+     await delay(100);
+   }
+   await until('window.__versus.state.tick===3 && !window.__versus.resolving && !window.__versus.playback');
+   assert.equal(await ex('window.__versus.session.events.some(e=>e.type==="ability_resolved"&&e.cardId==="shop.B.every-which-way")'),true);
+   assert.deepEqual(exceptions, []);
+   console.log(JSON.stringify({status:'passed',seed,pacing,verified:['setup option stamped in manifest','rival purchase','cast next Tick', ...(pacing==='interval' ? ['reopening Tick shown after buying'] : [])]}));
+   ws.close();
+ } else {
  // The first two actions used only player controls. For the rest of the match an offline
  // planner proposes A's ordinary commands; submit them through the same public-plan gate.
  const planner = new ProtocolShopBot({ seat: 'A', seed: seed * 2 + 1 });
@@ -101,6 +128,7 @@ try{
  console.log(JSON.stringify({status:'passed',seed,witness,verified:['reduced motion', 'rival shelf', 'real mint debit', 'cast following Tick','completed match persistence','owned card offered in next setup']}));
  assert.deepEqual(exceptions, []);
  ws.close();
+ }
 } finally {
   if (child.exitCode === null && child.signalCode === null) {
     const exited = new Promise(resolve => child.once('exit', resolve));

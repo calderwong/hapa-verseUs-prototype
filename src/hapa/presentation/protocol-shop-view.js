@@ -149,7 +149,7 @@ export function protocolShopView(app) {
           const mana = Object.values(c.mana ?? {}).reduce((n, x) => n + x, 0);
           const provenance = `C${c.localColumn}${c.tick != null ? ', Tick ' + c.tick : ''}`;
           return h('option', { value: c.id, selected: c.id === selected },
-            `${provenance} · ${fmt(c.supply / app.ctx.U)} Supply${mana ? ' · forfeits ' + mana + ' Mana' : ''}${q.error ? ' · too little' : ''}`);
+            `${provenance} · ${fmt(c.supply / app.ctx.U)} Supply${mana ? ' · forfeits ' + mana + ' Mana' : ''}${q.error && !q.opensOnTick ? ' · too little' : ''}`);
         }));
       const q = quote(selected);
       const token = tokens.find(c => c.id === selected);
