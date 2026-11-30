@@ -56,6 +56,13 @@ export const MAJOR_TRIALS = Object.freeze({
     ['tick_finished', 'cycle_two'],         // 21 World: complete two nine-Tick cycles
   ],
 });
+/** V2 replaces only the Tarot conditions dependent on V1 Card types absent from
+ * standalone V2 decks. Every V1 card and condition retains its original rule. */
+export const MAJOR_V2_OVERRIDES = Object.freeze({
+  rainbow: { 5: ['ember_v2_training_started','any'], 6: ['ember_v2_aegis_placed','any'], 17: ['ember_v2_training_matured','any'] },
+  ember: { 5: ['ember_v2_training_matured','any'], 6: ['ember_v2_hit_mitigated','any'] },
+});
+const trial = (deck,index,version=1)=>version===2?(MAJOR_V2_OVERRIDES[deck]?.[index]??MAJOR_TRIALS[deck]?.[index]):MAJOR_TRIALS[deck]?.[index];
 const PASSIVE_EVENTS = new Set(['tick_started', 'tick_finished']);
 const reach = (g, e) => {
   if (g === 'any') return true;
@@ -73,8 +80,8 @@ const reach = (g, e) => {
   if (g === 'moved') return e.moved === true;
   return false;
 };
-export const trialDescription = (deck, index) => {
-  const [event, gate] = MAJOR_TRIALS[deck]?.[index] ?? [];
+export const trialDescription = (deck, index, version = 1) => {
+  const [event, gate] = trial(deck,index,version) ?? [];
   if (!event) throw new Error('unknown EMBER Major trial');
   return { event, gate };
 };
@@ -83,8 +90,12 @@ export const trialDescription = (deck, index) => {
 export function registerEmberMajor(state, seat, cardId, column, op) {
   if (!MAJOR_TRIALS[op.deck]?.[op.index]) throw new Error('invalid EMBER Major trial');
   state.emberMajorTrials ??= [];
-  state.emberMajorTrials.push({ seat, cardId, column, deck: op.deck, index: op.index,
-    rewardSupply: op.rewardSupply, awakened: false });
+  const entry = { seat, cardId, column, deck: op.deck, index: op.index,
+    rewardSupply: op.rewardSupply, awakened: false };
+  // Do not add fields to V1 trials: their historical canonical match fingerprints
+  // must remain byte-identical. Only the new V2 standards record a version tag.
+  if (op.type === 'ember_major_trial_v2') entry.trialVersion = 2;
+  state.emberMajorTrials.push(entry);
 }
 const seatOfEvent = (state, e) => {
   if (e.seat) return e.seat;
@@ -116,7 +127,7 @@ export function emberMajorAfterEvents(state, ctx, events) {
   const observed = [...events];
   for (const m of [...state.emberMajorTrials].sort((a,b)=>a.cardId<b.cardId?-1:a.cardId>b.cardId?1:0)) {
     if (m.awakened) continue;
-    const [event, gate] = MAJOR_TRIALS[m.deck][m.index];
+    const [event, gate] = trial(m.deck,m.index,m.trialVersion??1);
     const matching = observed.find((e) => e.type === event && reach(gate,e) && (
       PASSIVE_EVENTS.has(e.type) || ((seatOfEvent(state,e) === m.seat) && (columnOfEvent(state,e) == null || columnOfEvent(state,e) === m.column))
     ));

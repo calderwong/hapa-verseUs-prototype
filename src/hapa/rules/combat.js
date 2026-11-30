@@ -15,6 +15,7 @@ import { FACINGS, slotOffset } from './geometry.js';
 import { livingMembers, other } from './state.js';
 import { touchingPairs, contactTolerance, engagementBetween, placeMembers as placeAll, speedOf } from './movement.js';
 import { emberProtectionLayers, emberExposureLayers, emberRedirectCardHit } from './ember.js';
+import { emberV2Protection, emberV2AuditHits } from './ember-v2.js';
 
 const FRONT_SLOTS = [1, 2, 3], SIDE_SLOTS = [4, 6], REAR_SLOTS = [7, 8, 9];
 
@@ -55,7 +56,7 @@ function partyLayers(state, ctx, party, channel, face) {
     const applies = eff.scope === 'bound_party' ? eff.boundParty === party.id : eff.scope === 'column_parties' ? party.region.column === eff.column : false;
     if (applies) layers.push({ id: eff.id, stage: eff.stage ?? 'add', value: eff.amount, ratio: eff.ratio, min: eff.min, max: eff.max, createdSeq: eff.createdSeq ?? 0, dependsOn: eff.dependsOn, source: eff.id, kind: eff.definition, scope: eff.scope });
   }
-  layers.push(...emberProtectionLayers(state, party, channel));
+  layers.push(...emberProtectionLayers(state, party, channel), ...emberV2Protection(state, party, channel));
   return layers;
 }
 
@@ -315,6 +316,7 @@ export function resolveExchange(state, ctx, events, batch, cause) {
   } else {
     for (const [mid, hp] of Object.entries(projected)) state.members[mid].hp = hp;
   }
+  emberV2AuditHits(state, ctx, events, records);
   emit(state, events, 'exchange', {
     cause, engagements: batch.map((b) => b.engagement.id), first: batch.map((b) => b.first),
     mode: { protection: mode.protection, allocation: mode.allocation, health: mode.health },
