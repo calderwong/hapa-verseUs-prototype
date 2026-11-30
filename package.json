@@ -14,6 +14,7 @@
     "experiment": "node tools/hapa/experiment.mjs",
     "league:ember": "node tools/hapa/ember-league.mjs",
     "league:ember:v2": "node tools/hapa/ember-v2-league.mjs",
+    "league:ember:v21": "node tools/hapa/ember-v21-league.mjs",
     "replay": "node tools/hapa/replay.mjs",
     "peers": "node tools/hapa/peers.mjs",
     "art:sync": "node tools/hapa/sync-tarot-art.mjs",
