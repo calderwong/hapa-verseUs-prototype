@@ -25,7 +25,7 @@ Each of the 22 traditional Major archetypes has a different observable trigger (
 - Majors only awaken from **actual in-game events**, not text descriptions, hidden model reasoning, or self-asserted research.
 - **One-shot** once awakened, not a renewable infinite economic loop; original Card still appears in the historical catalog and setup record.
 - Major cards are included in the native bundles but **not installed by default**. Importing a bundle makes definitions available; the seat's setup explicitly selects four Majors in addition to nine Minor bindings. Both players must agree to the catalog hash for a multiplayer match.
-- **Art is linked to the independent EMBER Original Tarot collection** in the Hapa Ecosystem Explorer. Game code currently falls back to the existing art-rendition/placeholder workflow until these original high-quality WEBP renders are packaged as local game media. The art metadata and ownership do not affect deterministic gameplay.
+- **Art is linked to the independent EMBER Original Tarot collection** in the Hapa Ecosystem Explorer. Game code supports **definition-specific WEBP renditions**, including all original Major and Minor identities. Run `npm run art:ember -- --download` to install the public 156-art archive into ignored `public/renditions/`, or pass the reviewed local ZIP to the same command. If not installed, the ordinary procedural placeholder appears. The new art is presentation-only and never affects rules or replay fingerprints. The art metadata and ownership do not affect deterministic gameplay.
 - No Pink. Loom's source cards, art and mechanics remain untouched. The earlier 112-Minor-only bundle and setups remain for backward-compatible opt-in experiments.
 
 ## Test / release policy
