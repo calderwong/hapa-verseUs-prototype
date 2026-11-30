@@ -22,6 +22,14 @@ Ordinary matches, archived matches, and the existing online lobby keep their ori
 
 ## What I observed
 
+The final source passed `npm run check`: 238 tests, a replay-verified stock bot match, the
+existing two-process peer smoke match, and the production build. I also drove the actual local
+production entry point in isolated Chrome: edited a spread, confirmed a duplicate blocked
+Start, inspected the signed Major and its Campfire node link, then resolved a formation
+skill and a different Minor’s Supply load through Ready. Normal deck storage was unchanged.
+[The Banked Ember in the VerseUs inspector](evidence/2026-11-30/loom-arcana/banked-ember-in-game.png).
+
+
 I paired the same 12 match setups across the stock and experimental controllers. Both pairs of starter
 spreads were tested in both seat orders, with seeds 7, 19 and 42 and a 60-Tick cap. All 24 runs
 recomputed from the normal replay format. Terminal games: 8 per policy; the other 4 per policy reached
@@ -60,6 +68,8 @@ is presented before introducing active Major abilities or reducing counter costs
 
 ```sh
 npm run check
+# With the dev server running and Google Chrome installed:
+node tools/hapa/arcana-browser.mjs
 node tools/hapa/arcana-playtest.mjs /tmp/verseus-arcana-replays
 npm run replay -- docs/reviews/evidence/2026-11-30/loom-arcana/arcana-7-tidemark-1-sunwake-2-arcana.replay.json
 ```
