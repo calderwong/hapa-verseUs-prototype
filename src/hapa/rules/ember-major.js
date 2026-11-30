@@ -90,9 +90,12 @@ export const trialDescription = (deck, index, version = 1) => {
 export function registerEmberMajor(state, seat, cardId, column, op) {
   if (!MAJOR_TRIALS[op.deck]?.[op.index]) throw new Error('invalid EMBER Major trial');
   state.emberMajorTrials ??= [];
-  state.emberMajorTrials.push({ seat, cardId, column, deck: op.deck, index: op.index,
-    trialVersion: op.type === 'ember_major_trial_v2' ? 2 : 1,
-    rewardSupply: op.rewardSupply, awakened: false });
+  const entry = { seat, cardId, column, deck: op.deck, index: op.index,
+    rewardSupply: op.rewardSupply, awakened: false };
+  // Do not add fields to V1 trials: their historical canonical match fingerprints
+  // must remain byte-identical. Only the new V2 standards record a version tag.
+  if (op.type === 'ember_major_trial_v2') entry.trialVersion = 2;
+  state.emberMajorTrials.push(entry);
 }
 const seatOfEvent = (state, e) => {
   if (e.seat) return e.seat;
