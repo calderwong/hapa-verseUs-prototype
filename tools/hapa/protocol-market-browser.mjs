@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { ProtocolShopBot } from '../../src/hapa/controllers/protocol-shop-bot.js';
 import { createContext } from '../../src/hapa/rules/context.js';
 const pacing = process.env.HAPA_SHOP_PACING;
+const witnessTest = process.env.HAPA_WITNESS_SMOKE === '1';
 const ledgerTest = process.env.HAPA_LEDGER_SMOKE === '1';
 const width = Number(process.env.HAPA_SCREEN_WIDTH ?? 1400);
 const emberTest = process.env.HAPA_EMBER_SHOP_SMOKE === '1';
@@ -42,6 +43,7 @@ try{
    await ex('document.querySelector("#protocol-market-setup").open=true');
    if (pacing) await ex(`document.querySelector('select[aria-label="Shop purchase pacing"]').value=${JSON.stringify(pacing)}`);
    if (emberTest) await ex(`const x=document.querySelector('select[aria-label="Shop deck source"]');x.value="ember";x.dispatchEvent(new Event('change'));`);
+   if (witnessTest) await ex(`const x=document.querySelector('select[aria-label="Seat A shop"]');x.value='witness';x.dispatchEvent(new Event('change'));`);
    await press('Start Shop match');
  };
  await begin();
@@ -68,6 +70,13 @@ try{
  }
  const seed = await ex('window.__versus.session.manifest.randomStream.seed');
  await click('.protocol-shop-open');
+ if (witnessTest) {
+   assert.equal(await ex('window.__versus.session.manifest.shop.offers.A[0]'), 'append-only-record');
+   assert.equal(await ex('window.__versus.session.manifest.shop.offers.A.includes("loose-screws")'), false);
+   await click('[data-focus-key="offer-A-witness-seal"]');
+   await until('document.querySelector(".ps-detail .ps-art img")?.naturalWidth===768');
+   assert.match(await ex('document.querySelector(".ps-detail").textContent'), /Magic protection against front hits/);
+ }
  if (shelfTest) {
    await click('[data-focus-key="offer-A-append-only-record"]');
    await until('document.querySelector(".ps-detail .ps-art img")?.naturalWidth===768');
@@ -125,7 +134,7 @@ try{
  assert.equal(play.purchaseId,'shop.B.every-which-way');
  await click('.ps-close');
  await click('.ready-big');
- if (pacing || emberTest || ledgerTest) {
+ if (pacing || emberTest || ledgerTest || witnessTest) {
    for (let i=0; i<200; i++) {
      if (await ex('window.__versus.state.tick>=3 && !window.__versus.resolving && !window.__versus.playback')) break;
      const canPass = await ex(`[...document.querySelectorAll('button')].some(b=>!b.disabled && b.textContent.trim()==='Pass')`);
@@ -135,7 +144,7 @@ try{
    await until('window.__versus.state.tick===3 && !window.__versus.resolving && !window.__versus.playback');
    assert.equal(await ex('window.__versus.session.events.some(e=>e.type==="ability_resolved"&&e.cardId==="shop.B.every-which-way")'),true);
    assert.deepEqual(exceptions, []);
-   console.log(JSON.stringify({status:'passed',seed,pacing,emberTest,width,verified:[...(ledgerTest ? ['cost breakdown provenance', 'Bounty source remains visible while quoting', 'queued, sold and ready states', 'no horizontal overflow', 'reduced motion'] : []),...(emberTest ? ['native EMBER table and minted Cards', 'separate author marks'] : []),'setup option stamped in manifest','rival purchase','cast next Tick', ...(pacing==='interval' ? ['reopening Tick shown after buying'] : [])]}));
+   console.log(JSON.stringify({status:'passed',seed,pacing,emberTest,width,verified:[...(witnessTest ? ['Witness Court selected and frozen in manifest', 'Witness Seal art and front-only text'] : []), ...(ledgerTest ? ['cost breakdown provenance', 'Bounty source remains visible while quoting', 'queued, sold and ready states', 'no horizontal overflow', 'reduced motion'] : []),...(emberTest ? ['native EMBER table and minted Cards', 'separate author marks'] : []),'setup option stamped in manifest','rival purchase','cast next Tick', ...(pacing==='interval' ? ['reopening Tick shown after buying'] : [])]}));
    ws.close();
  } else {
  // The first two actions used only player controls. For the rest of the match an offline

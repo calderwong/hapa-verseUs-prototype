@@ -38,3 +38,13 @@ test('corrupt preferences fall back to the seat starter without changing the col
   assert.deepEqual(readShelf('A','workbench',{},local).cards,base);
   assert.equal(saveShelf('A','workbench',{},base,local),true);
 });
+
+test('Witness Court is a six-card optional shelf with no hidden resupply', () => {
+  const court=SHOP_PRESETS.witness.cards;
+  assert.equal(Object.keys(SHOP_PRESETS)[2],'witness');
+  assert.equal(validShelf('witness', {}, court),true);
+  assert.equal(court.some(id => SHOP_CARDS[id].effect.kind==='resupply'),false);
+  assert.equal(court.filter(id => SHOP_CARDS[id].effect.kind==='counter').length,1);
+  assert.equal(court.filter(id => SHOP_CARDS[id].effect.kind==='retry').length,1);
+  assert.equal(court.every(id => SHOP_CARDS[id].creator.id==='hapa:loom'),true);
+});

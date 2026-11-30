@@ -117,10 +117,17 @@ export const SHOP_CARDS = Object.freeze(Object.fromEntries(
 export const SHOP_PRESETS = Object.freeze({
   workbench: Object.freeze({
     title: 'The Lantern Workbench',
+    hook: 'Start with Supply and practical defenses; hold a second attempt in reserve.',
     cards: Object.freeze(cards.slice(0, 6).map(({ id }) => id === 'infinite-sharpening-loop' ? secondPass.id : id)),
   }),
   crossroads: Object.freeze({
     title: 'The Crossing Market',
+    hook: 'Mix directional pressure, reserve counterplay, and a resupply option.',
     cards: Object.freeze(cards.slice(6).map(({ id }) => id)),
+  }),
+  witness: Object.freeze({
+    title: 'The Witness Court',
+    hook: 'No resupply cards. Bring a counter, a second attempt, and ways to reward or punish facing.',
+    cards: Object.freeze(['append-only-record', 'witness-seal', secondPass.id, 'every-which-way', 'for-the-throat', 'with-flair']),
   }),
 });

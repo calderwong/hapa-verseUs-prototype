@@ -1,0 +1,305 @@
+{
+  "version": 1,
+  "experiment": "workbench-vs-witness-court",
+  "bundle": "sha256:c8e2791414368cee2d120b08675c0cf05a9b4c6bceffdcfc5e8bfe186c66df53",
+  "controller": "ember-protocol-market-bot/1",
+  "tickBudget": 50,
+  "rows": [
+    {
+      "matchId": "ember-shop-7-AB-workbench",
+      "seed": 7,
+      "swap": false,
+      "shopOn": true,
+      "shelf": "The Lantern Workbench",
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 33,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C9",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "firstContact": 11,
+      "nativeResolutions": 41,
+      "protocolResolutions": 10,
+      "purchased": 12,
+      "rival": 7,
+      "spentSupply": 20,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 1,
+      "bountyAwards": 6,
+      "rejected": 0,
+      "replay": "sha256:fbeec4758504dbc0c997b5673b9019e5b346ff9b9f70b1613e754c1be2718bf4"
+    },
+    {
+      "matchId": "ember-shop-7-AB-court",
+      "seed": 7,
+      "swap": false,
+      "shopOn": true,
+      "shelf": "The Witness Court",
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 33,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C9",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "firstContact": 11,
+      "nativeResolutions": 41,
+      "protocolResolutions": 9,
+      "purchased": 12,
+      "rival": 9,
+      "spentSupply": 20,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 0,
+      "bountyAwards": 6,
+      "rejected": 0,
+      "replay": "sha256:8f371b017882580056c99ca83b73ce82a1138cb8a8bb8d79a39b018990a02986"
+    },
+    {
+      "matchId": "ember-shop-7-BA-workbench",
+      "seed": 7,
+      "swap": true,
+      "shopOn": true,
+      "shelf": "The Lantern Workbench",
+      "result": {
+        "result": "unfinished",
+        "reason": "tick_budget",
+        "tick": 50
+      },
+      "firstContact": 12,
+      "nativeResolutions": 53,
+      "protocolResolutions": 10,
+      "purchased": 12,
+      "rival": 10,
+      "spentSupply": 13,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 0,
+      "bountyAwards": 5,
+      "rejected": 0,
+      "replay": "sha256:70f73b5c56f0ad18ff8eb85f0d7f18694433b13ca3b479d004c97867645f7354"
+    },
+    {
+      "matchId": "ember-shop-7-BA-court",
+      "seed": 7,
+      "swap": true,
+      "shopOn": true,
+      "shelf": "The Witness Court",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 31,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "commander_died",
+            "memberId": "A.C5.m5"
+          },
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C4",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "firstContact": 12,
+      "nativeResolutions": 41,
+      "protocolResolutions": 4,
+      "purchased": 10,
+      "rival": 6,
+      "spentSupply": 15,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 0,
+      "bountyAwards": 9,
+      "rejected": 0,
+      "replay": "sha256:6888087ec128cf51fb9bfd11268f28a5f4bba6ecc3552e76b45f4a6f1e1943b4"
+    },
+    {
+      "matchId": "ember-shop-11-AB-workbench",
+      "seed": 11,
+      "swap": false,
+      "shopOn": true,
+      "shelf": "The Lantern Workbench",
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 41,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C4",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "firstContact": 11,
+      "nativeResolutions": 49,
+      "protocolResolutions": 11,
+      "purchased": 12,
+      "rival": 10,
+      "spentSupply": 18,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 1,
+      "bountyAwards": 7,
+      "rejected": 0,
+      "replay": "sha256:aa4a52ad6b03cd30ba3ed5a42b61a65aaa6336032a0753d972f3158b5fdecfdb"
+    },
+    {
+      "matchId": "ember-shop-11-AB-court",
+      "seed": 11,
+      "swap": false,
+      "shopOn": true,
+      "shelf": "The Witness Court",
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 33,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C8",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "firstContact": 11,
+      "nativeResolutions": 43,
+      "protocolResolutions": 9,
+      "purchased": 12,
+      "rival": 11,
+      "spentSupply": 15,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 0,
+      "bountyAwards": 9,
+      "rejected": 0,
+      "replay": "sha256:6104e4b8df4bcfc226534caee11db9e5a5fa5f5d36386b1d93200de9e18c46f0"
+    },
+    {
+      "matchId": "ember-shop-11-BA-workbench",
+      "seed": 11,
+      "swap": true,
+      "shopOn": true,
+      "shelf": "The Lantern Workbench",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 24,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C4",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "firstContact": 12,
+      "nativeResolutions": 32,
+      "protocolResolutions": 6,
+      "purchased": 8,
+      "rival": 6,
+      "spentSupply": 16,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 0,
+      "bountyAwards": 1,
+      "rejected": 0,
+      "replay": "sha256:960737f93c9315aa3b1b9ca6200ce2fafd1dde82083ae0f42f8b25f5281c6aaa"
+    },
+    {
+      "matchId": "ember-shop-11-BA-court",
+      "seed": 11,
+      "swap": true,
+      "shopOn": true,
+      "shelf": "The Witness Court",
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 24,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C4",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "firstContact": 12,
+      "nativeResolutions": 32,
+      "protocolResolutions": 4,
+      "purchased": 7,
+      "rival": 5,
+      "spentSupply": 14,
+      "vowInterceptions": 0,
+      "mentorEchoes": 0,
+      "shopRecoveries": 0,
+      "bountyAwards": 1,
+      "rejected": 0,
+      "replay": "sha256:a1008cff95b70e46e825c469177e0271e457c49f45862167ca169ca90ca4ccd6"
+    }
+  ]
+}

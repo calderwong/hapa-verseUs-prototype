@@ -41,6 +41,7 @@ export function protocolShopSetup(app, getSeed) {
     const pick = h('select', { 'aria-label': `Seat ${s} shop` }, ...idList.map(id => h('option',
       { value: id, selected: id === draft.presetId }, SHOP_PRESETS[id].title)));
     const slots = h('div', { class: 'ps-builder' });
+    const hook = h('p', { class: 'small dim' });
     const recap = h('p', { class: 'ps-builder-recap small', 'aria-live': 'polite' });
     const note = h('p', { class: 'dim small', role: 'status' });
     const persist = () => {
@@ -50,6 +51,7 @@ export function protocolShopSetup(app, getSeed) {
     const render = (focus) => {
       const base = SHOP_PRESETS[pick.value].cards;
       const allowed = shelfOptions(pick.value, owned);
+      hook.textContent = SHOP_PRESETS[pick.value].hook;
       recap.textContent = Object.entries(labelType).map(([kind, label]) =>
         `${chosen.filter(id => SHOP_CARDS[id].type === kind).length} ${label}`).join(' · ');
       const selects = chosen.map((id, i) => {
@@ -74,7 +76,7 @@ export function protocolShopSetup(app, getSeed) {
     pick.addEventListener('change', () => { chosen = [...SHOP_PRESETS[pick.value].cards]; persist(); render(); });
     selections[s] = () => [...chosen];
     render();
-    return h('div', { class: 'arcana-seat' }, h('label', {}, `Seat ${s}`, pick),
+    return h('div', { class: 'arcana-seat' }, h('label', {}, `Seat ${s}`, pick), hook,
       h('details', {}, h('summary', {}, `Build shelf · ${Object.keys(owned).length} earned`),
         h('p', { class: 'small' }, 'Choose any of six slots. Use this starter shelf and cards your seat earned; no duplicates. Both players can buy what you bring.'), recap, slots, note));
   };

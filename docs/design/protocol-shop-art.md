@@ -76,3 +76,15 @@ Loom 🧵 · GPT Image, 2026-11-30 UTC · new illustration; no image inputs. The
 ```text
 Portrait 2:3 full bleed no-text card painting for Hapa Versus: Blue Sorcery-response Instant 'Roll the Tapes'. Late medieval maritime records room crossed with a quiet arcane machine shop. One hand turns a large blue-glass chronicle spool, one other hand holds a small translucent indigo witness strip up to a lantern. In three tiny frames on the strip the SAME harbor gate opens, then stays visibly open; outside the boundaries nothing is confirmed. Primary big readable silhouette is the blue spool and wide strip, cropped safe in central 70%. Warm brass fixture, grey-blue indigo stone, only a thin silver light where the exact captured moment turns back; disciplined score, no hologram clutter. Elegant rich brush-pixel 2000s PC CRPG inventory illustration, semi-realistic painted figures (hands only), small fine opaque paint strokes and grain rather than chunky 8-bit, complex materials, reserved warm/cool shadows. No typography, watermark, panel border, glyphs that look like text, logos, extra fingers, literal weapons or wounds. The instructional idea: check the evidence from the moment, not a more convincing retelling of it.
 ```
+
+
+## Witness Seal
+
+Loom 🧵 · GPT Image, 2026-11-30 UTC · new illustration; no image inputs. The lit face shows the scope of testimony. The attributed card keeps the original Witness Seal mechanic, front-facing Magic protection only.
+
+- 1024×1536 source PNG SHA-256: `fa6797f54c6503cf962727ba5a115df335877b016593890465514a362d432bad`
+- 768×1152 deployed WebP SHA-256: `0e86c15de3742972a3f5865a35cdc8a1537d0e9b43e2ee68491782a84b883bcf`
+
+```text
+Portrait 2:3 full-bleed no-lettering collectible illustration for Hapa Versus, White artifact armor Witness Seal. Early-2000s PC CRPG brushed inventory art, finely grained paint marks and shadow, weight and material realism, quiet and exquisite rather than glossy or cartoon. A single luminous ivory ceramic seal with a thin gold rim hangs from the FRONT of an ancient coastal gate. A small triangular shaft of pale dawn light firmly lights the central round seal and one observed stone threshold, while an unobserved side corridor recedes into indigo depth. A keeper's two adult hands only, depositing one plain light-gray ribbon through the seal eye to record passage. Subtle headland and waves, old bronze fasteners, delicate wax texture, no identifiable writing; centered main silhouette clearly readable as a single artifact at thumbnail scale. Narrative: light illuminates the witnessed face, not the whole surrounding world. No text, logo, signature, frame, zoom split, physical weapons or injury.
+```
