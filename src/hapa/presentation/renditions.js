@@ -32,8 +32,11 @@ export async function loadRenditions(base = import.meta.env?.BASE_URL ?? '/') {
 export function renditionFor(card, definition = null) {
   if (!card) return null;
   const defKey = definition?.id;
-  const custom = defKey ? loaded.index?.definitions?.[defKey] : null;
-  const customImg = defKey ? loaded.images.get('def:'+defKey) : null;
+  // V2 owns its mechanics and content hash; it may still show the identical original EMBER illustration.
+  // This is our own V1 card art, never a Loom asset, and it has no effect on rules or replay.
+  const artKey = loaded.index?.definitions?.[defKey] ? defKey : definition?.tarot?.v1ArtDefinitionId;
+  const custom = artKey ? loaded.index?.definitions?.[artKey] : null;
+  const customImg = artKey ? loaded.images.get('def:'+artKey) : null;
   if (custom && customImg) return { key:'def:'+defKey, img:customImg, url:customImg.src, title:custom.title ?? definition.title,
     sourceCardId:defKey, deck:custom.deck ?? definition.tarot?.deck ?? 'EMBER Original', owner:'EMBER 🔥' };
   if (card.category === 'major' || !card.suit || !card.rank) return null;
