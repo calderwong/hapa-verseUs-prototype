@@ -1,4 +1,4 @@
-export const EMBER_OPERATION_TYPES = Object.freeze(["vow_intercept","hypothesis_mark","rooted_choice","bank_heat","mentor_link","charter_boundary","shadow_watch","legacy_transfer","ember_major_trial"]);
+export const EMBER_OPERATION_TYPES = Object.freeze(["vow_intercept","hypothesis_mark","rooted_choice","bank_heat","mentor_link","charter_boundary","shadow_watch","legacy_transfer","ember_major_trial","vow_aegis_v2","mentor_drill_v2"]);
 /**
  * EMBER-original v0: independent, opt-in playable Tarot primitives.
  * No Loom parent definitions, no mutation of default catalogs, no time or randomness.
