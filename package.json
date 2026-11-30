@@ -15,6 +15,7 @@
     "replay": "node tools/hapa/replay.mjs",
     "peers": "node tools/hapa/peers.mjs",
     "art:sync": "node tools/hapa/sync-tarot-art.mjs",
+    "art:ember": "node tools/hapa/sync-ember-original-art.mjs",
     "history": "node tools/hapa/history.mjs",
     "play": "electron-forge start",
     "desktop:package": "electron-forge package --arch=arm64",

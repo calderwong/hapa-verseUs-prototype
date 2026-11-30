@@ -178,6 +178,12 @@ The dated notes include the original screenshot, prioritized findings, source re
 acceptance checks. Overwatch `hapa-versus` remains the canonical task tracker.
 
 
-## EMBER Original Tarot — optional playable Minors V0
+## EMBER Original Tarot — playable Rainbow + EMBER decks (V1)
 
-The independent [Rainbow and EMBER Original collections](docs/cards/ember-original-minors-v0.md) have an **opt-in 112-Minor content bundle**, eight deterministic Dao operations and [four nine-column setups](fixtures/hapa/ember-original-setups.json). The [eight-color identity canon](docs/cards/hapa-color-identities-v1.md) is documented separately (no Pink). **The 44 Major Arcana remain design-only**, and original Loom cards and default profiles are unchanged. Import the [bundle](fixtures/hapa/ember-original-minors.verseus-bundle.json) only into a compatible client. Check the test workflow before calling it a release.
+Two **complete opt-in 78-card** Tarot expansions (156 original EMBER Cards total) now have real mechanics: [eight Minor Dao operations](docs/cards/ember-original-minors-v0.md) and [44 persistent Tarot-specific Major trials](docs/cards/ember-original-majors-v1.md). The [eight-color identity canon](docs/cards/hapa-color-identities-v1.md) is documented separately (Pink excluded). Neither Loom cards nor the default decks were rewritten.
+
+**Try them:** download or import the [156-card native bundle](fixtures/hapa/ember-original-complete.verseus-bundle.json) through **Cards & decks → Exchange**. In **Deck bindings**, assign nine Minors and up to nine Major slots per seat or load [four starter plans](fixtures/hapa/ember-original-complete-setups.json) from the optional Setup JSON control. Choose a plan for each seat, then start a **new** match. Older desktop release builds without these new operations intentionally reject the bundle.
+
+**Original GPT Image art:** the art is never borrowed from Loom. To install all 156 face renditions, run `npm run art:ember -- --download` (fetches the public EMBER art pack), or `npm run art:ember -- /path/to/EMBER_Original_Art_Web320.zip` using a local copy. This is a local presentation-only installation under ignored `public/renditions/`; no Card rules, hashes, or replays are changed. A new desktop package must be built after installing art if you want the images embedded offline.
+
+**Proof boundary:** source Wisdom, executable effects, replays, research interpretation and mint authorization remain separate. Native import, unit and replay tests are not substitutes for AI-vs-AI balance research, cross-home playtests or consumer release acceptance.

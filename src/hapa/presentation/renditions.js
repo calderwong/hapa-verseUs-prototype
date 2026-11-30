@@ -14,10 +14,11 @@ export async function loadRenditions(base = import.meta.env?.BASE_URL ?? '/') {
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) throw new Error('no renditions');
     loaded.index = await res.json();
   } catch {
-    loaded.index = { entries: {}, source: null };
+    loaded.index = { entries: {}, definitions: {}, source: null };
     return loaded.index;
   }
-  const waits = Object.entries(loaded.index.entries).map(([key, e]) => new Promise((resolve) => {
+  const files = [...Object.entries(loaded.index.entries ?? {}), ...Object.entries(loaded.index.definitions ?? {}).map(([id,e]) => ['def:'+id,e])];
+  const waits = files.map(([key, e]) => new Promise((resolve) => {
     const img = new Image();
     img.onload = () => { loaded.images.set(key, img); resolve(); };
     img.onerror = () => resolve(); // a missing face falls back to the placeholder
@@ -28,8 +29,14 @@ export async function loadRenditions(base = import.meta.env?.BASE_URL ?? '/') {
 }
 
 /** The rendition of a card, or null (placeholder). */
-export function renditionFor(card) {
-  if (!card || card.category === 'major' || !card.suit || !card.rank) return null;
+export function renditionFor(card, definition = null) {
+  if (!card) return null;
+  const defKey = definition?.id;
+  const custom = defKey ? loaded.index?.definitions?.[defKey] : null;
+  const customImg = defKey ? loaded.images.get('def:'+defKey) : null;
+  if (custom && customImg) return { key:'def:'+defKey, img:customImg, url:customImg.src, title:custom.title ?? definition.title,
+    sourceCardId:defKey, deck:custom.deck ?? definition.tarot?.deck ?? 'EMBER Original', owner:'EMBER 🔥' };
+  if (card.category === 'major' || !card.suit || !card.rank) return null;
   const key = `${card.suit}-${card.rank}`;
   const e = loaded.index?.entries?.[key];
   const img = loaded.images.get(key);

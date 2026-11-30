@@ -1504,7 +1504,7 @@ export class VersusApp {
    * named separately (review UX-08).
    */
   _faceBand(card) {
-    const art = renditionFor(card);
+    const art = renditionFor(card, activeCatalog.cards[card.abilityId]);
     return art
       ? h('div', { class: 'face', style: `background-image:url("${art.url}")`, role: 'img', 'aria-label': `Face: ${art.title}` })
       : h('div', { class: `face fallback suit-${card.suit}`, 'aria-hidden': 'true' }, h('span', {}, SUIT[card.suit] ?? '◆'));
@@ -3235,7 +3235,7 @@ export class VersusApp {
         def && def.category !== 'resource' ? h('button', { disabled: def.timing === 'response', title: def.timing === 'response' ? 'A response: offered when the opponent announces a Spell' : '', onclick: () => { this.pinned = { kind: 'card', id: card.id }; this._cardTool('ability'); } }, def.timing === 'response' ? `${def.title} (response only)` : `Use ${def.title}…`) : null,
         this.tool?.cardId === card.id && this.tool.step === 'facing' ? h('div', { class: 'row' }, 'Facing ', ...['N', 'E', 'S', 'W'].map((f) => h('button', { onclick: () => { this._addCommand(seat, { type: 'play_ability', cardId: card.id, actorPartyId: this.tool.actorPartyId, target: { facing: f } }); this.tool = null; this._renderAll(); } }, f))) : null);
     }
-    const art = renditionFor(card);
+    const art = renditionFor(card, activeCatalog.cards[card.abilityId]);
     return h('div', { class: 'cardview' },
       h('div', { class: 'cv-top' }, face,
         h('div', {},
@@ -3379,7 +3379,7 @@ export function drawCardCanvas(card, state, w = 240, h2 = 320) {
     g.fillText(`${card.owner} · C${card.localColumn}`, W / 2, H - 18);
     return cv;
   }
-  const art = renditionFor(card);
+  const art = renditionFor(card, activeCatalog.cards[card.abilityId]);
   if (art) { g.save(); g.beginPath(); g.rect(12, 44, W - 24, 62); g.clip(); drawCover(g, art.img, 12, 44, W - 24, 62); g.restore(); g.strokeStyle = 'rgba(23,33,45,0.6)'; g.lineWidth = 1; g.strokeRect(12, 44, W - 24, 62); }
   // rank and suit
   g.font = '700 30px Cinzel, Georgia, serif'; g.textAlign = 'left'; g.fillStyle = INK.slate;

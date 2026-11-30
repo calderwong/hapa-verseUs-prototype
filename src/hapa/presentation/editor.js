@@ -19,7 +19,7 @@ const FACES = ['front', 'rear', 'left', 'right', 'above', 'below'];
 
 /** @param {{ el: { overlay: HTMLElement }, showSetup: () => void }} app */
 export function openEditor(app) {
-  const ui = { selected: 'fixture.ember_strike', draft: null, messages: [], tab: 'cards' };
+  const ui = { selected: 'fixture.ember_strike', draft: null, messages: [], tab: 'cards', presets: [], presetId: '' };
   const render = () => {
     const cat = localCatalog();
     const store = readStore();
@@ -81,17 +81,70 @@ export function openEditor(app) {
       ...ui.messages.map((m) => h('p', { class: 'small ok' }, m)));
 
     // deck bindings for the next match
-    const decks = store.decks ?? { A: { bindings: {} }, B: { bindings: {} } };
+    const decks = store.decks ?? { A: { bindings: {}, majors: {} }, B: { bindings: {}, majors: {} } };
     const usable = Object.values(cat.cards).filter((c) => ['ordinary_action', 'response'].includes(c.timing) || c.category === 'resource');
     const bindSel = (seat, lc) => {
       const cur = decks[seat]?.bindings?.[lc] ?? BASE_PROFILE.cards.bindings[lc];
       return h('select', { 'aria-label': `Seat ${seat} column ${lc}`, onchange: (e) => { const st = readStore(); st.decks = st.decks ?? { A: { bindings: {} }, B: { bindings: {} } }; st.decks[seat].bindings[lc] = e.target.value; writeStore(st); render(); } },
         ...usable.map((c) => h('option', { value: c.id, selected: c.id === cur }, `${c.title} r${c.revision}`)));
     };
+    const availableMajors = Object.values(cat.cards).filter((c) => c.category === 'major' && c.timing === 'setup');
+    const majorSel = (seat, lc) => {
+      const cur = decks[seat]?.majors?.[lc] ?? BASE_PROFILE.cards.majors?.[lc] ?? '';
+      return h('select', { 'aria-label': `Seat ${seat} Major at column ${lc}`, onchange: (e) => {
+        const st = readStore();
+        st.decks ??= { A: { bindings: {}, majors: {} }, B: { bindings: {}, majors: {} } };
+        st.decks[seat] ??= { bindings: {}, majors: {} };
+        st.decks[seat].majors ??= {};
+        st.decks[seat].majors[lc] = e.target.value || null;
+        writeStore(st); render();
+      } },
+        h('option', { value: '', selected: !cur }, '— no Major —'),
+        ...availableMajors.map((c) => h('option', { value: c.id, selected: c.id === cur }, `${c.title} r${c.revision}`)));
+    };
+    const applyPreset = (seat) => {
+      const plan = ui.presets.find((p) => p.id === ui.presetId);
+      if (!plan) { ui.messages = ['Select a deck preset first.']; return render(); }
+      const ids = [...Object.values(plan.bindings ?? {}), ...Object.values(plan.majors ?? {})];
+      if (Object.keys(plan.bindings ?? {}).length !== 9 || ids.some((id) => !cat.cards[id]) ||
+          Object.values(plan.majors ?? {}).some((id) => cat.cards[id]?.category !== 'major')) {
+        ui.messages = ['First import the matching Tarot bundle. This setup cannot reference missing Cards.']; return render();
+      }
+      const st = readStore();
+      st.decks ??= { A: { bindings: {}, majors: {} }, B: { bindings: {}, majors: {} } };
+      st.decks[seat] = { bindings: { ...plan.bindings }, majors: { ...plan.majors } };
+      writeStore(st);
+      ui.messages = [`Applied ${plan.title ?? plan.name ?? plan.id} to Seat ${seat} for the next match.`];
+      render();
+    };
+    const presetFile = h('input', { type: 'file', accept: 'application/json,.json', onchange: async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        if (!Array.isArray(parsed.setups) || !parsed.setups.length) throw new Error('no setups');
+        ui.presets = parsed.setups.filter((p) => p?.id && p.bindings && p.majors);
+        ui.presetId = ui.presets[0]?.id ?? '';
+        ui.messages = [`Loaded ${ui.presets.length} setup plan(s); choose one for each seat.`];
+      } catch { ui.messages = ['Invalid setups JSON. Choose ember-original-complete-setups.json.']; }
+      render();
+    } });
+    const presetUI = h('div', { class: 'ed-exchange' },
+      h('h4', {}, 'Optional Rainbow / EMBER seat presets'),
+      h('label', { class: 'file' }, 'Open setup JSON: ', presetFile),
+      ui.presets.length ? h('div', { class: 'row' },
+        h('select', { 'aria-label': 'Deck setup preset', onchange: (e) => { ui.presetId = e.target.value; } },
+          ...ui.presets.map((p) => h('option', { value: p.id, selected: p.id === ui.presetId }, p.title ?? p.name ?? p.id))),
+        h('button', { onclick: () => applyPreset('A') }, 'Apply to Seat A'),
+        h('button', { onclick: () => applyPreset('B') }, 'Apply to Seat B')) : null);
     const deckGrid = h('div', { class: 'ed-deck' },
       h('table', {}, h('tr', {}, h('th', {}, 'Local column'), h('th', {}, 'Seat A deck'), h('th', {}, 'Seat B deck')),
         ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((lc) => h('tr', {}, h('td', {}, `C${lc}`), h('td', {}, bindSel('A', lc)), h('td', {}, bindSel('B', lc))))),
-      h('p', { class: 'dim small' }, 'Each generated Minor Arcana from a column carries the bound Card. Bindings apply to the next match you start; both seats\' decks are public in the match manifest.'),
+      h('p', { class: 'dim small' }, 'Each minted Minor gets its column binding. Major Arcana persist behind the chosen column at match setup. Nothing here changes a live match.'),
+      h('h4', {}, 'Major Arcana — persistent setup standards'),
+      h('table', {}, h('tr', {}, h('th', {}, 'Local column'), h('th', {}, 'Seat A Major'), h('th', {}, 'Seat B Major')),
+        ...[1,2,3,4,5,6,7,8,9].map((lc) => h('tr', {}, h('td', {}, `C${lc}`), h('td', {}, majorSel('A', lc)), h('td', {}, majorSel('B', lc))))),
+      presetUI,
+      ...ui.messages.map((msg) => h('p', { class: 'small' }, msg)),
       h('button', { onclick: () => { const st = readStore(); st.decks = null; writeStore(st); render(); } }, 'Reset both decks to the profile'));
 
     // exchange
@@ -104,6 +157,10 @@ export function openEditor(app) {
       const r = loadBundle(bundle, cat, { receivedFrom: bundle.exporter?.id ?? null });
       if (!r.ok) { ui.messages = [`✗ Not imported — ${r.errors.join('; ')}`]; return render(); }
       const st = readStore();
+      st.operations ??= {};
+      for (const [type, version] of Object.entries(bundle.operations ?? {})) {
+        if (!CATALOG.operations[type] && r.catalog.operations[type]?.version === version) st.operations[type] = version;
+      }
       for (const rec of r.received) st.cards[rec.id] = r.catalog.cards[rec.id];
       st.received.push(...r.received.map((x) => ({ ...x, at: 'local-import' })));
       writeStore(st);
