@@ -9,6 +9,7 @@ import { mintForecast, supplyOf } from '../../src/hapa/rules/economy.js';
 import { individualProtection } from '../../src/hapa/rules/combat.js';
 import { createFixtureSession, openTick, closeTick, verifyReplay } from '../../src/hapa/rules/session.js';
 import { stateFingerprint } from '../../src/hapa/rules/state.js';
+import { fingerprint } from '../../src/hapa/rules/encoding.js';
 
 const bundle = JSON.parse(readFileSync(new URL('../../fixtures/hapa/ember-original-minors.verseus-bundle.json', import.meta.url), 'utf8'));
 const imported = loadBundle(bundle, CATALOG);
@@ -40,6 +41,11 @@ const cast = (id = 'A.cast', actor = 'A.actor', target = {}) => ({ type: 'play_a
 const run = (s, plans) => runTick(s.state, s.ctx, plans, () => ({ pass: true })).events;
 
 test('EMBER original bundle: 112 independent, canonical, native-loadable Tarot minors, eight colors', () => {
+  const baseHash = fingerprint(CATALOG);
+  assert.equal(imported.ok, true);
+  assert.equal(fingerprint(CATALOG), baseHash, 'native import must not change the legacy base catalog fingerprint');
+  assert.equal(CATALOG.operations.vow_intercept, undefined, 'EMBER operations are opt-in');
+  assert.equal(catalog.operations.vow_intercept.version, 1, 'imported catalog declares the new resolver');
   assert.equal(bundle.definitions.length, 112);
   assert.equal(new Set(all.map((d) => d.id)).size, 112);
   assert.equal(all.filter((d) => d.tarot.deck === 'rainbow').length, 56);
