@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "author": {
+    "id": "hapa:ember",
+    "mark": "EMBER 🔥"
+  },
+  "notes": "Optional preset blueprints. Import the native bundle first. Using a preset never edits an existing live match or changes default Deck bindings. The original Major Arcana remain design-only.",
+  "setups": [
+    {
+      "id": "ember-original-rainbow-1",
+      "title": "Prismatic First Light",
+      "deck": "rainbow",
+      "profile": "hapa_open_10x9_v3_07",
+      "bindings": {
+        "1": "ember-original.rainbow.cups-05",
+        "2": "ember-original.rainbow.cups-07",
+        "3": "ember-original.rainbow.pentacles-06",
+        "4": "ember-original.rainbow.swords-06",
+        "5": "ember-original.rainbow.wands-10",
+        "6": "ember-original.rainbow.wands-12",
+        "7": "ember-original.rainbow.swords-07",
+        "8": "ember-original.rainbow.swords-02",
+        "9": "ember-original.rainbow.cups-09"
+      },
+      "majors": {},
+      "status": "original EMBER Minors V0; Majors intentionally unbound"
+    },
+    {
+      "id": "ember-original-rainbow-2",
+      "title": "Eightfold Council",
+      "deck": "rainbow",
+      "profile": "hapa_open_10x9_v3_07",
+      "bindings": {
+        "1": "ember-original.rainbow.pentacles-04",
+        "2": "ember-original.rainbow.wands-04",
+        "3": "ember-original.rainbow.pentacles-14",
+        "4": "ember-original.rainbow.swords-01",
+        "5": "ember-original.rainbow.swords-08",
+        "6": "ember-original.rainbow.wands-11",
+        "7": "ember-original.rainbow.pentacles-11",
+        "8": "ember-original.rainbow.pentacles-02",
+        "9": "ember-original.rainbow.swords-06"
+      },
+      "majors": {},
+      "status": "original EMBER Minors V0; Majors intentionally unbound"
+    },
+    {
+      "id": "ember-original-ember-1",
+      "title": "Kindling Run",
+      "deck": "ember",
+      "profile": "hapa_open_10x9_v3_07",
+      "bindings": {
+        "1": "ember-original.ember.cups-04",
+        "2": "ember-original.ember.wands-03",
+        "3": "ember-original.ember.pentacles-08",
+        "4": "ember-original.ember.swords-09",
+        "5": "ember-original.ember.swords-14",
+        "6": "ember-original.ember.pentacles-11",
+        "7": "ember-original.ember.wands-08",
+        "8": "ember-original.ember.swords-13",
+        "9": "ember-original.ember.cups-09"
+      },
+      "majors": {},
+      "status": "original EMBER Minors V0; Majors intentionally unbound"
+    },
+    {
+      "id": "ember-original-ember-2",
+      "title": "Witness and Renewal",
+      "deck": "ember",
+      "profile": "hapa_open_10x9_v3_07",
+      "bindings": {
+        "1": "ember-original.ember.pentacles-07",
+        "2": "ember-original.ember.swords-07",
+        "3": "ember-original.ember.wands-04",
+        "4": "ember-original.ember.pentacles-05",
+        "5": "ember-original.ember.swords-05",
+        "6": "ember-original.ember.wands-11",
+        "7": "ember-original.ember.wands-09",
+        "8": "ember-original.ember.cups-03",
+        "9": "ember-original.ember.swords-03"
+      },
+      "majors": {},
+      "status": "original EMBER Minors V0; Majors intentionally unbound"
+    }
+  ]
+}
