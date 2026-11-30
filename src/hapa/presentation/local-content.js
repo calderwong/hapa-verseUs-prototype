@@ -35,6 +35,11 @@ export function localCatalog() {
   for (const [type,version] of Object.entries(stored.operations ?? {})) {
     if (version === 1 && EMBER_OPERATION_TYPES.includes(type)) cat.operations[type] = { version: 1, fields: [] };
   }
+  // Most imported bundles are already verified atomically. Validate the entire locally stored
+  // collection once; fall back to per-card quarantine only if a stored entry was corrupted.
+  const full = clone(cat);
+  Object.assign(full.cards, stored.cards);
+  if (validateContent(full).ok) return full;
   for (const [id, def] of Object.entries(stored.cards)) {
     const trial = clone(cat);
     trial.cards[id] = def;
