@@ -12,7 +12,7 @@ import { quotePayment, planPayment, supplyOf } from '../rules/economy.js';
 import { validatePlan } from '../rules/match.js';
 
 export const EMBER_OPS = Object.freeze(['vow_intercept','hypothesis_mark','rooted_choice','bank_heat','mentor_link','charter_boundary','shadow_watch','legacy_transfer']);
-const living = (state,p) => p && p.alive && !p.retired;
+const living = (p) => p && p.alive && !p.retired;
 const adjacent = (a,b,r=1) => living(b) && a.id !== b.id && a.band === b.band &&
   Math.max(Math.abs(a.region.row-b.region.row),Math.abs(a.region.column-b.region.column)) <= r;
 const sortId = (a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
