@@ -177,9 +177,10 @@ export function emberAfterTick(state, ctx, events) {
     const p = state.parties[x.watched];
     const moved = p && (p.x !== x.x || p.y !== x.y);
     if (moved) supply(state, ctx, events, x.scout, x.cardId, x.rewardSupply, 'shadow_watch_movement');
+    if (moved) x.spent = true;
     emit(state, events, 'ember_shadow_scored', { cardId: x.cardId, watched: x.watched, moved: !!moved });
   }
-  d.watches = d.watches.filter((x) => x.expiresTick > tick);
+  d.watches = d.watches.filter((x) => !x.spent && x.expiresTick > tick);
   for (const l of d.legacies.filter((x) => x.expiresTick >= tick)) {
     const died = events.some((e) => e.type === 'member_died' && e.partyId === l.sourceParty);
     if (died) supply(state, ctx, events, l.successorParty, l.cardId, l.rewardSupply, 'legacy_transfer');
