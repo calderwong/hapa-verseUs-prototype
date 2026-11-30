@@ -27,6 +27,7 @@ test('league controller uses no hidden information, preserves defaults and can p
  for(let i=0;i<6&&!s.state.outcome;i++){
    openTick(s);
    const A=a.plan(s.state,s.ctx),B=b.plan(s.state,s.ctx);
+   if(i<2)console.log('EMBER_LEAGUE_DEBUG',JSON.stringify({tick:s.state.tick,cols:s.state.activeColumns,plans:{A:a.lastPlan,B:b.lastPlan},cards:Object.fromEntries(['A','B'].map(seat=>[seat,Object.values(s.state.players[seat].bank.minor).filter(Boolean).map(id=>{const c=s.state.cards[id];return {id,abilityId:c.abilityId,col:c.column,owner:c.owner};})]))}));
    casts+=A.filter(c=>c.type==='play_ability'&&c.cardId).length+B.filter(c=>c.type==='play_ability'&&c.cardId).length;
    expected+=(a.lastPlan.ability?1:0)+(b.lastPlan.ability?1:0);
    const resolved=closeTick(s,{A,B},req=>req.seat==='A'?a.choose(req,s.state,s.ctx):b.choose(req,s.state,s.ctx));
