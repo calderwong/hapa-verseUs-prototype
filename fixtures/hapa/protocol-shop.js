@@ -102,14 +102,22 @@ const cards = [
   },
 ];
 
+const secondPass = {
+  ...cards.find(card => card.id === 'infinite-sharpening-loop'),
+  id: 'infinite-sharpening-loop-second-pass', title: 'Infinite Sharpening Loop: Second Pass',
+  effect: { kind: 'retry' },
+  text: 'Return one of your other countered Shop Sorceries to your hand for a second attempt. Ready next Tick. Each Sorcery can be recovered once. Counterable.',
+  lesson: 'Keep the evidence of what stopped the first attempt. Reopen one failed play, then reconsider the target, timing or response before trying again.',
+};
+
 export const SHOP_CARDS = Object.freeze(Object.fromEntries(
-  cards.map(def => [def.id, Object.freeze({ ...def, effect: Object.freeze(def.effect), creator, mark: 'Loom 🧵', revision: 1 })]),
+  [...cards, secondPass].map(def => [def.id, Object.freeze({ ...def, effect: Object.freeze(def.effect), creator, mark: 'Loom 🧵', revision: def === secondPass ? 2 : 1 })]),
 ));
 
 export const SHOP_PRESETS = Object.freeze({
   workbench: Object.freeze({
     title: 'The Lantern Workbench',
-    cards: Object.freeze(cards.slice(0, 6).map(({ id }) => id)),
+    cards: Object.freeze(cards.slice(0, 6).map(({ id }) => id === 'infinite-sharpening-loop' ? secondPass.id : id)),
   }),
   crossroads: Object.freeze({
     title: 'The Crossing Market',

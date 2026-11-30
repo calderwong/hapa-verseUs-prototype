@@ -18,7 +18,7 @@ import { activeColumnsAt, roundOf, mintAndClear, planPayment, supplyOf } from '.
 import { setDestination, simulateMovement, placeMembers, planRoute, planPartyRoute, routeOrigin, touchingPairs, contactTolerance, rearrangementError, engagementBetween, fundingError, routeFromHere, destinationHeldError, arrivalFacingError } from './movement.js';
 import { resolveExchange, openEngagements, checkVictory, refreshEngagements, applyCardHit, killMember, applyBreaches, applyCornerHelpers, returnHelpers } from './combat.js';
 import { workError, startWork, completeWork } from './terrain.js';
-import { quoteShopPurchase, purchaseFromShop, shopPlayError, shopRecord } from './protocol-shop.js';
+import { quoteShopPurchase, purchaseFromShop, shopPlayError, shopRecord, shopRetryTargets, recordShopCounter, readyTick } from './protocol-shop.js';
 
 // --- the Tick boundary ------------------------------------------------------------------------
 
@@ -304,6 +304,7 @@ function announceShop(state, events, seat, cmd, receipt, def, choiceId = null) {
 function resolveShopEntry(state, ctx, events, entry) {
   const def = ctx.manifest.shop.cards[entry.defId];
   if (entry.countered) {
+    recordShopCounter(state, ctx, entry);
     emit(state, events, 'ability_countered', { stackId: entry.id, cardId: entry.cardId, title: def.title });
     return;
   }
@@ -339,6 +340,14 @@ function resolveShopEntry(state, ctx, events, entry) {
       channel: op.channel, faces: [op.face], amount: op.amount, scope: 'bound_party', boundParty: actor.id, shopArmor: true };
     emit(state, events, 'shop_armor_equipped', { seat: entry.seat, purchaseId: entry.cardId, defId: def.id,
       partyId: actor.id, effectId: id });
+  } else if (op.kind === 'retry') {
+    const recovered = shopRetryTargets(state, ctx, entry.seat).find(r => r.id === entry.target?.purchaseId);
+    if (!recovered) return fizzle('no eligible countered Shop Sorcery remains');
+    recovered.spent = false;
+    recovered.retriedTick = state.tick;
+    emit(state, events, 'shop_sorcery_recovered', { seat: entry.seat, purchaseId: recovered.id,
+      title: ctx.manifest.shop.cards[recovered.defId].title, cause: entry.cardId,
+      counteredTick: recovered.counteredTick, readyTick: readyTick(recovered) });
   } else if (op.kind === 'counter') {
     const target = state.stack.find(e => e.id === entry.target?.stackId);
     if (!target || target.countered || !target.counterable) return fizzle('no counterable target remains');
@@ -397,7 +406,7 @@ export function responseOptions(state, ctx, seat) {
   if (state.shop) {
     const actors = Object.values(state.parties).filter(p => p.owner === seat && p.alive && !p.retired && state.activeColumns.includes(p.region.column));
     options.shopCards = actors.length && state.stack.some(e => e.seat !== seat && targets.includes(e.id))
-      ? state.shop.owned[seat].filter(r => !r.spent && r.tick < state.tick && ctx.manifest.shop.cards[r.defId]?.type === 'instant').map(r => r.id) : [];
+      ? state.shop.owned[seat].filter(r => !r.spent && readyTick(r) <= state.tick && ctx.manifest.shop.cards[r.defId]?.type === 'instant').map(r => r.id) : [];
   }
   return options;
 }

@@ -1186,12 +1186,12 @@ export class VersusApp {
 
   /** Presentation only. Labels cite batched authoritative events, never inferred loot. */
   _showMarketCue(events) {
-    const notable = events.filter(e => ['shop_bought', 'bounty_earned', 'shop_armor_equipped'].includes(e.type));
+    const notable = events.filter(e => ['shop_bought', 'bounty_earned', 'shop_armor_equipped', 'shop_sorcery_recovered'].includes(e.type));
     if (!notable.length) return;
     this._shopCue?.remove();
     const el = this._shopCue = h('div', { class: 'market-cue', 'aria-hidden': 'true' },
       ...notable.slice(0, 3).map(e => h('div', {},
-        h('b', {}, e.type === 'bounty_earned' ? '✦ Bounty' : e.type === 'shop_bought' ? '⚖ Shop' : '◆ Armor'),
+        h('b', {}, e.type === 'bounty_earned' ? '✦ Bounty' : e.type === 'shop_bought' ? '⚖ Shop' : e.type === 'shop_sorcery_recovered' ? '↻ Second Pass' : '◆ Armor'),
         h('span', {}, eventLine(this.state, e) ?? 'Armor equipped'))));
     this.el.world.append(el);
     this.sound?.play('confirm', { volume: 0.25 });

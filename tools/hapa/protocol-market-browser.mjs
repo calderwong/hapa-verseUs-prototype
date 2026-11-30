@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { ProtocolShopBot } from '../../src/hapa/controllers/protocol-shop-bot.js';
 import { createContext } from '../../src/hapa/rules/context.js';
 const pacing = process.env.HAPA_SHOP_PACING;
+const teaching = process.env.HAPA_TEACHING_SMOKE === '1';
+const sample = teaching ? { seller: 'A', id: 'infinite-sharpening-loop-second-pass' } : { seller: 'B', id: 'every-which-way' };
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:5199/versus.html?debug=1');
 assert.equal(url.origin.startsWith('http://127.0.0.1:'), true, 'Use the local dev or preview server');
 assert.equal(url.searchParams.has('debug'), true);
@@ -48,23 +50,31 @@ try{
  }
  const seed = await ex('window.__versus.session.manifest.randomStream.seed');
  await click('.protocol-shop-open');
- await click('[data-focus-key="offer-B-every-which-way"]');
+ await click(`[data-focus-key="offer-${sample.seller}-${sample.id}"]`);
  await until('document.querySelector(".ps-detail .ps-art img")?.naturalWidth>0');
  await ex('const p=document.querySelector("#ps-payment");p.value=[...p.options].find(o=>o.value).value;p.dispatchEvent(new Event("change"));');
  assert.match(await ex('document.querySelector(".ps-detail").textContent'),/Spend 2 Supply and 0 Bounty/);
  if(process.env.HAPA_SS){const ss=await cdp('Page.captureScreenshot',{format:'png'});await fs.writeFile(process.env.HAPA_SS,Buffer.from(ss.data,'base64'));}
  await press('Add purchase order');
  const buy = await ex('window.__versus.plans.A.find(o=>o.type==="shop_buy")');
- assert.equal(buy.defId,'every-which-way');assert.equal(buy.seller,'B');
+ assert.equal(buy.defId,sample.id);assert.equal(buy.seller,sample.seller);
  assert.equal(await ex('window.__versus.state.cards[window.__versus.plans.A[0].supplyCardId].state'),'available');
  await click('.ps-close');
  await ex('const speed=document.querySelector("select[aria-label^=Playback]");speed.value="4";speed.dispatchEvent(new Event("change"));');
  await click('.ready-big');
  await until('window.__versus.state.tick===2 && !window.__versus.resolving && !window.__versus.playback');
  assert.equal(await ex(`window.__versus.state.cards[${JSON.stringify(buy.supplyCardId)}].state`),'shop_spent');
- assert.equal(await ex('window.__versus.state.shop.owned.A[0].defId'),'every-which-way');
+ assert.equal(await ex('window.__versus.state.shop.owned.A[0].defId'),sample.id);
  assert.equal(await ex('localStorage.getItem("hapa-versus.protocol-collection.v1")'),null);
  await click('.protocol-shop-open');
+ if (teaching) {
+   await click(`[data-focus-key="owned-shop.${sample.seller}.${sample.id}"]`);
+   assert.match(await ex('document.querySelector(".ps-detail").textContent'),/No recoverable Sorcery/);
+   assert.equal(await ex('!!document.querySelector(".ps-detail .ps-cta")'), false);
+   assert.deepEqual(exceptions, []);
+   console.log(JSON.stringify({ status: 'passed', seed, verified: ['Second Pass art loaded', 'real Supply purchase', 'no false recovery target or play button'] }));
+   ws.close();
+ } else {
  if (pacing === 'interval') {
    await click('[data-focus-key="offer-B-continuity-directive"]');
    assert.match(await ex('document.querySelector(".ps-detail").textContent'),/Shop reopens for you on Tick 6/);
@@ -128,6 +138,7 @@ try{
  console.log(JSON.stringify({status:'passed',seed,witness,verified:['reduced motion', 'rival shelf', 'real mint debit', 'cast following Tick','completed match persistence','owned card offered in next setup']}));
  assert.deepEqual(exceptions, []);
  ws.close();
+ }
  }
 } finally {
   if (child.exitCode === null && child.signalCode === null) {

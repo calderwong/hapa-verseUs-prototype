@@ -1,7 +1,7 @@
 /** The Protocol Shop is a planner. Nothing is bought or played until Ready resolves. */
 import { h } from './dom.js';
 import { projectPlan } from '../rules/match.js';
-import { BOUNTY_CAP, quoteShopPurchase, shopPlayError } from '../rules/protocol-shop.js';
+import { BOUNTY_CAP, quoteShopPurchase, shopPlayError, shopRetryTargets, readyTick } from '../rules/protocol-shop.js';
 import './protocol-shop.css';
 
 const TYPES = { sorcery: 'Sorcery', instant: 'Instant', weapon: 'Artifact · Weapon', armor: 'Artifact · Armor' };
@@ -12,7 +12,7 @@ const partyLabel = p => `${titleCase(p.mount ?? 'pawn')} · C${p.region.column} 
 const memberLabel = (m, p) => `${titleCase(m.archetype ?? 'member')} #${m.slot} · ${partyLabel(p)}`;
 const useTitle = card => TYPES[card.type] ?? 'Protocol';
 const fmt = value => Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
-const artwork = new Set(['loose-screws', 'for-the-throat', 'every-which-way', 'infinite-sharpening-loop']);
+const artwork = new Set(['loose-screws', 'for-the-throat', 'every-which-way', 'infinite-sharpening-loop', 'infinite-sharpening-loop-second-pass']);
 
 function insignia(card) {
   const emblem = h('span', { class: 'ps-emblem', 'aria-hidden': 'true' }, SYMBOL[card.type] ?? '✦');
@@ -37,7 +37,9 @@ function detailCard(card, note) {
             target: '_blank', rel: 'noopener noreferrer' }, 'Hapa node ↗') : null)));
 }
 
-function candidateTargets(card, state, actor) {
+function candidateTargets(card, state, actor, ctx, seat) {
+  if (card.effect.kind === 'retry') return shopRetryTargets(state, ctx, seat)
+    .map(r => ({ target: { purchaseId: r.id }, label: `${ctx.manifest.shop.cards[r.defId].title} · countered Tick ${r.counteredTick}` }));
   if (card.effect.kind === 'turn') return Object.keys(FACING).filter(facing => actor.facing !== facing)
     .map(facing => ({ target: { facing }, label: 'Face ' + FACING[facing] }));
   if (card.effect.kind === 'strike') return Object.values(state.members).flatMap(m => {
@@ -169,9 +171,9 @@ export function protocolShopView(app) {
       if (!card) return;
       detail.append(detailCard(card, r.seller === seat ? 'From your stall' : 'From your rival’s stall'));
       if (r.spent) { detail.append(h('p', { class: 'ps-help' }, 'This copy has already been used or reserved in Orders.')); return; }
-      if (r.tick >= now.tick) {
+      if (readyTick(r) > now.tick) {
         detail.append(h('p', { class: 'ps-help' }, current.owned[seat].some(x => x.id === r.id)
-          ? 'Purchased this Tick. It becomes playable on the next Tick.'
+          ? (r.retriedTick != null ? 'Recovered this Tick. It becomes playable on the next Tick.' : 'Purchased this Tick. It becomes playable on the next Tick.')
           : 'Purchase planned. If it resolves, the card becomes playable on the next Tick.'));
         return;
       }
@@ -181,12 +183,14 @@ export function protocolShopView(app) {
       }
       const parties = Object.values(projected.parties).filter(p => p.owner === seat && p.alive && !p.retired &&
         projected.activeColumns.includes(p.region.column));
-      const options = parties.map(actor => ({ actor, choices: candidateTargets(card, projected, actor).flatMap(x => {
+      const options = parties.map(actor => ({ actor, choices: candidateTargets(card, projected, actor, app.ctx, seat).flatMap(x => {
         const cmd = { type: 'shop_play', purchaseId, actorPartyId: actor.id, ...(x.target ? { target: x.target } : {}) };
         return shopPlayError(projected, app.ctx, seat, cmd) ? [] : [{ ...x, cmd }];
       }) })).filter(x => x.choices.length);
       if (!options.length) {
-        detail.append(h('p', { class: 'ps-help ps-error' }, 'No legal party or target in the active columns this Tick.'));
+        detail.append(h('p', { class: 'ps-help ps-error' }, card.effect.kind === 'retry' && !shopRetryTargets(projected, app.ctx, seat).length
+          ? 'No recoverable Sorcery. You need another purchased Sorcery that was countered on an earlier Tick.'
+          : 'No legal party or target in the active columns this Tick.'));
         return;
       }
       const { actor, choices } = options.find(p => p.actor.id === actorId) ?? options[0];
@@ -195,7 +199,7 @@ export function protocolShopView(app) {
         h('label', { for: 'ps-party' }, 'Use from'), h('select', { id: 'ps-party', disabled: !editable, 'data-focus-key': 'party',
           onchange: e => { actorId = e.currentTarget.value; targetIndex = ''; render('party'); } },
         ...options.map(p => h('option', { value: p.actor.id, selected: p.actor.id === actor.id }, partyLabel(p.actor)))),
-        card.effect.kind === 'strike' || card.effect.kind === 'turn'
+        ['strike', 'turn', 'retry'].includes(card.effect.kind)
           ? [h('label', { for: 'ps-target' }, 'Target'),
             h('select', { id: 'ps-target', disabled: !editable, 'data-focus-key': 'target',
               onchange: e => { targetIndex = e.currentTarget.value; render('target'); } },
@@ -207,7 +211,7 @@ export function protocolShopView(app) {
 
     const owned = next.owned[seat];
     const ownedGrid = h('section', { class: 'ps-holdings', 'aria-label': 'Your Protocol hand' },
-      h('h3', {}, 'Your Protocol hand', h('span', {}, owned.filter(r => !r.spent && r.tick < now.tick).length + ' ready')),
+      h('h3', {}, 'Your Protocol hand', h('span', {}, owned.filter(r => !r.spent && readyTick(r) <= now.tick).length + ' ready')),
       owned.length ? h('div', { class: 'ps-holding-grid' }, ...owned.flatMap(r => {
         const card = cards[r.defId];
         if (!card) return [];
@@ -216,7 +220,7 @@ export function protocolShopView(app) {
           'data-color': card.color, 'data-available': String(!r.spent), onclick: () =>
             editSelection({ type: 'owned', purchaseId: r.id }, key),
         }, h('span', { 'aria-hidden': 'true' }, SYMBOL[card.type] ?? '✦'),
-        h('b', {}, card.title), h('small', {}, r.spent ? 'Used / reserved' : !current.owned[seat].some(x => x.id === r.id) ? 'Purchase planned' : r.tick >= now.tick ? 'Available next Tick' : useTitle(card)))];
+        h('b', {}, card.title), h('small', {}, r.spent ? 'Used / reserved' : !current.owned[seat].some(x => x.id === r.id) ? 'Purchase planned' : readyTick(r) > now.tick ? 'Available next Tick' : useTitle(card)))];
       })) : h('p', { class: 'ps-help' }, 'No purchases yet. Select a card from either stall.'));
     if (selection?.type === 'offer') buyDetail(selection);
     else if (selection?.type === 'owned') useDetail(selection);

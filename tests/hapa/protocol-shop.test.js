@@ -7,7 +7,7 @@ import { createSession, createFixtureSession, openTick, closeTick, verifyReplay 
 import { applyCardHit, killMember, individualProtection, resolveExchange } from '../../src/hapa/rules/combat.js';
 import { placeMembers } from '../../src/hapa/rules/movement.js';
 import { projectPlan, validatePlan } from '../../src/hapa/rules/match.js';
-import { initializeShop, quoteShopPurchase } from '../../src/hapa/rules/protocol-shop.js';
+import { initializeShop, quoteShopPurchase, readyTick, shopRetryTargets } from '../../src/hapa/rules/protocol-shop.js';
 
 const make = (id, type, effect, price = 2) => ({ id, title: id, color: 'blue', type, effect, price });
 const cfg = {
@@ -259,4 +259,50 @@ test('reserve v3 releases the remaining offers on the stated Tick, without freez
   assert.equal(quoteShopPurchase(s.state, s.ctx, 'B', buy('A', 'turn', b)).price, 2);
   assert.equal(closeTick(s, { A: [], B: [buy('A', 'turn', b)] }).rejected.B.length, 0);
   assert.equal(verifyReplay(s.replay).ok, true);
+});
+
+test('Second Pass recovers a countered owned Sorcery only, next Tick, without replacing its purchase provenance', () => {
+  function run(denied) {
+    const S = 'second-pass', KIT = 'shop.A.kit';
+    const spec = { ...cfg, offers: { ...cfg.offers, A: ['kit', S, 'turn'] },
+      cards: { ...cfg.cards, [S]: make(S, 'sorcery', { kind: 'retry' }) } };
+    const s = ordinary(spec);
+    openTick(s);
+    const [a0,a1] = slots(s, 'A');
+    const [b] = slots(s, 'B');
+    const first = closeTick(s, { A: [buy('A', 'kit', a0), buy('A', S, a1)], B: [buy('B', 'proof', b)] });
+    assert.equal(first.rejected.A.length + first.rejected.B.length, 0);
+    openTick(s);
+    let actor = activeParty(s, 'A');
+    const retry = () => play('A', S, actor, { purchaseId: KIT });
+    assert.match(validatePlan(s.state, s.ctx, 'A', [retry()]).errors[0].error, /countered on an earlier Tick/);
+    const receipt = s.state.shop.owned.A.find(r => r.id === KIT);
+    closeTick(s, { A: [play('A', 'kit', actor)], B: [] }, req => {
+      const target = req.stack.find(e => e.defId === 'kit');
+      return denied && req.seat === 'B' && target && req.options.shopCards.includes('shop.B.proof')
+        ? { shopPurchaseId: 'shop.B.proof', actorPartyId: activeParty(s, 'B'), target: { stackId: target.id } }
+        : { pass: true };
+    });
+    assert.equal(receipt.counteredTick, denied ? 2 : undefined);
+    openTick(s);
+    actor = activeParty(s, 'A');
+    assert.equal(validatePlan(s.state, s.ctx, 'A', [retry()]).ok, denied);
+    if (denied) {
+      const result = closeTick(s, { A: [retry()], B: [] });
+      assert.ok(result.events.some(e => e.type === 'shop_sorcery_recovered' && e.purchaseId === KIT && e.readyTick === 4));
+      assert.equal(receipt.tick, 1);
+      assert.equal(receipt.spent, false);
+      assert.equal(receipt.retriedTick, 3);
+      assert.equal(readyTick(receipt), 4);
+      assert.deepEqual(shopRetryTargets(s.state, s.ctx, 'A'), []);
+      openTick(s);
+      actor = activeParty(s, 'A');
+      const replayed = closeTick(s, { A: [play('A', 'kit', actor)], B: [] });
+      assert.equal(replayed.rejected.A.length, 0);
+      assert.ok(replayed.events.some(e => e.type === 'supply_loaded' && e.cardId === KIT));
+    } else closeTick(s, { A: [], B: [] });
+    assert.equal(verifyReplay(s.replay).ok, true);
+  }
+  run(true);
+  run(false);
 });

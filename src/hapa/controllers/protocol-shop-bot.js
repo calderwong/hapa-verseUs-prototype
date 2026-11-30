@@ -1,9 +1,10 @@
 import { ArcanaBot } from './arcana-bot.js';
 import { commandError, projectPlan, validatePlan } from '../rules/match.js';
 import { rearrangementError } from '../rules/movement.js';
+import { shopRetryTargets } from '../rules/protocol-shop.js';
 import { supplyOf } from '../rules/economy.js';
 
-export const MARKET_BOT_REV = 'protocol-market-bot/1';
+export const MARKET_BOT_REV = 'protocol-market-bot/2';
 const nearest = (a, b) => Math.max(Math.abs(a.region.row - b.region.row), Math.abs(a.region.column - b.region.column));
 const facing = (p, e) => {
   const x = e.region.column - p.region.column, y = e.region.row - p.region.row;
@@ -42,6 +43,8 @@ export class ProtocolShopBot extends ArcanaBot {
           }
         } else if (effect?.kind === 'guard' && nearby.length) {
           add(r, p, null, 5);
+        } else if (effect?.kind === 'retry') {
+          for (const r0 of shopRetryTargets(projected, ctx, seat)) add(r, p, { purchaseId: r0.id }, 7);
         } else if (effect?.kind === 'turn' && nearby.length) {
           const f = facing(p, nearby[0]);
           if (f !== p.facing && !p.route.length && rearrangementError(projected, ctx, p, f).ok) add(r, p, { facing: f }, 5);
@@ -57,8 +60,8 @@ export class ProtocolShopBot extends ArcanaBot {
       const tokens = Object.values(projected.players[seat].bank.minor).filter(Boolean).map(id => projected.cards[id]);
       for (const seller of [rival, seat]) for (const defId of projected.shop.offers[seller]) {
         const d = catalog[defId], kind = d.effect.kind;
-        if (stock.has(kind) || !['resupply', 'guard', 'strike', 'counter', 'turn'].includes(kind)) continue;
-        const role = { strike: 6, guard: 5, resupply: 5, counter: 4, turn: 2 }[kind];
+        if (stock.has(kind) || !['resupply', 'guard', 'strike', 'counter', 'turn', 'retry'].includes(kind)) continue;
+        const role = { strike: 6, guard: 5, resupply: 5, counter: 4, turn: 2, retry: shopRetryTargets(projected, ctx, seat).length ? 6 : 1 }[kind];
         for (const token of [null, ...tokens]) {
           // Don't burn a whole high-rank supply token just to shop.
           const waste = Math.max(0, (token?.supply ?? 0) / ctx.U - d.price);

@@ -38,7 +38,7 @@ export function snapshotShop(shop) {
       (d.type === 'instant' && e.kind === 'counter') ||
       (d.type === 'armor' && e.kind === 'guard') ||
       (d.type === 'weapon' && e.kind === 'strike') ||
-      (d.type === 'sorcery' && ['resupply','turn','strike'].includes(e.kind));
+      (d.type === 'sorcery' && ['resupply','turn','strike','retry'].includes(e.kind));
     if (!typeMatches ||
       (e.kind === 'resupply' && !bounded(e.amount, 1, 6)) ||
       (e.kind === 'strike' && (!CHANNELS.includes(e.channel) || !FACES.includes(e.face) || !bounded(e.power, 1, 5))) ||
@@ -121,11 +121,29 @@ export function shopRecord(state, ctx, seat, purchaseId) {
   return { receipt, def: ctx.manifest.shop.cards[receipt.defId] };
 }
 
+export const readyTick = receipt => Math.max(receipt.tick, receipt.retriedTick ?? 0) + 1;
+
+export function shopRetryTargets(state, ctx, seat) {
+  return (state.shop?.owned[seat] ?? []).filter(r => {
+    const d = ctx.manifest.shop?.cards[r.defId];
+    return r.spent && r.counteredTick < state.tick && r.retriedTick == null &&
+      d?.type === 'sorcery' && d.effect.kind !== 'retry';
+  });
+}
+
+export function recordShopCounter(state, ctx, entry) {
+  const shop = ctx.manifest.shop;
+  if (shop.cards[entry.defId]?.type !== 'sorcery' ||
+      !SEATS.some(seat => shop.offers[seat].some(id => shop.cards[id].effect.kind === 'retry'))) return;
+  const target = shopRecord(state, ctx, entry.seat, entry.cardId)?.receipt;
+  if (target && shop.cards[entry.defId].effect.kind !== 'retry' && target.retriedTick == null) target.counteredTick = state.tick;
+}
+
 export function shopPlayError(state, ctx, seat, cmd, timing = 'ordinary') {
   const obj = shopRecord(state, ctx, seat, cmd.purchaseId);
   if (!obj || obj.receipt.spent) return 'choose one of your unspent purchases';
   const { def } = obj;
-  if (obj.receipt.tick >= state.tick) return 'a purchase is ready on the next Tick';
+  if (readyTick(obj.receipt) > state.tick) return 'a purchase is ready on the next Tick';
   if ((timing === 'response') !== (def.type === 'instant')) return def.type === 'instant' ? 'save this Instant for a response window' : 'only an Instant can answer a spell';
   const actor = state.parties[cmd.actorPartyId];
   if (!actor?.alive || actor.retired || actor.owner !== seat) return 'choose a living friendly party';
@@ -144,6 +162,10 @@ export function shopPlayError(state, ctx, seat, cmd, timing = 'ordinary') {
     if (actor.turn || actor.formationChange) return 'this party is already changing its facing';
     const legal = rearrangementError(state, ctx, actor, cmd.target.facing);
     if (!legal.ok) return legal.reason;
+  }
+  if (def.effect.kind === 'retry' &&
+      !shopRetryTargets(state, ctx, seat).some(r => r.id === cmd.target?.purchaseId)) {
+    return 'choose one of your other Shop Sorceries countered on an earlier Tick and not yet recovered';
   }
   if (def.effect.kind === 'guard' && Object.values(state.effects).some(e => e.active && e.shopArmor && e.boundParty === actor.id)) {
     return 'that party already wears Protocol armor';
