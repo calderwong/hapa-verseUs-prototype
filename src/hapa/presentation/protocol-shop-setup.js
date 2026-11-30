@@ -2,6 +2,9 @@ import { h } from './dom.js';
 import { SHOP_CARDS, SHOP_PRESETS } from '../../../fixtures/hapa/protocol-shop.js';
 import { ARCANA_PROFILE, arcanaMatch, arcanaPreset } from '../../../fixtures/hapa/arcana/index.js';
 import { readProtocolCollection } from './protocol-collection.js';
+import { readShelf, saveShelf, shelfOptions, validShelf } from './protocol-shelf.js';
+
+const labelType = { sorcery: 'Sorcery', instant: 'Instant', weapon: 'Weapon', armor: 'Armor' };
 
 export function protocolShopSetup(app, getSeed) {
   const seats = ['A', 'B'];
@@ -20,30 +23,48 @@ export function protocolShopSetup(app, getSeed) {
   const start = h('button', { class: 'primary' }, 'Start Shop match');
 
   const setupSeat = (s, first) => {
+    const owned = library[s];
+    const draft = readShelf(s, first, owned);
+    let chosen = draft.cards;
     const pick = h('select', { 'aria-label': `Seat ${s} shop` }, ...idList.map(id => h('option',
-      { value: id, selected: id === first }, SHOP_PRESETS[id].title)));
-    const slots = h('div', { class: 'arcana-column-list' });
-    const read = () => {
-      const base = SHOP_PRESETS[pick.value].cards;
-      const earned = Object.keys(library[s]).filter(id => !base.includes(id));
-      const choices = Array.from({ length: Math.min(2, base.length) }, (_, n) => {
-        const i = base.length - 1 - n;
-        return h('label', {}, `Trade shelf slot ${i + 1} `, h('select', { 'aria-label': `Seat ${s} collection slot ${i + 1}` },
-          h('option', { value: base[i] }, SHOP_CARDS[base[i]].title + ' (default)'),
-          ...earned.map(id => h('option', { value: id }, SHOP_CARDS[id].title + ' (earned)'))));
-      });
-      slots.replaceChildren(h('p', { class: 'dim small' }, base.map(id => SHOP_CARDS[id].title).join(' · ')),
-        ...(earned.length ? choices : [h('p', { class: 'dim small' }, 'No extra owned cards for this shelf yet.')]));
-      selections[s] = () => {
-        const list = [...base];
-        for (const [n, sel] of [...slots.querySelectorAll('select')].entries()) list[list.length - 1 - n] = sel.value;
-        return list;
-      };
+      { value: id, selected: id === draft.presetId }, SHOP_PRESETS[id].title)));
+    const slots = h('div', { class: 'ps-builder' });
+    const recap = h('p', { class: 'ps-builder-recap small', 'aria-live': 'polite' });
+    const note = h('p', { class: 'dim small', role: 'status' });
+    const persist = () => {
+      note.textContent = saveShelf(s, pick.value, owned, chosen) ? 'Shelf saved on this device.' :
+        'This shelf can be played, but could not be saved on this device.';
     };
-    pick.addEventListener('change', read);
-    read();
+    const render = (focus) => {
+      const base = SHOP_PRESETS[pick.value].cards;
+      const allowed = shelfOptions(pick.value, owned);
+      recap.textContent = Object.entries(labelType).map(([kind, label]) =>
+        `${chosen.filter(id => SHOP_CARDS[id].type === kind).length} ${label}`).join(' · ');
+      const selects = chosen.map((id, i) => {
+        const card = SHOP_CARDS[id];
+        const offer = owned[id];
+        const select = h('select', { 'aria-label': `Seat ${s} shelf slot ${i + 1}` },
+          ...allowed.map(j => h('option', { value: j, selected: j === id, disabled: j !== id && chosen.includes(j) },
+            `${SHOP_CARDS[j].title}${owned[j] ? ' (earned)' : ''}`)));
+        select.onchange = () => {
+          const next = chosen.map((j, n) => n === i ? select.value : j);
+          if (validShelf(pick.value, owned, next)) { chosen = next; persist(); }
+          render(i);
+        };
+        return h('label', { class: 'ps-builder-slot' }, h('b', {}, `Slot ${i + 1}`), select,
+          h('small', {}, `${card.color} · ${labelType[card.type]} · ◈ ${card.price}${offer ? ` · earned from Seat ${offer.seller} · Tick ${offer.tick}` : ''}`));
+      });
+      const reset = h('button', { type: 'button', class: 'small', disabled: chosen.every((id, i) => base[i] === id),
+        onclick: () => { chosen = [...base]; persist(); render(0); } }, 'Reset to starter shelf');
+      slots.replaceChildren(h('div', { class: 'ps-builder-grid' }, ...selects), reset);
+      if (Number.isInteger(focus)) selects[focus]?.querySelector('select')?.focus({ preventScroll: true });
+    };
+    pick.addEventListener('change', () => { chosen = [...SHOP_PRESETS[pick.value].cards]; persist(); render(); });
+    selections[s] = () => [...chosen];
+    render();
     return h('div', { class: 'arcana-seat' }, h('label', {}, `Seat ${s}`, pick),
-      h('details', {}, h('summary', {}, `Shelf & collection (${Object.keys(library[s]).length} owned)`), slots));
+      h('details', {}, h('summary', {}, `Build shelf · ${Object.keys(owned).length} earned`),
+        h('p', { class: 'small' }, 'Choose any of six slots. Use this starter shelf and cards your seat earned; no duplicates. Both players can buy what you bring.'), recap, slots, note));
   };
 
   const pane = h('details', { id: 'protocol-market-setup', class: 'arcana-table' },

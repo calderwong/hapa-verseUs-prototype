@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { ProtocolShopBot } from '../../src/hapa/controllers/protocol-shop-bot.js';
 import { createContext } from '../../src/hapa/rules/context.js';
 const pacing = process.env.HAPA_SHOP_PACING;
+const shelfTest = process.env.HAPA_SHELF_SMOKE === '1';
 const teaching = process.env.HAPA_TEACHING_SMOKE === '1';
 const sample = teaching ? { seller: 'A', id: 'infinite-sharpening-loop-second-pass' } : { seller: 'B', id: 'every-which-way' };
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:5199/versus.html?debug=1');
@@ -50,6 +51,10 @@ try{
  }
  const seed = await ex('window.__versus.session.manifest.randomStream.seed');
  await click('.protocol-shop-open');
+ if (shelfTest) {
+   await click('[data-focus-key="offer-A-append-only-record"]');
+   await until('document.querySelector(".ps-detail .ps-art img")?.naturalWidth===768');
+ }
  await click(`[data-focus-key="offer-${sample.seller}-${sample.id}"]`);
  await until('document.querySelector(".ps-detail .ps-art img")?.naturalWidth>0');
  await ex('const p=document.querySelector("#ps-payment");p.value=[...p.options].find(o=>o.value).value;p.dispatchEvent(new Event("change"));');
@@ -135,7 +140,24 @@ try{
  await press('New match');
  await ex('document.querySelector("#protocol-market-setup").open=true;document.querySelector("#protocol-market-setup .arcana-seat details").open=true;');
  await until(`[...document.querySelectorAll('#protocol-market-setup select option')].some(o=>o.value==='every-which-way'&&o.textContent.includes('earned'))`);
- console.log(JSON.stringify({status:'passed',seed,witness,verified:['reduced motion', 'rival shelf', 'real mint debit', 'cast following Tick','completed match persistence','owned card offered in next setup']}));
+ const shelfVerified = [];
+ if (shelfTest) {
+   const slot = n => `select[aria-label="Seat A shelf slot ${n}"]`;
+   const firstSlot = slot(1);
+   await ex(`const x=document.querySelector('${firstSlot}'); x.value='every-which-way'; x.dispatchEvent(new Event('change'));`);
+   await until(`document.querySelector('${firstSlot}').value==='every-which-way'`);
+   assert.equal(await ex(`document.querySelector('${slot(2)} option[value="every-which-way"]').disabled`),true);
+   assert.match(await ex(`document.querySelector('${firstSlot}').parentElement.textContent`),/earned from Seat B · Tick 1/);
+   await cdp('Page.reload');
+   await until('document.querySelector("#protocol-market-setup")');
+   assert.equal(await ex(`document.querySelector('${firstSlot}').value`),'every-which-way');
+   await begin();
+   await until('window.__versus.session?.state.tick===1 && window.__versus.el.overlay.hidden');
+   assert.equal(await ex('window.__versus.session.manifest.shop.offers.A[0]'),'every-which-way');
+   shelfVerified.push('Roll the Tapes art loaded', 'earned rival card selected in slot 1', 'duplicate disabled',
+     'seller and acquisition Tick visible','reload retained shelf','next match admitted chosen shelf');
+ }
+ console.log(JSON.stringify({status:'passed',seed,witness,verified:['reduced motion', 'rival shelf', 'real mint debit', 'cast following Tick','completed match persistence','owned card offered in next setup', ...shelfVerified]}));
  assert.deepEqual(exceptions, []);
  ws.close();
  }

@@ -12,7 +12,7 @@ const partyLabel = p => `${titleCase(p.mount ?? 'pawn')} · C${p.region.column} 
 const memberLabel = (m, p) => `${titleCase(m.archetype ?? 'member')} #${m.slot} · ${partyLabel(p)}`;
 const useTitle = card => TYPES[card.type] ?? 'Protocol';
 const fmt = value => Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
-const artwork = new Set(['loose-screws', 'for-the-throat', 'every-which-way', 'infinite-sharpening-loop', 'infinite-sharpening-loop-second-pass']);
+const artwork = new Set(['loose-screws', 'for-the-throat', 'every-which-way', 'infinite-sharpening-loop', 'infinite-sharpening-loop-second-pass', 'append-only-record']);
 
 function insignia(card) {
   const emblem = h('span', { class: 'ps-emblem', 'aria-hidden': 'true' }, SYMBOL[card.type] ?? '✦');

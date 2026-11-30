@@ -64,3 +64,15 @@ Loom 🧵 · GPT Image, 2026-11-30 UTC · new illustration, no image inputs. Pla
 ```text
 Portrait 2:3 full-bleed illustration for the Hapa Versus collectible Sorcery 'Infinite Sharpening Loop: Second Pass', but no visible lettering, UI, logos, signature, frame, border or numbers. Rich and elegant semi-realistic 2.5D early-2000s brushed CRPG inventory painting, fine opaque painterly marks with the occasional pixel-grained edge, not chunky pixels or a cartoon; dark teal sea mist, green of renewal, old bronze, a single white-gold reflection. Fantasy coastal engraver’s bench at night. At the center, one broken pale jade seal stone held in an adjustable antique bronze lens apparatus. A first rejected impression on soft vellum shows only the cracked segment, its lines visibly incomplete, still archived to the left. A second freshly pressed impression on the right shows one small offset solving the flaw, a clear intricate healthy arc completed, not the entire stamped motif redone. Both impressions visible inside the central 70%, exact same tiny seal language except for the corrected arc. Strong iconic silhouette: circular pressure ring enclosing the repaired line, dramatic light making the repaired outcome immediately legible at card thumbnail scale, workshop almost entirely in shadow, no clutter. Playful idea, serious painterly finish. No blade, no physical conflict. The story is a prior rejected attempt becoming evidence for a specific single correction, not an infinite loop.
 ```
+
+
+## Roll the Tapes
+
+Loom 🧵 · GPT Image, 2026-11-30 UTC · new illustration; no image inputs. The strip shows what was actually retained across frames. The original card definition (append-only-record @1) and gameplay are unchanged; art is presentation only.
+
+- 1024×1536 source PNG SHA-256: `8b6fbf32f76ef6affd17d310b589050bb18e305762a8df250a1c6763728b2a62`
+- 768×1152 deployed WebP SHA-256: `8e62d1e7afcb93142fe7a69ec9963b152de3b8c16093ef085f57e5da17c7c4b1`
+
+```text
+Portrait 2:3 full bleed no-text card painting for Hapa Versus: Blue Sorcery-response Instant 'Roll the Tapes'. Late medieval maritime records room crossed with a quiet arcane machine shop. One hand turns a large blue-glass chronicle spool, one other hand holds a small translucent indigo witness strip up to a lantern. In three tiny frames on the strip the SAME harbor gate opens, then stays visibly open; outside the boundaries nothing is confirmed. Primary big readable silhouette is the blue spool and wide strip, cropped safe in central 70%. Warm brass fixture, grey-blue indigo stone, only a thin silver light where the exact captured moment turns back; disciplined score, no hologram clutter. Elegant rich brush-pixel 2000s PC CRPG inventory illustration, semi-realistic painted figures (hands only), small fine opaque paint strokes and grain rather than chunky 8-bit, complex materials, reserved warm/cool shadows. No typography, watermark, panel border, glyphs that look like text, logos, extra fingers, literal weapons or wounds. The instructional idea: check the evidence from the moment, not a more convincing retelling of it.
+```

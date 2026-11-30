@@ -157,3 +157,18 @@
   .ps-choice { transition: none; }
   .ps-choice:hover:not(:disabled) { transform: none; }
 }
+
+/* Setup shelf: compact stock register, not a second hand. */
+.ps-builder { display: grid; gap: .45rem; }
+.ps-builder-grid { display: grid; gap: .35rem; }
+.ps-builder-slot {
+  display: grid; gap: .2rem .45rem;
+  grid-template-columns: minmax(2.5rem, auto) minmax(0, 1fr);
+  align-items: start; padding: .38rem .4rem;
+  border: 1px solid #8b735446; background: #141c26a6; border-radius: 4px;
+}
+.ps-builder-slot select { width: 100%; min-width: 0; }
+.ps-builder-slot b { padding-top: .24rem; font-size: .7rem; color: #eace9a; }
+.ps-builder-slot small { grid-column: 2; color: #cac4b8; font-size: .64rem; text-transform: capitalize; }
+.ps-builder-recap { color: #ead2a1; }
+.ps-builder > button { justify-self: start; }
