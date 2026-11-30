@@ -116,3 +116,22 @@ node tools/hapa/protocol-market-playtest.mjs --price-probe /tmp/loom-protocol-ma
 
 Only local play has this feature; online peer economy, marketplace governance,
 cross-device persistence, and real-world ownership are not part of this prototype.
+
+### Connected browser journey
+
+[Isolated Chrome receipt](evidence/protocol-market-pass-1/browser.json).
+From the normal setup screen, seed 1, with reduced motion: buy the rival's
+illustrated Every Which Way with the actual C1 mint. Drafting did not debit;
+Ready did. On Tick 2 the ordinary card controls submitted a turn, which resolved
+through the normal rules. For later Ticks a deterministic controller proposed
+Seat A orders through the normal plan gate to bring the test to a legitimate
+result (Capital capture, Tick 14). The result added the purchased card to Seat
+A's local binder; starting setup again offered it as earned shelf stock. Dropping
+the remaining first browser run into repeated no-op Ready never reached a result,
+so the second run deliberately kept legal movement in the test rather than
+granting an unlock for an unfinished game.
+
+The first checkpoint passed `npm run check`: **248/248 tests**, the stock
+bot smoke, the existing two-process peer smoke (unchanged non-market path),
+and the production build. The browser receipt and subsequent display-label
+cleanup have no rules changes.

@@ -3351,9 +3351,12 @@ export class VersusApp {
     const target = req.stack.slice().reverse().find((e) => opts.targets.includes(e.id)) ?? null;
     const finish = (answer) => { this.pendingChoice = null; this.selected = null; this._focusInspectorNext = true; resolve(answer); this._renderAll(); };
     const actor = Object.values(s.parties).find((p) => p.owner === req.seat && p.alive && !p.retired);
+    const resolveDefinition = e => e?.shop ? this.ctx.manifest.shop?.cards[e.defId] : activeCatalog.cards[e?.defId];
     const effect = (e) => {
-      const def = e.shop ? this.ctx.manifest.shop?.cards[e.defId] : activeCatalog.cards[e.defId];
-      const tgt = e.target?.memberId ? ` at ${memberName(s, e.target.memberId)}` : e.target?.stackId ? ` against ${req.stack.find((x) => x.id === e.target.stackId) ? activeCatalog.cards[req.stack.find((x) => x.id === e.target.stackId).defId]?.title : e.target.stackId}` : '';
+      const def = resolveDefinition(e);
+      const aimed = req.stack.find(x => x.id === e.target?.stackId);
+      const tgt = e.target?.memberId ? ` at ${memberName(s, e.target.memberId)}` : e.target?.stackId
+        ? ` against ${aimed?.title ?? resolveDefinition(aimed)?.title ?? e.target.stackId}` : '';
       return h('li', {}, h('b', {}, `${e.seat === req.seat ? 'Your' : `${e.seat}'s`} ${def?.title ?? e.defId}`), tgt, e.countered ? ' — countered' : '', def?.cost?.mana ? h('span', { class: 'dim' }, ` · paid ${fmtMana(def.cost.mana)}`) : null,
         h('div', { class: 'dim small' }, def?.text ?? ''));
     };
@@ -3376,7 +3379,7 @@ export class VersusApp {
           def.cost?.consumeSourceInstance ? `; ${cardShort(s, id)} is consumed` : '', why ? h('div', { class: 'warn' }, `Unavailable: ${why}.`) : null));
     });
     const shopChoices = protocolShopResponses(this, req, finish) ?? [];
-    const title = top.title ?? activeCatalog.cards[top.defId]?.title;
+    const title = top.title ?? resolveDefinition(top)?.title;
     return h('div', { class: 'response', role: 'group', 'aria-label': `Response window for ${req.seat}` },
       h('h3', {}, term('response', 'Response window'), ` · ${req.seat} to act`),
       h('p', {}, `${top.seat === req.seat ? 'Your' : `${top.seat}'s`} ${title ?? 'effect'} is waiting to resolve. Plans are locked; you may answer it with a response Card or Pass.`),
