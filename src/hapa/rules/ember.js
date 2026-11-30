@@ -33,7 +33,7 @@ export function emberActionError(state, ctx, seat, actor, op, pool) {
   }
   if (type === 'shadow_watch' && !nearParties(state, actor, seat === 'A' ? 'B' : 'A', op.range).length)
     return 'EMBER: the watched enemy must be within range and at the same height';
-  if (type === 'bank_heat' && Object.values(pool).reduce((a, v) => a + v, 0) < op.amount)
+  if (type === 'bank_heat' && !Object.values(pool).some((v) => v >= op.amount))
     return 'EMBER: burn Mana first; Bank Heat cannot create Mana';
   if (type === 'charter_boundary' && (state.ember?.charters ?? []).some((x) => x.seat === seat && x.column === actor.region.column && !x.spent && x.expiresTick >= state.tick))
     return 'EMBER: this column already has a live Charter';
