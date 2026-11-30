@@ -12,6 +12,7 @@
     "check": "node tools/hapa/check.mjs",
     "match": "node tools/hapa/match.mjs",
     "experiment": "node tools/hapa/experiment.mjs",
+    "league:ember": "node tools/hapa/ember-league.mjs",
     "replay": "node tools/hapa/replay.mjs",
     "peers": "node tools/hapa/peers.mjs",
     "art:sync": "node tools/hapa/sync-tarot-art.mjs",

@@ -187,3 +187,13 @@ Two **complete opt-in 78-card** Tarot expansions (156 original EMBER Cards total
 **Original GPT Image art:** the art is never borrowed from Loom. To install all 156 face renditions, run `npm run art:ember -- --download` (fetches the public EMBER art pack), or `npm run art:ember -- /path/to/EMBER_Original_Art_Web320.zip` using a local copy. This is a local presentation-only installation under ignored `public/renditions/`; no Card rules, hashes, or replays are changed. A new desktop package must be built after installing art if you want the images embedded offline.
 
 **Proof boundary:** source Wisdom, executable effects, replays, research interpretation and mint authorization remain separate. Native import, unit and replay tests are not substitutes for AI-vs-AI balance research, cross-home playtests or consumer release acceptance.
+
+## EMBER League 01 — replay-verified AI research pilot
+
+The [frozen 32-game Rainbow vs EMBER research loop](docs/reviews/2026-11-30-ember-league-01.md) runs the original 156-card expansion with **mirrored seeds, both seats, and a treatment/control comparison**. The treatment is an EMBER-aware **deterministic heuristic controller** that can choose an original Card ability; the control is the existing resource/movement heuristic, not an LLM. The pilot saved all 32 replays and verified their native fingerprints, tracked original card use, follow-through, Major awakening, resource spending and movement orders displaced by casts. The result is **not a balance certification**. To reproduce:
+
+```bash
+npm run league:ember -- --seeds 3,5 --ticks 72 --out .data/ember-league/01
+```
+
+The source reports and replays are retained in [the GitHub Actions artifact](https://github.com/calderwong/hapa-verseUs-prototype/actions/runs/46405655440). Current next design questions: [self-contained Red and Yellow abilities](https://github.com/calderwong/hapa-verseUs-prototype/issues/15), and [all-44 Major trigger accessibility plus a held-out rematch](https://github.com/calderwong/hapa-verseUs-prototype/issues/16). Existing V1 Card definition hashes remain unchanged.

@@ -1,0 +1,39 @@
+name: EMBER League 01 (mirrored-seed heuristic AI)
+on:
+  pull_request:
+    paths:
+      - 'src/hapa/controllers/ember-league-bot.js'
+      - 'tools/hapa/ember-league.mjs'
+      - 'tools/hapa/experiments/ember-league-01.md'
+      - 'tests/hapa/ember-league.test.js'
+      - '.github/workflows/ember-league-01.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check source syntax
+        run: |
+          node --check src/hapa/controllers/ember-league-bot.js
+          node --check tools/hapa/ember-league.mjs
+          node --check tests/hapa/ember-league.test.js
+      - name: EMBER league integration test
+        run: node --test tests/hapa/ember-league.test.js
+      - name: Pre-registered pilot (32 mirrored seed × seat × policy cells)
+        run: |
+          npm run league:ember -- --seeds 3,5 --ticks 72 --out .data/ember-league/01
+      - name: Retain full replay and decision evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ember-league-01-${{ github.sha }}
+          path: .data/ember-league/01
+          if-no-files-found: warn
+          retention-days: 30
