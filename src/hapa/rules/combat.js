@@ -9,6 +9,7 @@
  * representation (member | party_pool).
  */
 import { emit } from './context.js';
+import { awardBounty } from './protocol-shop.js';
 import { layeredValue } from './effects.js';
 import { exposed } from './terrain.js';
 import { FACINGS, slotOffset } from './geometry.js';
@@ -237,9 +238,17 @@ export function resolveExchange(state, ctx, events, batch, cause) {
   const hpOf = (m) => projected[m.id] ?? m.hp;
   const records = [];
   const pool = {};
+  // Positive enemy damage, indexed by the member and (for pool health) the charged home party.
+  // This comes from the actual hit record, not merely proximity or participation in an exchange.
+  const credit = state.shop ? new Map() : null;
 
   const assign = (h, recipient, prot, sources, damage) => {
     records.push({ ...h, recipient: recipient.id, protection: prot, protectionSources: sources, damage, allocator: allocatorOf(h) });
+    const creditedParty = state.parties[h.sourceParty];
+    if (credit && damage > 0 && creditedParty && creditedParty.owner !== recipient.owner) {
+      credit.set(recipient.id, creditedParty.owner);
+      credit.set(recipient.homeParty, creditedParty.owner);
+    }
     if (mode.health === 'party_pool') pool[recipient.homeParty] = (pool[recipient.homeParty] ?? 0) + damage;
     else projected[recipient.id] = hpOf(recipient) - damage;
   };
@@ -319,9 +328,9 @@ export function resolveExchange(state, ctx, events, batch, cause) {
     hits: records.map((r) => ({ kind: r.kind, source: r.source, attack: r.attack, recipient: r.recipient, channel: r.channel, face: r.face, power: r.power, ratio: r.ratio, protection: r.protection, sources: r.protectionSources, damage: r.damage, allocator: r.allocator, pikeTransfer: !!r.pikeTransfer, line: r.line })),
   });
   if (mode.health === 'party_pool') {
-    for (const pid of Object.keys(pool)) maintain(state, ctx, events, state.parties[pid], died);
+    for (const pid of Object.keys(pool)) maintain(state, ctx, events, state.parties[pid], died, credit?.get(pid));
   } else {
-    for (const m of Object.values(state.members)) if (m.alive && m.hp <= 0 && projected[m.id] !== undefined) { killMember(state, ctx, events, m, 'damage'); died.push(m.id); }
+    for (const m of Object.values(state.members)) if (m.alive && m.hp <= 0 && projected[m.id] !== undefined) { killMember(state, ctx, events, m, 'damage', credit?.get(m.id)); died.push(m.id); }
   }
   for (const { engagement } of batch) engagement.lastExchangeTick = state.tick;
   refreshEngagements(state, ctx, events);
@@ -335,6 +344,7 @@ export function resolveExchange(state, ctx, events, batch, cause) {
 export function applyCardHit(state, ctx, events, { source, cardId, recipientId, channel, power, face }) {
   const { U } = ctx;
   const r = state.members[recipientId];
+  const attacker = state.parties[source]?.owner;
   const { total, sources } = individualProtection(state, ctx, r, channel, face);
   const damage = residual(U, power, [1, 1], total);
   // admitted content guarantees a finite power; fail loudly before touching authoritative state
@@ -344,22 +354,22 @@ export function applyCardHit(state, ctx, events, { source, cardId, recipientId, 
     const P = state.parties[r.homeParty];
     P.pool.hp -= damage;
     emit(state, events, 'card_damage', rec);
-    maintain(state, ctx, events, P);
+    maintain(state, ctx, events, P, [], damage > 0 ? attacker : undefined);
   } else {
     r.hp -= damage;
     emit(state, events, 'card_damage', rec);
-    if (r.hp <= 0) killMember(state, ctx, events, r, 'damage');
+    if (r.hp <= 0) killMember(state, ctx, events, r, 'damage', damage > 0 ? attacker : undefined);
   }
   return rec;
 }
 
 /** Party-pool maintenance: keep only the retainers the pool supports beyond the center reserve. */
-export function maintain(state, ctx, events, party, died = []) {
+export function maintain(state, ctx, events, party, died = [], creditedSeat) {
   const { U } = ctx;
   const mt = ctx.profile.combat.maintenance;
   const living = livingMembers(state, party);
   if (party.pool.hp <= 0) {
-    for (const m of living) { killMember(state, ctx, events, m, 'pool_exhausted'); died.push(m.id); }
+    for (const m of living) { killMember(state, ctx, events, m, 'pool_exhausted', creditedSeat); died.push(m.id); }
     return;
   }
   const center = living.find((m) => m.isCenter);
@@ -371,11 +381,12 @@ export function maintain(state, ctx, events, party, died = []) {
   const rank = (m) => (FRONT_SLOTS.includes(m.slot) ? 0 : SIDE_SLOTS.includes(m.slot) ? 1 : REAR_SLOTS.includes(m.slot) ? 2 : 3);
   const order = retainers.sort((a, b) => rank(a) - rank(b) || a.slot - b.slot || (a.id < b.id ? -1 : 1));
   const removed = order.slice(0, excess);
-  for (const m of removed) { killMember(state, ctx, events, m, 'maintenance'); died.push(m.id); }
+  for (const m of removed) { killMember(state, ctx, events, m, 'maintenance', creditedSeat); died.push(m.id); }
   emit(state, events, 'maintenance_removed', { partyId: party.id, pool: party.pool.hp, allowedRetainers: allowed, removed: removed.map((m) => m.id) });
 }
 
-export function killMember(state, ctx, events, m, reason) {
+export function killMember(state, ctx, events, m, reason, creditedSeat) {
+  if (state.shop && !m.alive) return; // shop credits need a real new defeat transition
   m.alive = false;
   m.hp = Math.min(m.hp, 0);
   const party = state.parties[m.party];
@@ -384,10 +395,14 @@ export function killMember(state, ctx, events, m, reason) {
     party.mountLost = true;
     if (party.state === 'moving') party.state = 'idle';
   }
-  if (party && !livingMembers(state, party).length) {
+  if (party && (!state.shop || party.alive) && !livingMembers(state, party).length) {
     party.alive = false;
     party.state = 'defeated';
+    if (state.shop) for (const eff of Object.values(state.effects)) {
+      if (eff.shopArmor && eff.boundParty === party.id) eff.active = false;
+    }
     emit(state, events, 'party_defeated', { partyId: party.id });
+    if (['damage', 'pool_exhausted', 'maintenance'].includes(reason)) awardBounty(state, ctx, events, party, creditedSeat);
   }
 }
 

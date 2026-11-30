@@ -56,6 +56,11 @@ npm run dev                      # http://127.0.0.1:5199/versus.html
 Tidemark Concord and Sunwake Expedition. Choose a starter spread or bind your own
 Minors and Majors. See the [playtest and evidence](docs/reviews/2026-11-30-loom-arcana-playtest.md).
 
+**Experimental Protocol Shop:** Open the separate **Protocol Shop** section on setup to bring two
+shared shelves to the Arcana board. Buy with whole minted Supply cards or battlefield Bounty.
+A human seat can bring rival-shelf acquisitions from completed games into a later shop.
+[Playtest instructions, design journal, and replays](docs/design/protocol-shop-journal.md).
+
 Choose a profile, Human or Heuristic bot for each seat, and press **Start match** (or **Watch bot
 vs bot**). Direct links: `versus.html?autostart=1&a=human&b=bot&seed=1`, `&a=bot&b=bot`, and
 `&profile=hapa_open_10x9_v3_01_party_maintenance`.

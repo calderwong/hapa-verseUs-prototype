@@ -8,6 +8,7 @@
 import { fingerprint, clone } from './encoding.js';
 import { Geometry, slotOffset } from './geometry.js';
 import { validateProfile, validateContent } from './validate.js';
+import { initializeShop, snapshotShop } from './protocol-shop.js';
 
 export const SEATS = /** @type {const} */ (['A', 'B']);
 export const other = (seat) => (seat === 'A' ? 'B' : 'A');
@@ -42,6 +43,7 @@ export function createManifest(o) {
     randomStream: { algorithm: 'xorshift32_v1', seed: o.seed ?? 0x9e3779b9 },
     /** each seat's recorded standing damage-allocation policy (public; used when it allocates) */
     allocationPolicies: o.allocationPolicies ?? { A: 'slot_order', B: 'slot_order' },
+    ...(o.shop ? { shop: snapshotShop(o.shop) } : {}),
   };
 }
 
@@ -145,6 +147,7 @@ export function initializeMatch(manifest) {
   }
   setupMajors(state, manifest, geo);
   state.phase = 'ready';
+  initializeShop(state, manifest);
   return state;
 }
 

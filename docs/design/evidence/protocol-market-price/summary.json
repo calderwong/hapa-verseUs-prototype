@@ -1,0 +1,685 @@
+{
+  "kind": "loom-protocol-market-playtest/1",
+  "experiment": "listed-vs-plus-one",
+  "tickBudget": 60,
+  "rows": [
+    {
+      "id": "market-7-AB-listed",
+      "arm": "listed",
+      "market": true,
+      "priceBump": 0,
+      "seed": 7,
+      "swapped": false,
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 50,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C9",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "ticks": 50,
+      "firstContact": 8,
+      "firstBuy": 5,
+      "firstProtocolResolution": 8,
+      "firstBounty": 10,
+      "purchases": 12,
+      "rivalPurchases": 10,
+      "lastPurchase": 25,
+      "soldOut": true,
+      "spentSupply": 26,
+      "spentBounty": 5,
+      "earnedBounty": 19,
+      "bountyReceipts": 8,
+      "loadedSupply": 197,
+      "spells": 11,
+      "byEffect": {
+        "for-the-throat": 1,
+        "campfire-ward": 1,
+        "with-flair": 1,
+        "loose-screws": 1,
+        "keepers-checklist": 1,
+        "route-and-rail": 1,
+        "continuity-directive": 1,
+        "quiet-window": 1,
+        "every-which-way": 1,
+        "witness-seal": 1,
+        "infinite-sharpening-loop": 1
+      },
+      "countered": 1,
+      "rejected": 1,
+      "replay": true,
+      "fingerprint": "sha256:23533f32eb271ee69be8e188f3d22b4f7915fdbfce7489a3462be4326ce7e768"
+    },
+    {
+      "id": "market-7-AB-plus-one",
+      "arm": "plus-one",
+      "market": true,
+      "priceBump": 1,
+      "seed": 7,
+      "swapped": false,
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 24,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C8",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "ticks": 24,
+      "firstContact": 8,
+      "firstBuy": 5,
+      "firstProtocolResolution": 8,
+      "firstBounty": 10,
+      "purchases": 9,
+      "rivalPurchases": 7,
+      "lastPurchase": 24,
+      "soldOut": false,
+      "spentSupply": 24,
+      "spentBounty": 10,
+      "earnedBounty": 10,
+      "bountyReceipts": 5,
+      "loadedSupply": 165,
+      "spells": 7,
+      "byEffect": {
+        "campfire-ward": 1,
+        "loose-screws": 1,
+        "keepers-checklist": 1,
+        "for-the-throat": 1,
+        "continuity-directive": 1,
+        "with-flair": 1,
+        "witness-seal": 1
+      },
+      "countered": 0,
+      "rejected": 1,
+      "replay": true,
+      "fingerprint": "sha256:4a5e5733ab780f2ba8842243d80f8b10fc8738b12389e0def42db347924d3346"
+    },
+    {
+      "id": "market-7-BA-listed",
+      "arm": "listed",
+      "market": true,
+      "priceBump": 0,
+      "seed": 7,
+      "swapped": true,
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 40,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C9",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "ticks": 40,
+      "firstContact": 8,
+      "firstBuy": 5,
+      "firstProtocolResolution": 8,
+      "firstBounty": 10,
+      "purchases": 12,
+      "rivalPurchases": 10,
+      "lastPurchase": 23,
+      "soldOut": true,
+      "spentSupply": 19,
+      "spentBounty": 12,
+      "earnedBounty": 32,
+      "bountyReceipts": 10,
+      "loadedSupply": 180,
+      "spells": 9,
+      "byEffect": {
+        "with-flair": 1,
+        "route-and-rail": 1,
+        "for-the-throat": 1,
+        "continuity-directive": 1,
+        "witness-seal": 1,
+        "campfire-ward": 1,
+        "keepers-checklist": 1,
+        "loose-screws": 1,
+        "append-only-record": 1
+      },
+      "countered": 1,
+      "rejected": 0,
+      "replay": true,
+      "fingerprint": "sha256:34e8fb6fc558a6bdb1cf06d2edf66109061bf542035f9ee1972ef1b4cde28069"
+    },
+    {
+      "id": "market-7-BA-plus-one",
+      "arm": "plus-one",
+      "market": true,
+      "priceBump": 1,
+      "seed": 7,
+      "swapped": true,
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 31,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "commander_died",
+            "memberId": "A.C5.m5"
+          },
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C8",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "ticks": 31,
+      "firstContact": 8,
+      "firstBuy": 5,
+      "firstProtocolResolution": 6,
+      "firstBounty": 10,
+      "purchases": 12,
+      "rivalPurchases": 12,
+      "lastPurchase": 25,
+      "soldOut": true,
+      "spentSupply": 23,
+      "spentBounty": 18,
+      "earnedBounty": 28,
+      "bountyReceipts": 9,
+      "loadedSupply": 173,
+      "spells": 9,
+      "byEffect": {
+        "loose-screws": 1,
+        "keepers-checklist": 1,
+        "for-the-throat": 1,
+        "campfire-ward": 1,
+        "with-flair": 1,
+        "route-and-rail": 1,
+        "continuity-directive": 1,
+        "witness-seal": 1,
+        "append-only-record": 1
+      },
+      "countered": 2,
+      "rejected": 0,
+      "replay": true,
+      "fingerprint": "sha256:aad9350b68298ebf8ff44c2d5b44d13bb2d83bb43b45af452ebb65cabe2b5d9c"
+    },
+    {
+      "id": "market-19-AB-listed",
+      "arm": "listed",
+      "market": true,
+      "priceBump": 0,
+      "seed": 19,
+      "swapped": false,
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 31,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C8",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "ticks": 31,
+      "firstContact": 7,
+      "firstBuy": 5,
+      "firstProtocolResolution": 8,
+      "firstBounty": 9,
+      "purchases": 12,
+      "rivalPurchases": 12,
+      "lastPurchase": 21,
+      "soldOut": true,
+      "spentSupply": 16,
+      "spentBounty": 15,
+      "earnedBounty": 24,
+      "bountyReceipts": 9,
+      "loadedSupply": 146,
+      "spells": 11,
+      "byEffect": {
+        "for-the-throat": 1,
+        "loose-screws": 1,
+        "route-and-rail": 1,
+        "with-flair": 1,
+        "witness-seal": 1,
+        "continuity-directive": 1,
+        "keepers-checklist": 1,
+        "campfire-ward": 1,
+        "append-only-record": 1,
+        "infinite-sharpening-loop": 1,
+        "every-which-way": 1
+      },
+      "countered": 1,
+      "rejected": 0,
+      "replay": true,
+      "fingerprint": "sha256:afebf3b9c73f9aac9de9533c0dec8ca21a77213689ecec04b02207cf1a3ecace"
+    },
+    {
+      "id": "market-19-AB-plus-one",
+      "arm": "plus-one",
+      "market": true,
+      "priceBump": 1,
+      "seed": 19,
+      "swapped": false,
+      "result": {
+        "result": "win",
+        "winner": "B",
+        "loser": "A",
+        "tick": 41,
+        "reasons": [
+          {
+            "seat": "A",
+            "reason": "commander_died",
+            "memberId": "A.C5.m5"
+          },
+          {
+            "seat": "A",
+            "reason": "capital_captured",
+            "partyId": "B.mount.C9",
+            "capital": {
+              "column": 5,
+              "row": 1
+            }
+          }
+        ]
+      },
+      "ticks": 41,
+      "firstContact": 7,
+      "firstBuy": 5,
+      "firstProtocolResolution": 8,
+      "firstBounty": 8,
+      "purchases": 12,
+      "rivalPurchases": 10,
+      "lastPurchase": 22,
+      "soldOut": true,
+      "spentSupply": 28,
+      "spentBounty": 15,
+      "earnedBounty": 25,
+      "bountyReceipts": 9,
+      "loadedSupply": 166,
+      "spells": 11,
+      "byEffect": {
+        "campfire-ward": 1,
+        "with-flair": 1,
+        "for-the-throat": 1,
+        "loose-screws": 1,
+        "route-and-rail": 1,
+        "continuity-directive": 1,
+        "keepers-checklist": 1,
+        "witness-seal": 1,
+        "append-only-record": 1,
+        "infinite-sharpening-loop": 1,
+        "every-which-way": 1
+      },
+      "countered": 1,
+      "rejected": 0,
+      "replay": true,
+      "fingerprint": "sha256:556788e52f4f051a41693ad80e50b92589b2d49e981dba7facbc001263671738"
+    },
+    {
+      "id": "market-19-BA-listed",
+      "arm": "listed",
+      "market": true,
+      "priceBump": 0,
+      "seed": 19,
+      "swapped": true,
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 22,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C2",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "ticks": 22,
+      "firstContact": 7,
+      "firstBuy": 5,
+      "firstProtocolResolution": 8,
+      "firstBounty": 8,
+      "purchases": 10,
+      "rivalPurchases": 7,
+      "lastPurchase": 22,
+      "soldOut": false,
+      "spentSupply": 15,
+      "spentBounty": 11,
+      "earnedBounty": 13,
+      "bountyReceipts": 5,
+      "loadedSupply": 175,
+      "spells": 8,
+      "byEffect": {
+        "with-flair": 1,
+        "campfire-ward": 1,
+        "for-the-throat": 1,
+        "route-and-rail": 1,
+        "witness-seal": 1,
+        "loose-screws": 1,
+        "keepers-checklist": 1,
+        "continuity-directive": 1
+      },
+      "countered": 0,
+      "rejected": 0,
+      "replay": true,
+      "fingerprint": "sha256:f9e26b94c3e52ac59e8709a40790237e7f0fd6e4d6ab56eec152f49ef5c2d727"
+    },
+    {
+      "id": "market-19-BA-plus-one",
+      "arm": "plus-one",
+      "market": true,
+      "priceBump": 1,
+      "seed": 19,
+      "swapped": true,
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 22,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          },
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C2",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "ticks": 22,
+      "firstContact": 7,
+      "firstBuy": 5,
+      "firstProtocolResolution": 6,
+      "firstBounty": 8,
+      "purchases": 11,
+      "rivalPurchases": 9,
+      "lastPurchase": 22,
+      "soldOut": false,
+      "spentSupply": 32,
+      "spentBounty": 9,
+      "earnedBounty": 10,
+      "bountyReceipts": 4,
+      "loadedSupply": 172,
+      "spells": 7,
+      "byEffect": {
+        "loose-screws": 1,
+        "for-the-throat": 1,
+        "with-flair": 1,
+        "campfire-ward": 1,
+        "route-and-rail": 1,
+        "keepers-checklist": 1,
+        "continuity-directive": 1
+      },
+      "countered": 0,
+      "rejected": 0,
+      "replay": true,
+      "fingerprint": "sha256:379b822195b06ff86f7d5bd4f97c5f79c308cf5f4de963075ce7cde720096461"
+    },
+    {
+      "id": "market-42-AB-listed",
+      "arm": "listed",
+      "market": true,
+      "priceBump": 0,
+      "seed": 42,
+      "swapped": false,
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 24,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "commander_died",
+            "memberId": "B.C5.m5"
+          }
+        ]
+      },
+      "ticks": 24,
+      "firstContact": 7,
+      "firstBuy": 5,
+      "firstProtocolResolution": 8,
+      "firstBounty": 8,
+      "purchases": 12,
+      "rivalPurchases": 11,
+      "lastPurchase": 23,
+      "soldOut": true,
+      "spentSupply": 10,
+      "spentBounty": 19,
+      "earnedBounty": 24,
+      "bountyReceipts": 8,
+      "loadedSupply": 184,
+      "spells": 8,
+      "byEffect": {
+        "for-the-throat": 1,
+        "campfire-ward": 1,
+        "loose-screws": 1,
+        "with-flair": 1,
+        "route-and-rail": 1,
+        "keepers-checklist": 1,
+        "witness-seal": 1,
+        "continuity-directive": 1
+      },
+      "countered": 0,
+      "rejected": 0,
+      "replay": true,
+      "fingerprint": "sha256:3760b8f21b7f04ca494b3408dc93cf80222c6ee2eff2cc89942e7c7023467bdd"
+    },
+    {
+      "id": "market-42-AB-plus-one",
+      "arm": "plus-one",
+      "market": true,
+      "priceBump": 1,
+      "seed": 42,
+      "swapped": false,
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 41,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C6",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "ticks": 41,
+      "firstContact": 7,
+      "firstBuy": 5,
+      "firstProtocolResolution": 8,
+      "firstBounty": 8,
+      "purchases": 12,
+      "rivalPurchases": 11,
+      "lastPurchase": 24,
+      "soldOut": true,
+      "spentSupply": 22,
+      "spentBounty": 20,
+      "earnedBounty": 26,
+      "bountyReceipts": 9,
+      "loadedSupply": 200,
+      "spells": 10,
+      "byEffect": {
+        "campfire-ward": 1,
+        "loose-screws": 1,
+        "with-flair": 1,
+        "for-the-throat": 1,
+        "keepers-checklist": 1,
+        "route-and-rail": 1,
+        "witness-seal": 1,
+        "continuity-directive": 1,
+        "append-only-record": 1,
+        "infinite-sharpening-loop": 1
+      },
+      "countered": 2,
+      "rejected": 0,
+      "replay": true,
+      "fingerprint": "sha256:885129e6ca3647ca8aed44ab239b717e65a3b6f4b8679543c4be81bb4cac7d6f"
+    },
+    {
+      "id": "market-42-BA-listed",
+      "arm": "listed",
+      "market": true,
+      "priceBump": 0,
+      "seed": 42,
+      "swapped": true,
+      "result": {
+        "result": "win",
+        "winner": "A",
+        "loser": "B",
+        "tick": 32,
+        "reasons": [
+          {
+            "seat": "B",
+            "reason": "capital_captured",
+            "partyId": "A.mount.C6",
+            "capital": {
+              "column": 5,
+              "row": 10
+            }
+          }
+        ]
+      },
+      "ticks": 32,
+      "firstContact": 7,
+      "firstBuy": 5,
+      "firstProtocolResolution": 8,
+      "firstBounty": 8,
+      "purchases": 12,
+      "rivalPurchases": 11,
+      "lastPurchase": 23,
+      "soldOut": true,
+      "spentSupply": 22,
+      "spentBounty": 8,
+      "earnedBounty": 8,
+      "bountyReceipts": 5,
+      "loadedSupply": 162,
+      "spells": 8,
+      "byEffect": {
+        "with-flair": 1,
+        "for-the-throat": 1,
+        "route-and-rail": 1,
+        "loose-screws": 1,
+        "campfire-ward": 1,
+        "continuity-directive": 1,
+        "witness-seal": 1,
+        "keepers-checklist": 1
+      },
+      "countered": 0,
+      "rejected": 0,
+      "replay": true,
+      "fingerprint": "sha256:0b6f19cc92143321fb1c46780d2f6cfd8b556fe82aea729c9f45170640f17cb8"
+    },
+    {
+      "id": "market-42-BA-plus-one",
+      "arm": "plus-one",
+      "market": true,
+      "priceBump": 1,
+      "seed": 42,
+      "swapped": true,
+      "result": {
+        "result": "unfinished",
+        "reason": "tick_budget",
+        "tick": 60
+      },
+      "ticks": 60,
+      "firstContact": 7,
+      "firstBuy": 5,
+      "firstProtocolResolution": 6,
+      "firstBounty": 8,
+      "purchases": 12,
+      "rivalPurchases": 12,
+      "lastPurchase": 22,
+      "soldOut": true,
+      "spentSupply": 30,
+      "spentBounty": 12,
+      "earnedBounty": 18,
+      "bountyReceipts": 8,
+      "loadedSupply": 176,
+      "spells": 8,
+      "byEffect": {
+        "loose-screws": 1,
+        "for-the-throat": 1,
+        "keepers-checklist": 1,
+        "route-and-rail": 1,
+        "with-flair": 1,
+        "campfire-ward": 1,
+        "append-only-record": 1,
+        "witness-seal": 1
+      },
+      "countered": 1,
+      "rejected": 0,
+      "replay": true,
+      "fingerprint": "sha256:2fb3e85c23c65929420c919ada16edf12c89ed757e30af6608c03e8f096ee559"
+    }
+  ]
+}

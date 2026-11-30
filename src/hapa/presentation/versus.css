@@ -826,3 +826,10 @@ button.opp-hit:hover:not(:disabled) { background: transparent; border: 0; box-sh
 .arcana-card-read { display: flex; align-items: start; gap: 12px; padding: 7px 0; }
 .arcana-card-read img { width: 68px; height: auto; border: 1px solid #665638; border-radius: 4px; }
 .arcana-lesson { margin: 9px 0; padding: 8px; border-left: 2px solid #bc9b62; }
+
+/* An ambient, short-lived authority receipt. It never captures input or blocks Ready. */
+.market-cue { position:absolute; z-index:6; top:64px; left:50%; transform:translateX(-50%); pointer-events:none; max-width:min(560px,65vw); display:grid; gap:5px; }
+.market-cue > div { display:flex; gap:13px; align-items:baseline; padding:8px 13px; border:1px solid #ac8849; border-radius:4px; color:#faeac3; background:#171f2bef; box-shadow:0 5px 24px #101621b3; font-size:.8rem; animation:market-receipt 1.85s ease both; }
+.market-cue b { white-space:nowrap; color:#f4c373; }
+@keyframes market-receipt { 0% { opacity:0; transform:translateY(8px); } 12%,76% { opacity:1; transform:translateY(0); } 100% { opacity:0; transform:translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .market-cue > div { animation:none; } }

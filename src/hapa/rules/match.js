@@ -18,6 +18,7 @@ import { activeColumnsAt, roundOf, mintAndClear, planPayment, supplyOf } from '.
 import { setDestination, simulateMovement, placeMembers, planRoute, planPartyRoute, routeOrigin, touchingPairs, contactTolerance, rearrangementError, engagementBetween, fundingError, routeFromHere, destinationHeldError, arrivalFacingError } from './movement.js';
 import { resolveExchange, openEngagements, checkVictory, refreshEngagements, applyCardHit, killMember, applyBreaches, applyCornerHelpers, returnHelpers } from './combat.js';
 import { workError, startWork, completeWork } from './terrain.js';
+import { quoteShopPurchase, purchaseFromShop, shopPlayError, shopRecord } from './protocol-shop.js';
 
 // --- the Tick boundary ------------------------------------------------------------------------
 
@@ -91,6 +92,8 @@ export function commandError(state, ctx, seat, cmd) {
       return plan.error ?? fundingError(state, ctx, P, cmd.target, cmd.via ?? null);
     }
     case 'play_ability': return abilityError(state, ctx, seat, cmd, 'ordinary_action');
+    case 'shop_buy': return quoteShopPurchase(state, ctx, seat, cmd).error ?? null;
+    case 'shop_play': return shopPlayError(state, ctx, seat, cmd);
     case 'begin_work': return workError(state, ctx, seat, cmd);
     case 'concede': return null;
     default: return `unknown command type ${cmd.type}`;
@@ -250,6 +253,16 @@ function execute(state, ctx, events, seat, cmd, opts = {}) {
       state.pendingRetreats = [...(state.pendingRetreats ?? []), { seat, partyId: P.id, target: cmd.target }];
       emit(state, events, 'retreat_ordered', { partyId: P.id, target: cmd.target });
       return { ok: true };
+    case 'shop_buy':
+      purchaseFromShop(state, ctx, events, seat, cmd);
+      return { ok: true };
+    case 'shop_play': {
+      const { receipt, def } = shopRecord(state, ctx, seat, cmd.purchaseId);
+      const entry = announceShop(state, events, seat, cmd, receipt, def);
+      if (def.type === 'sorcery') return { spell: entry };
+      resolveEntry(state, ctx, events, entry);
+      return { ok: true };
+    }
     case 'begin_work':
       startWork(state, ctx, events, seat, cmd);
       return { ok: true };
@@ -274,8 +287,70 @@ function execute(state, ctx, events, seat, cmd, opts = {}) {
   }
 }
 
+/** Consumes the purchased card at announcement, even if an answer counters the spell. */
+function announceShop(state, events, seat, cmd, receipt, def, choiceId = null) {
+  receipt.spent = true;
+  state.stackSeq = (state.stackSeq ?? 0) + 1;
+  const entry = { id: `S${state.tick}.${state.stackSeq}`, seat, cardId: receipt.id, shop: true, title: def.title,
+    definition: `${def.id}@${def.revision ?? 1}`, defId: def.id, actorPartyId: cmd.actorPartyId, target: cmd.target ?? null,
+    counterable: def.type === 'sorcery' || def.type === 'instant', countered: false };
+  emit(state, events, 'shop_played', { purchaseId: receipt.id, defId: def.id, seat, title: def.title,
+    actorPartyId: cmd.actorPartyId, target: entry.target, stackId: entry.id, choiceId });
+  if (choiceId) emit(state, events, 'response_announced', { seat, stackId: entry.id, cardId: receipt.id,
+    title: def.title, definition: entry.definition, target: entry.target, choiceId, shop: true });
+  return entry;
+}
+
+function resolveShopEntry(state, ctx, events, entry) {
+  const def = ctx.manifest.shop.cards[entry.defId];
+  if (entry.countered) {
+    emit(state, events, 'ability_countered', { stackId: entry.id, cardId: entry.cardId, title: def.title });
+    return;
+  }
+  const actor = state.parties[entry.actorPartyId];
+  const fizzle = reason => emit(state, events, 'ability_fizzled', { stackId: entry.id, reason, title: def.title, cardId: entry.cardId });
+  if (!actor?.alive || actor.retired) return fizzle('source formation no longer on the board');
+  const op = def.effect;
+  if (op.kind === 'resupply') {
+    const units = op.amount * ctx.U;
+    actor.supply.push({ cardId: entry.cardId, units, suit: 'protocol', column: actor.region.column });
+    if (actor.state === 'waiting_supply' && actor.route.length) actor.state = 'moving';
+    emit(state, events, 'supply_loaded', { seat: entry.seat, cardId: entry.cardId, partyId: actor.id,
+      units, total: supplyOf(actor), partyState: actor.state, shop: true });
+  } else if (op.kind === 'strike') {
+    const m = state.members[entry.target?.memberId];
+    const party = state.parties[m?.party];
+    if (!m?.alive || m.owner === entry.seat || !party?.alive || m.band !== actor.band ||
+        Math.max(Math.abs(actor.region.row - party.region.row), Math.abs(actor.region.column - party.region.column)) !== 1) return fizzle('target no longer legal');
+    applyCardHit(state, ctx, events, { source: actor.id, cardId: entry.cardId, recipientId: m.id,
+      channel: op.channel, power: op.power, face: op.face });
+  } else if (op.kind === 'turn') {
+    const legal = rearrangementError(state, ctx, actor, entry.target.facing);
+    if (!legal.ok) return fizzle(legal.reason);
+    actor.facing = entry.target.facing;
+    actor.formationChange = null;
+    placeMembers(state, ctx, actor);
+    emit(state, events, 'formation_changed', { partyId: actor.id, facing: actor.facing, cause: entry.cardId, immediate: true });
+    rebuildContacts(state, ctx, events, actor);
+  } else if (op.kind === 'guard') {
+    const id = `F.${entry.cardId}`;
+    state.effects[id] = { id, definition: entry.definition, source: entry.cardId, owner: entry.seat,
+      op: 'protection_modifier', active: true, stage: 'add', createdSeq: (state.effectSeq = (state.effectSeq ?? 0) + 1),
+      channel: op.channel, faces: [op.face], amount: op.amount, scope: 'bound_party', boundParty: actor.id, shopArmor: true };
+    emit(state, events, 'shop_armor_equipped', { seat: entry.seat, purchaseId: entry.cardId, defId: def.id,
+      partyId: actor.id, effectId: id });
+  } else if (op.kind === 'counter') {
+    const target = state.stack.find(e => e.id === entry.target?.stackId);
+    if (!target || target.countered || !target.counterable) return fizzle('no counterable target remains');
+    target.countered = true;
+    emit(state, events, 'counter_applied', { stackId: entry.id, countered: target.id });
+  }
+  emit(state, events, 'ability_resolved', { stackId: entry.id, cardId: entry.cardId, title: def.title });
+}
+
 /** Apply a resolved ability's operations; targets are rechecked here. */
 function resolveEntry(state, ctx, events, entry) {
+  if (entry.shop) return resolveShopEntry(state, ctx, events, entry);
   const def = ctx.catalog.cards[entry.defId];
   if (entry.countered) {
     emit(state, events, 'ability_countered', { stackId: entry.id, cardId: entry.cardId, title: def.title });
@@ -317,7 +392,14 @@ function resolveEntry(state, ctx, events, entry) {
 export function responseOptions(state, ctx, seat) {
   const cards = Object.values(state.players[seat].bank.minor).filter(Boolean).map((id) => state.cards[id])
     .filter((c) => ctx.catalog.cards[c.abilityId]?.timing === 'response');
-  return { cards: cards.map((c) => c.id), targets: state.stack.filter((e) => e.counterable && !e.countered).map((e) => e.id) };
+  const targets = state.stack.filter((e) => e.counterable && !e.countered).map((e) => e.id);
+  const options = { cards: cards.map((c) => c.id), targets };
+  if (state.shop) {
+    const actors = Object.values(state.parties).filter(p => p.owner === seat && p.alive && !p.retired && state.activeColumns.includes(p.region.column));
+    options.shopCards = actors.length && state.stack.some(e => e.seat !== seat && targets.includes(e.id))
+      ? state.shop.owned[seat].filter(r => !r.spent && r.tick < state.tick && ctx.manifest.shop.cards[r.defId]?.type === 'instant').map(r => r.id) : [];
+  }
+  return options;
 }
 
 /**
@@ -331,12 +413,21 @@ function* runStack(state, ctx, events, entry, firstSeat) {
   state.phase = 'responding';
   while (state.stack.length) {
     state.choiceSeq = (state.choiceSeq ?? 0) + 1;
-    const request = { kind: 'response', choiceId: `C${state.tick}.${state.choiceSeq}`, seat: priority, stack: state.stack.map((e) => ({ id: e.id, seat: e.seat, defId: e.defId, target: e.target, countered: e.countered })), options: responseOptions(state, ctx, priority) };
+    const request = { kind: 'response', choiceId: `C${state.tick}.${state.choiceSeq}`, seat: priority, stack: state.stack.map((e) => ({ id: e.id, seat: e.seat, defId: e.defId, target: e.target, countered: e.countered, ...(e.shop ? { shop: true, title: e.title } : {}) })), options: responseOptions(state, ctx, priority) };
     state.pending = request;
     const answer = (yield request) ?? { pass: true };
     state.pending = null;
     let responded = false;
-    if (!answer.pass) {
+    if (!answer.pass && state.shop && answer.shopPurchaseId != null) {
+      const cmd = { type: 'shop_play', purchaseId: answer.shopPurchaseId, actorPartyId: answer.actorPartyId, target: answer.target };
+      const err = shopPlayError(state, ctx, priority, cmd, 'response');
+      if (err) emit(state, events, 'command_rejected', { seat: priority, command: cmd, reason: err, choiceId: request.choiceId });
+      else {
+        const { receipt, def } = shopRecord(state, ctx, priority, cmd.purchaseId);
+        state.stack.push(announceShop(state, events, priority, cmd, receipt, def, request.choiceId));
+        responded = true;
+      }
+    } else if (!answer.pass) {
       const cmd = { type: 'play_ability', cardId: answer.cardId, actorPartyId: answer.actorPartyId, target: answer.target, burns: answer.burns };
       const err = abilityError(state, ctx, priority, cmd, 'response');
       if (err) emit(state, events, 'command_rejected', { seat: priority, command: cmd, reason: err, choiceId: request.choiceId });

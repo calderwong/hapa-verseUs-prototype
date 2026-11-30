@@ -48,6 +48,10 @@ export function eventLine(state, e) {
     case 'tick_started': return `Tick ${e.tick} · ${e.period === 'prologue' ? 'Prologue' : `Round ${e.round}`} · active ${e.activeColumns.map((c) => `C${c}`).join(' & ')}`;
     case 'card_minted': return `${e.seat} minted ${e.rank} of ${cap(e.suit)} in C${e.column}: Supply ${pts(e.supply)}, ${fmtMana(e.mana)}${e.retired ? ` (replaced ${e.retired})` : ''}`;
     case 'mint_skipped': return null;
+    case 'shop_bought': return `${e.buyer} bought ${e.title ?? e.defId} from Seat ${e.seller}: ${e.supply ?? 0} Supply + ${e.bounty ?? 0} Bounty`;
+    case 'shop_played': return `${e.seat} deployed ${e.title ?? e.defId} with ${partyName(state, e.actorPartyId)}`;
+    case 'shop_armor_equipped': return `Armor fitted to ${partyName(state, e.partyId ?? e.actorPartyId)}`;
+    case 'bounty_earned': return `${e.seat} gained ${e.amount} Bounty from ${partyName(state, e.partyId)}'s remaining Supply`;
     case 'mana_expired': return `${e.seat}'s unspent ${fmtMana(e.mana)} expired at the Tick boundary`;
     case 'supply_loaded': return `${e.seat} loaded ${pts(e.units)} Supply from ${cardName(state, e.cardId)} into ${partyName(state, e.partyId)} (now ${pts(e.total)})`;
     case 'card_burned': return `${e.seat} burned ${cardName(state, e.cardId)} for ${fmtMana(e.mana)}`;

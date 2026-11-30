@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+// Chrome-only market journey. Drives controls and reads snapshots; never edits rules state.
+import fs from 'node:fs/promises';
+import {spawn} from 'node:child_process';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { ProtocolShopBot } from '../../src/hapa/controllers/protocol-shop-bot.js';
+import { createContext } from '../../src/hapa/rules/context.js';
+const url = new URL(process.argv[2] ?? 'http://127.0.0.1:5199/versus.html?debug=1');
+assert.equal(url.origin.startsWith('http://127.0.0.1:'), true, 'Use the local dev or preview server');
+assert.equal(url.searchParams.has('debug'), true);
+const dir = await fs.mkdtemp(path.join(tmpdir(), 'arcana-chrome-'));
+const child=spawn(process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless','--window-size=1400,1000','--no-first-run','--disable-extensions','--disable-background-networking','--disable-sync','--remote-debugging-port=0','--user-data-dir='+dir,'--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',url.href],{stdio:'ignore'});
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+try{
+ let port,target;
+ for(let i=0;i<80&&!port;i++){try{port=(await fs.readFile(path.join(dir,'DevToolsActivePort'),'utf8')).split('\n')[0]}catch{await delay(100)}}
+ assert(port,'Chrome unavailable');
+ for(let i=0;i<80&&!target;i++){target=(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page'&&x.url===url.href);if(!target)await delay(100);}
+ assert(target,'Page not opened');
+ const ws=new WebSocket(target.webSocketDebuggerUrl);let seq=0;const pending=new Map(),exceptions=[];
+ ws.onmessage=({data})=>{const j=JSON.parse(data);if(j.method==='Runtime.exceptionThrown')exceptions.push(j.params.exceptionDetails?.exception?.description??'runtime exception');pending.get(j.id)?.(j);pending.delete(j.id)};
+ await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j});
+ const cdp=(method,params={})=>new Promise((r,j)=>{const id=++seq,t=setTimeout(()=>j(Error('CDP timeout: '+method)),25000);pending.set(id,x=>{clearTimeout(t);x.result&&!x.result.exceptionDetails?r(x.result):j(Error(JSON.stringify(x)));});ws.send(JSON.stringify({id,method,params}));});
+ const ex=async expression=>(await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true})).result.value;
+ const until=async exp=>{for(let i=0;i<190;i++){if(await ex(exp))return;await delay(120)}throw Error(exp+' never true: '+(await ex('document.body.innerText.slice(0,600)'))+' '+exceptions.join('|'));};
+ await cdp('Runtime.enable');
+ await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+ await until('window.__versus && document.querySelector("#protocol-market-setup")');
+ const press = txt => ex(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(txt)}).click()`);
+ const click = sel => ex(`document.querySelector(${JSON.stringify(sel)}).click()`);
+ const begin = async () => {
+   await ex('document.querySelector("#protocol-market-setup").open=true');
+   await press('Start Shop match');
+ };
+ await begin();
+ await until('window.__versus.session?.state.tick===1 && window.__versus.el.overlay.hidden && document.querySelector(".protocol-shop-open")');
+ const seed = await ex('window.__versus.session.manifest.randomStream.seed');
+ await click('.protocol-shop-open');
+ await click('[data-focus-key="offer-B-every-which-way"]');
+ await until('document.querySelector(".ps-detail .ps-art img")?.naturalWidth>0');
+ await ex('const p=document.querySelector("#ps-payment");p.value=[...p.options].find(o=>o.value).value;p.dispatchEvent(new Event("change"));');
+ assert.match(await ex('document.querySelector(".ps-detail").textContent'),/Spend 2 Supply and 0 Bounty/);
+ if(process.env.HAPA_SS){const ss=await cdp('Page.captureScreenshot',{format:'png'});await fs.writeFile(process.env.HAPA_SS,Buffer.from(ss.data,'base64'));}
+ await press('Add purchase order');
+ const buy = await ex('window.__versus.plans.A.find(o=>o.type==="shop_buy")');
+ assert.equal(buy.defId,'every-which-way');assert.equal(buy.seller,'B');
+ assert.equal(await ex('window.__versus.state.cards[window.__versus.plans.A[0].supplyCardId].state'),'available');
+ await click('.ps-close');
+ await ex('const speed=document.querySelector("select[aria-label^=Playback]");speed.value="4";speed.dispatchEvent(new Event("change"));');
+ await click('.ready-big');
+ await until('window.__versus.state.tick===2 && !window.__versus.resolving && !window.__versus.playback');
+ assert.equal(await ex(`window.__versus.state.cards[${JSON.stringify(buy.supplyCardId)}].state`),'shop_spent');
+ assert.equal(await ex('window.__versus.state.shop.owned.A[0].defId'),'every-which-way');
+ assert.equal(await ex('localStorage.getItem("hapa-versus.protocol-collection.v1")'),null);
+ await click('.protocol-shop-open');
+ await click('[data-focus-key="owned-shop.B.every-which-way"]');
+ await press('Add play order');
+ const play = await ex('window.__versus.plans.A.find(o=>o.type==="shop_play")');
+ assert.equal(play.purchaseId,'shop.B.every-which-way');
+ await click('.ps-close');
+ await click('.ready-big');
+ // The first two actions used only player controls. For the rest of the match an offline
+ // planner proposes A's ordinary commands; submit them through the same public-plan gate.
+ const planner = new ProtocolShopBot({ seat: 'A', seed: seed * 2 + 1 });
+ const ctx = createContext(await ex('window.__versus.session.manifest'));
+ let last = 2;
+ let observed = null;
+ for (let i = 0; i < 2250; i++) {
+   const phase = await ex(`(()=>{const a=window.__versus;return {tick:a.state.tick,outcome:a.state.outcome,
+     resolving:a.resolving,playback:!!a.playback,choice:a.pendingChoice?.req??null};})()`);
+   if (phase.outcome) { observed = phase.outcome; break; }
+   if (phase.tick > 75) break;
+   if (phase.choice) {
+     const state = await ex('window.__versus.state');
+     const response = planner.choose(phase.choice, state, ctx);
+     if (response.shopPurchaseId) {
+       // The fixed early cast has already exercised player controls; use Pass unless the
+       // current prompt explicitly offers our intended Protocol Instant.
+       const used = await ex(`(()=>{const b=[...document.querySelectorAll('#decision button')].find(b=>b.getAttribute('aria-label')?.startsWith('Use '));if(b){b.click();return true;}return false;})()`);
+       if (used) continue;
+     }
+     await press('Pass');
+   } else if (phase.tick > last && !phase.resolving && !phase.playback) {
+     const state = await ex('window.__versus.state');
+     const commands = planner.plan(state, ctx);
+     assert.equal(await ex(`window.__versus._setPlan('A',${JSON.stringify(commands)})`), true);
+     await click('.ready-big');
+     last = phase.tick;
+   }
+   await delay(90);
+ }
+ assert(observed, 'No rules-defined completion by Tick 75');
+ await until('document.querySelector(".result .result-saved")?.textContent.includes("Every Which Way")');
+ assert.equal(await ex('window.__versus.session.events.some(e=>e.type==="ability_resolved"&&e.cardId==="shop.B.every-which-way")'),true);
+ const witness=await ex(`(()=>{const a=window.__versus;return {matchId:a.state.matchId,result:a.state.outcome,events:a.session.events.filter(e=>['shop_bought','bounty_earned'].includes(e.type)).length};})()`);
+ await press('New match');
+ await ex('document.querySelector("#protocol-market-setup").open=true;document.querySelector("#protocol-market-setup .arcana-seat details").open=true;');
+ await until(`[...document.querySelectorAll('#protocol-market-setup select option')].some(o=>o.value==='every-which-way'&&o.textContent.includes('earned'))`);
+ console.log(JSON.stringify({status:'passed',seed,witness,verified:['reduced motion', 'rival shelf', 'real mint debit', 'cast following Tick','completed match persistence','owned card offered in next setup']}));
+ assert.deepEqual(exceptions, []);
+ ws.close();
+} finally {
+  if (child.exitCode === null && child.signalCode === null) {
+    const exited = new Promise(resolve => child.once('exit', resolve));
+    child.kill();
+    await exited;
+  }
+  await fs.rm(dir, { recursive: true, force: true });
+}

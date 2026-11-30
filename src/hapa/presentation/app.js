@@ -38,6 +38,10 @@ import { snapshot, poseAt, timeline, eventsBeforeMovement } from './playback.js'
 import { loadRenditions, loadArcanaRenditions, renditionFor, drawCover } from './renditions.js';
 import { h } from './dom.js';
 import { arcanaTable, arcanaAtlasURL } from './arcana-table.js';
+import { protocolShopSetup } from './protocol-shop-setup.js';
+import { protocolShopView, protocolShopResponses } from './protocol-shop-view.js';
+import { settleProtocolCollection } from './protocol-collection.js';
+import { ProtocolShopBot, MARKET_BOT_REV } from '../controllers/protocol-shop-bot.js';
 import { ARCANA_MARK, ARCANA_PROFILE, originalArcana } from '../../../fixtures/hapa/arcana/index.js';
 import { ArcanaBot, ARCANA_BOT_REV } from '../controllers/arcana-bot.js';
 import { ROSTER, loadRoster, saveRoster, selectAvatar, resolveChoice, statusOf, soundOf } from './roster.js';
@@ -269,6 +273,7 @@ export class VersusApp {
           h('button', { onclick: () => openEditor(this) }, 'Cards & decks…')),
         this._tableSetup()),
       arcanaTable(this, () => read().seed),
+      protocolShopSetup(this, () => read().seed),
       h('details', { class: 'advanced' }, h('summary', {}, 'Advanced — profiles, seats, seed, presets, experiments and diagnostic fixtures'),
       h('div', { class: 'form' },
         h('label', { class: 'wide' }, 'Profile', profileSel),
@@ -406,7 +411,8 @@ export class VersusApp {
       search, results);
   }
 
-  async startMatch({ profileId = DEFAULT_PROFILE_ID, profile: profileObj = null, seats = { A: 'human', B: 'bot' }, seed = 1, watch = false, policies = { A: 'slot_order', B: 'slot_order' }, fixture = null, table = this._tableChoice ?? { avatarId: 'red-reaper', songIds: [] }, online = null, arcana = null }) {
+  async startMatch({ profileId = DEFAULT_PROFILE_ID, profile: profileObj = null, seats = { A: 'human', B: 'bot' }, seed = 1, watch = false, policies = { A: 'slot_order', B: 'slot_order' }, fixture = null, table = this._tableChoice ?? { avatarId: 'red-reaper', songIds: [] }, online = null, arcana = null, shop = null }) {
+    if (shop && (!arcana || fixture || online)) throw new Error('Protocol Shop requires the local Arcana table.');
     if (arcana && (profileId !== ARCANA_PROFILE || profileObj || fixture || online)) throw new Error('Arcana spreads require the ordinary local Arcana profile.');
     // the figure choice is re-checked against the roster at Start (V22-02 / N24-02): an ineligible
     // choice plays without a figure and says why — it is never swapped for another figure
@@ -455,8 +461,8 @@ export class VersusApp {
       const profile = profileObj ? JSON.parse(JSON.stringify(profileObj)) : anyProfile(profileId) ?? profileById(DEFAULT_PROFILE_ID);
       profileId = profile.id;
       this.session = createSession({
-        matchId: `local-${profileId}-${seed}-${Date.now().toString(36)}`, profile, catalog: arcana?.catalog ?? localCatalog(), decks: arcana?.decks ?? localDecks(profile), seed, allocationPolicies: policies,
-        controllers: Object.fromEntries(['A', 'B'].map((s) => [s, { type: seats[s], revision: seats[s] !== 'bot' ? 'ui/0.2.0' : arcana ? ARCANA_BOT_REV : this._modelSeat(seats, table, fixture) === s ? `${MODEL_CONTROLLER_REVISION}+heuristic-bot/0.2.0` : 'heuristic-bot/0.2.0' }])),
+        matchId: `local-${profileId}-${seed}-${Date.now().toString(36)}`, profile, catalog: arcana?.catalog ?? localCatalog(), decks: arcana?.decks ?? localDecks(profile), seed, allocationPolicies: policies, ...(shop ? { shop } : {}),
+        controllers: Object.fromEntries(['A', 'B'].map((s) => [s, { type: seats[s], revision: seats[s] !== 'bot' ? 'ui/0.2.0' : shop ? MARKET_BOT_REV : arcana ? ARCANA_BOT_REV : this._modelSeat(seats, table, fixture) === s ? `${MODEL_CONTROLLER_REVISION}+heuristic-bot/0.2.0` : 'heuristic-bot/0.2.0' }])),
       });
     }
     this.ctx = this.session.ctx;
@@ -465,8 +471,9 @@ export class VersusApp {
     this.watch = watch || (seats.A === 'bot' && seats.B === 'bot');
     this.auto = this.watch ? { mode: 'run' } : null;
     this.effective = { seats: { ...seats }, seed, profileId: fixture ? null : profileId, fixture, arcana };
+    this._protocolSettlement = null;
     this.bots = {};
-    for (const s of ['A', 'B']) if (seats[s] === 'bot') this.bots[s] = new (arcana ? ArcanaBot : HeuristicBot)({ seat: s, seed: seed * 2 + (s === 'A' ? 1 : 2) });
+    for (const s of ['A', 'B']) if (seats[s] === 'bot') this.bots[s] = new (shop ? ProtocolShopBot : arcana ? ArcanaBot : HeuristicBot)({ seat: s, seed: seed * 2 + (s === 'A' ? 1 : 2) });
     const ms = arcana ? null : this._modelSeat(seats, table, fixture);
     this.deciders = ms ? { [ms]: new ModelDecider({ seat: ms, avatarId: table.avatarId, identityRevision: 'red-v1.0', deadlines: table.deadlines }) } : {};
     this.viewSeat = seats.A === 'human' ? 'A' : seats.B === 'human' ? 'B' : 'A';
@@ -543,7 +550,7 @@ export class VersusApp {
       // no figure at this table (Addendum 12 HF12-03): your music and the scene's response stay; no
       // Avatar is created and each seat keeps its own controller
       const humanSeat = this.viewSeat, oppSeat = other(humanSeat);
-      const label = this.seats[oppSeat] === 'bot' ? (this.session.manifest.controllers?.[oppSeat]?.revision === ARCANA_BOT_REV ? 'Arcana bot' : 'Heuristic bot') : `Seat ${oppSeat}`;
+      const label = this.seats[oppSeat] === 'bot' ? (this.session.manifest.controllers?.[oppSeat]?.revision === MARKET_BOT_REV ? 'Market bot' : this.session.manifest.controllers?.[oppSeat]?.revision === ARCANA_BOT_REV ? 'Arcana bot' : 'Heuristic bot') : `Seat ${oppSeat}`;
       this.table = new Table({ world: this.el.world, scene: { root: this.view.root, board: { w: this.view.w, h: this.view.h, S: MEMBER_S } }, sessionId: this.session.manifest.matchId, epoch: gen, avatarSeat: oppSeat, humanSeat, avatarId: null, opponentLabel: label, opponentNote: 'no figure', songIds: table?.songIds ?? [],
         controller: { kind: this.seats[oppSeat] === 'bot' ? 'heuristic' : 'human', revision: this.session.manifest.controllers?.[oppSeat]?.revision ?? 'ui/0.2.0', label: label.toLowerCase() }, partyLabel: (id) => spokenParty(this.state, id), onLayout: () => this._syncFreeSpace(), onPanel: (which) => this._onePanel(which) });
       this.table.start().catch((err) => console.warn('[versus] music unavailable', err));
@@ -1053,6 +1060,8 @@ export class VersusApp {
     this.pendingChoice = null;
     this.playback = null;
     this.resolving = false;
+    this._shopCue?.remove();
+    this._shopCue = null;
     pc?.resolve({ pass: true, detached: true });
     pb?.resolve();
     this._onlineUnsub?.();
@@ -1175,6 +1184,20 @@ export class VersusApp {
   }
 
 
+  /** Presentation only. Labels cite batched authoritative events, never inferred loot. */
+  _showMarketCue(events) {
+    const notable = events.filter(e => ['shop_bought', 'bounty_earned', 'shop_armor_equipped'].includes(e.type));
+    if (!notable.length) return;
+    this._shopCue?.remove();
+    const el = this._shopCue = h('div', { class: 'market-cue', 'aria-hidden': 'true' },
+      ...notable.slice(0, 3).map(e => h('div', {},
+        h('b', {}, e.type === 'bounty_earned' ? '✦ Bounty' : e.type === 'shop_bought' ? '⚖ Shop' : '◆ Armor'),
+        h('span', {}, eventLine(this.state, e) ?? 'Armor equipped'))));
+    this.el.world.append(el);
+    this.sound?.play('confirm', { volume: 0.25 });
+    setTimeout(() => { el.remove(); if (this._shopCue === el) this._shopCue = null; }, 1900);
+  }
+
   _stepPlayback(dt) {
     const pb = this.playback;
     if (!pb || pb.paused) return;
@@ -1182,7 +1205,7 @@ export class VersusApp {
     const k = Math.min(1, pb.t / pb.duration);
     // one pose for the moment; BoardView.sync alone decides what is visible from it (R2-01)
     const { pos, evLen } = poseAt(pb.all, k * 1000, bandY);
-    if (evLen > pb.shown) { const fresh = pb.events.slice(pb.shown, evLen); this._spawnHits(fresh); this.sound?.events(fresh); this.table?.shown(fresh); pb.shown = evLen; this._renderEvents(); }
+    if (evLen > pb.shown) { const fresh = pb.events.slice(pb.shown, evLen); this._spawnHits(fresh); this._showMarketCue(fresh); this.sound?.events(fresh); this.table?.shown(fresh); pb.shown = evLen; this._renderEvents(); }
     // the board reads the same displayed moment as inspection (VA-02): membership, facing, terrain
     // and tasks as of the events shown, with positions interpolated on that moment
     if (k < 1) {
@@ -1521,7 +1544,8 @@ export class VersusApp {
 
   /** The reserved use of a planned card, in words ("Supply → Knight R1C8", "Burn", "Ember Strike", "pays for …"). */
   _plannedUse(seat, cardId) {
-    const c = this.plans[seat].find((x) => x.cardId === cardId);
+    const c = this.plans[seat].find((x) => x.cardId === cardId || x.supplyCardId === cardId);
+    if (c?.type === 'shop_buy') return `Shop → ${this.ctx.manifest.shop.cards[c.defId].title}`;
     if (c?.type === 'load_supply') { const p = this.state.parties[c.partyId]; return `Supply → ${p?.mount ? p.mount[0].toUpperCase() + p.mount.slice(1) : 'Pawn'} R${p?.region.row}C${p?.region.column}`; }
     if (c?.type === 'burn') return 'Burn planned';
     if (c?.type === 'play_ability') return `${activeCatalog.cards[this.state.cards[cardId]?.abilityId]?.title ?? 'Ability'} planned`;
@@ -1531,7 +1555,7 @@ export class VersusApp {
 
   _plannedCardIds(seat) {
     const s = new Set();
-    for (const c of this.plans[seat]) { if (c.cardId) s.add(c.cardId); for (const b of c.burns ?? []) s.add(b); }
+    for (const c of this.plans[seat]) { if (c.cardId) s.add(c.cardId); if (c.supplyCardId) s.add(c.supplyCardId); for (const b of c.burns ?? []) s.add(b); }
     return s;
   }
 
@@ -2116,6 +2140,8 @@ export class VersusApp {
       h('div', { class: 'phase', role: 'status' }, this.playback ? 'Resolving…' : this.pendingChoice ? `Response · ${this.pendingChoice.req.seat} to act` : this.onlineMatch?.status === 'disputed' ? 'Paused · disputed record' : this._choiceSubmitting ? 'Recording your response…' : this._waitingRemoteChoice ? `Response · waiting for ${this.onlineMatch?.opponentLabel ?? other(me)}` : this._waitingAgreed ? 'Confirming the Tick…' : s.outcome ? 'Match over' : can.stale ? 'Acknowledge the changed pair' : can.current ? `Committed — ${this._readyValid(other(me)) ? 'resolving' : `waiting for ${other(me)}`}` : this.watch ? `Bots · ${{ run: 'running', pause: 'paused', step: 'stepping', stop: 'stopped' }[this.auto?.mode] ?? ''}` : 'Planning'),
       h('div', { class: 'cmds', title: 'Commander health (the match ends if one falls)' }, ...['A', 'B'].map((seat) => { const c = cmd(seat); return h('span', { class: `cmdhp ${seat.toLowerCase()}` }, `${seat}★ ${c?.alive ? `${pts(c.hp)}/${pts(c.maxHp)}` : 'fallen'}`); })),
       this.el.navBtn, this.el.ordersBtn, this.el.readyBig, this._autoControls(),
+      s.shop ? h('button', { class: 'strip-btn protocol-shop-open', 'aria-label': 'Card Shop', 'aria-haspopup': 'dialog', disabled: !!this.pendingChoice || !!this.resolving || !!this.playback,
+        onclick: e => this._sheet(protocolShopView(this), e.currentTarget) }, '⚖ Shop ', h('b', {}, String(s.shop.bounty[me]))) : null,
       h('div', { class: 'speed' }, h('label', {}, h('span', { class: 'sr' }, 'Playback speed '), h('select', { 'aria-label': 'Playback speed', onchange: (e) => (this.speed = Number(e.target.value)) }, ...[0.5, 1, 2, 4].map((v) => h('option', { value: v, selected: v === this.speed }, `${v}×`))))),
       h('button', { class: 'menu', 'aria-label': 'Help', 'aria-haspopup': 'dialog', onclick: () => this._help() }, '?'),
       this.sound ? h('button', { class: 'menu', 'aria-label': this.sound.muted ? 'Game sounds off' : 'Game sounds on', title: 'Game effect sounds (separate from voice and music)', 'aria-pressed': String(!this.sound.muted), onclick: () => { this.sound.toggle(); this._renderMatchBar(); } }, this.sound.muted ? '🔇' : '🔊') : null,
@@ -2275,6 +2301,8 @@ export class VersusApp {
     const o = this.state.outcome ?? { result: 'unfinished' };
     this._renderAll();
     const sum = summarize(this.session.events, this.state);
+    const collection = this.state.shop && !this.onlineMatch
+      ? (this._protocolSettlement ??= settleProtocolCollection(this.session, this.seats)) : null;
     const REASON = { commander_died: 'the Commander fell', capital_captured: 'a party center entered the Capital', conceded: 'conceded' };
     const crest = (seat) => h('span', { class: `crest ${seat.toLowerCase()}` }, seat);
     // an online seat sees the result from its own side; the local/hotseat sheet keeps its neutral wording
@@ -2294,6 +2322,10 @@ export class VersusApp {
         stat('Mana burned', sum.manaBurned.A, sum.manaBurned.B),
         stat('Members lost', sum.casualties.A, sum.casualties.B)),
       h('p', { class: 'dim small' }, `First contact on Tick ${sum.firstEngagementTick ?? '—'} · ${sum.engagements} contacts · ${sum.merges} merges · damage ${+sum.damage.physical.toFixed(1)} Physical / ${+sum.damage.magic.toFixed(1)} Magic.`),
+      collection ? h('p', { class: 'small result-saved', role: 'status' },
+        !collection.ok ? 'Collection could not be saved in this browser.' : collection.gained.length
+          ? 'Added to local collection: ' + collection.gained.map(r => `Seat ${r.buyer} · ${this.ctx.manifest.shop.cards[r.defId].title}`).join('; ')
+          : 'No new rival cards added to the local collection.') : null,
       this.onlineMatch ? h('p', { class: 'small result-saved', role: 'status' }, this.onlineMatch.resultState ?? 'Saving the verified result…') : null,
       h('div', { class: 'row center' }, h('button', { onclick: () => (this.el.overlay.hidden = true) }, 'Inspect the board'), h('button', { onclick: () => this._downloadReplay() }, 'Download replay'), h('button', { class: 'primary', onclick: () => this.showSetup() }, this.onlineMatch ? 'Return to lobby' : 'New match'))));
     this.el.overlay.hidden = false;
@@ -3214,7 +3246,7 @@ export class VersusApp {
     face.className = 'inspect-face';
     face.setAttribute('role', 'img');
     face.setAttribute('aria-label', card.category === 'major' ? def?.title ?? 'Major Arcana' : `${card.rank} of ${SUIT_NAME[card.suit] ?? card.suit}: Supply ${pts(card.supply ?? 0)}, ${manaN ? fmtMana(card.mana) : 'no Mana'}, ability ${def?.title ?? 'none'}`);
-    const STATE = { available: 'Available in its bank slot', supply: 'Consumed: loaded as Supply', burned: 'Consumed: burned for Mana', played: 'Consumed: its ability was used', replaced: 'Replaced by a newer mint', reserved: 'Reserved for a pending use' };
+    const STATE = { available: 'Available in its bank slot', supply: 'Consumed: loaded as Supply', burned: 'Consumed: burned for Mana', played: 'Consumed: its ability was used', shop_spent: 'Consumed: paid at the Card Shop', replaced: 'Replaced by a newer mint', reserved: 'Reserved for a pending use' };
     const major = card.category === 'major';
     const stateLine = major ? 'In play · passive protection' : card.state === 'available' && !inSlot ? 'No longer in its slot' : STATE[card.state] ?? cap(card.state);
     const manaRows = Object.entries(card.mana ?? {}).filter(([, n]) => n > 0);
@@ -3225,7 +3257,7 @@ export class VersusApp {
     else if (!mine) actions = h('p', { class: 'dim small' }, `${seat}'s public Card: you can inspect it; only ${seat} can use it.`);
     else if (card.state !== 'available' || !inSlot) actions = h('p', { class: 'dim small' }, 'This instance has been used; it has no actions.');
     else if (plannedUse) {
-      const i = this.plans[seat].findIndex((c) => c.cardId === card.id || c.burns?.includes(card.id));
+      const i = this.plans[seat].findIndex((c) => c.cardId === card.id || c.supplyCardId === card.id || c.burns?.includes(card.id));
       actions = h('div', { class: 'actions' }, h('p', { class: 'small' }, h('b', {}, 'Planned: '), plannedUse, '. One instance, one use.'),
         this._can(seat).edit && i >= 0 ? h('button', { onclick: () => this._removeOrder(seat, i) }, 'Remove that order') : h('p', { class: 'dim small' }, this._editRefusal(seat) ?? ''));
     } else if (!this._can(seat).edit) actions = h('p', { class: 'dim small' }, `${this._editRefusal(seat)}.`);
@@ -3320,7 +3352,7 @@ export class VersusApp {
     const finish = (answer) => { this.pendingChoice = null; this.selected = null; this._focusInspectorNext = true; resolve(answer); this._renderAll(); };
     const actor = Object.values(s.parties).find((p) => p.owner === req.seat && p.alive && !p.retired);
     const effect = (e) => {
-      const def = activeCatalog.cards[e.defId];
+      const def = e.shop ? this.ctx.manifest.shop?.cards[e.defId] : activeCatalog.cards[e.defId];
       const tgt = e.target?.memberId ? ` at ${memberName(s, e.target.memberId)}` : e.target?.stackId ? ` against ${req.stack.find((x) => x.id === e.target.stackId) ? activeCatalog.cards[req.stack.find((x) => x.id === e.target.stackId).defId]?.title : e.target.stackId}` : '';
       return h('li', {}, h('b', {}, `${e.seat === req.seat ? 'Your' : `${e.seat}'s`} ${def?.title ?? e.defId}`), tgt, e.countered ? ' — countered' : '', def?.cost?.mana ? h('span', { class: 'dim' }, ` · paid ${fmtMana(def.cost.mana)}`) : null,
         h('div', { class: 'dim small' }, def?.text ?? ''));
@@ -3343,16 +3375,18 @@ export class VersusApp {
           burns.length ? ` — burns ${burns.map((x) => `${cardShort(s, x)} (${fmtMana(s.cards[x].mana)})`).join(', ')} now` : Object.keys(cost).length ? ' — from your pool' : '',
           def.cost?.consumeSourceInstance ? `; ${cardShort(s, id)} is consumed` : '', why ? h('div', { class: 'warn' }, `Unavailable: ${why}.`) : null));
     });
+    const shopChoices = protocolShopResponses(this, req, finish) ?? [];
+    const title = top.title ?? activeCatalog.cards[top.defId]?.title;
     return h('div', { class: 'response', role: 'group', 'aria-label': `Response window for ${req.seat}` },
       h('h3', {}, term('response', 'Response window'), ` · ${req.seat} to act`),
-      h('p', {}, `${top.seat === req.seat ? 'Your' : `${top.seat}'s`} ${activeCatalog.cards[top.defId]?.title ?? 'effect'} is waiting to resolve. Plans are locked; you may answer it with a response Card or Pass.`),
+      h('p', {}, `${top.seat === req.seat ? 'Your' : `${top.seat}'s`} ${title ?? 'effect'} is waiting to resolve. Plans are locked; you may answer it with a response Card or Pass.`),
       h('h4', {}, 'Pending (last resolves first)'),
       h('ol', { class: 'stack' }, ...req.stack.map(effect)),
-      h('h4', {}, choices.length ? 'Your responses' : 'No response Cards'),
-      ...choices,
+      h('h4', {}, choices.length || shopChoices.length ? 'Your responses' : 'No response Cards'),
+      ...choices, ...shopChoices,
       h('div', { class: 'resp-opt' },
         h('button', { 'data-autofocus': choices.length ? null : true, onclick: () => finish({ pass: true }) }, 'Pass'),
-        h('div', { class: 'small dim' }, `Pass lets ${activeCatalog.cards[top.defId]?.title ?? 'the top effect'} resolve${req.stack.length > 1 ? ' (then the rest of the stack, last first)' : ''} once both players have passed in turn. No Mana or Card is spent.`)));
+        h('div', { class: 'small dim' }, `Pass lets ${title ?? 'the top effect'} resolve${req.stack.length > 1 ? ' (then the rest of the stack, last first)' : ''} once both players have passed in turn. No Mana or Card is spent.`)));
   }
 
   /** A response's payment from the actual pool at this choice (review 03, R3-01): the rules' quote. */
@@ -3372,6 +3406,8 @@ function describeCmd(state, c) {
     case 'retreat': return `Retreat ${partyShort(state, c.partyId)} → R${c.target.row}C${c.target.column}`;
     case 'play_ability': { const d = activeCatalog.cards[state.cards[c.cardId]?.abilityId]; const t = c.target?.memberId ? ` at ${memberName(state, c.target.memberId)}` : c.target?.row ? ` on row ${c.target.row}` : ''; return `Cast ${d?.title ?? 'ability'} from ${cardShort(state, c.cardId)}${c.actorPartyId ? ` by ${partyShort(state, c.actorPartyId)}` : ''}${t}${c.burns?.length ? `, burning ${c.burns.map((b) => cardShort(state, b)).join(', ')}` : ''}`; }
     case 'begin_work': return `${{ excavate: 'Dig', fill: 'Fill', extract: 'Mine', craft: 'Craft', equip: 'Equip' }[c.work] ?? c.work}${c.target ? ` at (${c.target.x}, ${c.target.y}) band ${fmtBand(c.target.band)}` : ''} by ${partyShort(state, c.partyId)}`;
+    case 'shop_buy': return `Buy ${c.defId} from Seat ${c.seller} with ${c.supplyCardId ? cardShort(state, c.supplyCardId) + ' + any shortfall in Bounty' : 'Bounty'}`;
+    case 'shop_play': return `Use ${c.purchaseId.split('.').at(-1)} with ${partyShort(state, c.actorPartyId)}`;
     case 'concede': return 'Concede';
     default: return c.type;
   }

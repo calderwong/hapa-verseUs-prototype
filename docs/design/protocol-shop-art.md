@@ -1,0 +1,54 @@
+# Protocol Shop illustration ledger
+
+**Art direction and prompts:** Loom 🧵 · image synthesis: GPT Image. Always pair the illustration with the card’s separate rules, price, type, and flavor text. The art has no rules authority. These are new Protocol Shop illustrations, not reprints of Tarot cards or claims about protocol canon.
+
+## Style provenance
+
+The prompts used both of these reference images only for materials, contrast and Hapa Tarot composition. Both previously appeared on the Hapa Ecosystem Explorer, and their pinned files here match the Arcana playtest inputs. No private imagery was used.
+
+- [Tidemark: Justice](https://calderwong.github.io/hapa-ecosystem-explorer/tarot/?deck=tidemark&card=loom.tidemark.major-11) · `public/arcana/art/tidemark-justice.webp` · SHA-256 `8c8b0e3e5b6f4ecefae11a173a11f03ae5179726474062ae16d543be4286be11`.
+- [Sunwake: The Banked Ember](https://calderwong.github.io/hapa-ecosystem-explorer/tarot/?deck=sunwake&card=loom.sunwake.major-14) · `public/arcana/art/sunwake-bank-ember.webp` · SHA-256 `917ff3649d0af90ff7dcf49a83e4e1e44a7d791acdc998e8500c0716d250d3ca`.
+
+## Exact generation prompts and receipts
+
+Four native GPT Image generations, each inspected after export. The PNG originals are unchanged. The matching game renditions are 640 × 960 WebP, fit-only Lanczos resampling, quality 86; effects, borders and typography stay in the UI.
+
+### Loose Screws
+
+- Render: [loose-screws.webp](../../public/protocol-shop/art/loose-screws.webp) · SHA-256 `e20377628058463931c1c9627bcd0a2ff88e5c601f5218fcf8446113ba40f5ee`.
+- GPT Image original receipt: `exec-d346ce63-b4f0-479c-be96-254b648b0e21.png` · SHA-256 `ad55227a223d3e0db86b02dae303be2fbd21baa720d9bc19e8eeb916b5ebc436`.
+- Suggested alt text: A craftsperson adjusts one brass screw while a miniature bridge already carries a glowing lantern.
+
+```text
+Portrait 2:3 full-bleed painted illustration ONLY for a Hapa Versus collectible game card, no borders, no lettering, no numbers, no watermark, no UI, no copy of subjects. Match the PAINT MATERIAL and quiet, richly detailed, elegant visual taste of the attached Hapa Tarot cards. Painterly brush-pixel realism, handmade early-2000s PC CRPG inventory art, small opaque color strokes (not chunky 8-bit), gold foil and bronze materials within the depiction, dramatic shadow with a warm/cool split, central readable main icon. Keep key details inside the central 72%, edge crop safe, no frames. LOOSE SCREWS: Ancient coastal workshop. Close workbench view, craftsman hand turning a single broad brass screw into a birch-and-bronze miniature suspension bridge. Three other wide screw heads remain intentionally high and adjustable, bridge deck already carries one bright warm lantern through a gap. Feeler gauge and shims visible but not required. Amber orange lamp, copper edge, brown wood. Show the valuable crossing completed before polishing the fasteners. Make the single screw foreground graphic and legible.
+```
+
+### For the Throat
+
+- Render: [for-the-throat.webp](../../public/protocol-shop/art/for-the-throat.webp) · SHA-256 `e5b1f80a84de04692f0b09ae4fb1ecbdc1985dff5ee344649801a9a8b3691424`.
+- GPT Image original receipt: `exec-feb505e5-d9d1-4e1a-8e12-1b9020f3692e.png` · SHA-256 `a61852a25bca1bcd3494ba57a8d33f9028340521dd6dadf6da9fc0be37942195`.
+- Suggested alt text: A lacquer-red chess Queen reaches a junction; a golden supply cord snaps while the opposing black pieces remain intact.
+
+```text
+Portrait 2:3 full-bleed painted illustration ONLY for a Hapa Versus collectible game card, no borders, no lettering, no numbers, no watermark, no UI, no copy of subjects. Match the PAINT MATERIAL and quiet, richly detailed, elegant visual taste of the attached Hapa Tarot cards. Painterly brush-pixel realism, handmade early-2000s PC CRPG inventory art, small opaque color strokes (not chunky 8-bit), gold foil and bronze materials within the depiction, dramatic shadow with a warm/cool split, central readable main icon. Keep key details inside the central 72%, edge crop safe, no frames. FOR THE THROAT: Macro view of an enchanted fantasy tabletop chess board in an indigo harbor chamber. A red lacquer Queen chess piece has reached the precise square where three slender golden supply cords join; one tiny spark shows the cord's weakest fiber breaking. The opposing black chess formation beyond remains intact, dark and unwounded; only its sparkling resource supply link is severed. Elegant intense red, indigo shadows, limited warm brass. No humanoid figures, literal weapons, wounds, bodies or gore; purely fantastic chess strategy. Central Queen silhouette and bright single route junction.
+```
+
+### Every Which Way
+
+- Render: [every-which-way.webp](../../public/protocol-shop/art/every-which-way.webp) · SHA-256 `69a85d20ed8237c98b624bcbcbbdcf9a375fa8a07ac223ca59f39202fe012d98`.
+- GPT Image original receipt: `exec-8b6b8a43-0c95-445a-bc82-547c32fed915.png` · SHA-256 `422f3ea82f1f17c304c28c9a1430ec8ece5bf882a4ff8d356037acbee7f4b187`.
+- Suggested alt text: A bronze compass connects to a terraced road, a ferry arch, and a high rope bridge across a coastal archipelago.
+
+```text
+Portrait 2:3 full-bleed painted illustration ONLY for a Hapa Versus collectible game card, no borders, no lettering, no numbers, no watermark, no UI, no copy of subjects. Match the PAINT MATERIAL and quiet, richly detailed, elegant visual taste of the attached Hapa Tarot cards. Painterly brush-pixel realism, handmade early-2000s PC CRPG inventory art, small opaque color strokes (not chunky 8-bit), gold foil and bronze materials within the depiction, dramatic shadow with a warm/cool split, central readable main icon. Keep key details inside the central 72%, edge crop safe, no frames. EVERY WHICH WAY: Landscape through a single enormous bronze wayfinder apparatus hung over a teal-black coastal archipelago with terraces and depth. Central blue-green bronze compass rose points toward three very visibly different paths: a switchback of tiled rooftops, a low ferry through a glowing arch, and a high rope bridge. Tiny white sails and watchfires outline changes in perspective. Purple dusk, cobalt and turquoise route light. Main compass large, crisp, memorable. Teach choosing among valid routes rather than prescribing one.
+```
+
+### The Infinite Sharpening Loop
+
+- Render: [infinite-sharpening-loop.webp](../../public/protocol-shop/art/infinite-sharpening-loop.webp) · SHA-256 `e3829352db2f75acd819ed87573bf29a5f8ed2f8c48ffdbd16965b72c218e6a0`.
+- GPT Image original receipt: `exec-308ba32b-3343-4b93-ac48-20d65782479b.png` · SHA-256 `5c95c7b092d3bc6a6b76ffa9c0c43aa9d09bb3c2f71039a895d14371d8c9302d`.
+- Suggested alt text: Two hands refine a violet crystal against a brass-and-teal grinding ring, next to three faceting stages.
+
+```text
+Portrait 2:3 full-bleed painted illustration ONLY for a Hapa Versus collectible game card, no borders, no lettering, no numbers, no watermark, no UI, no copy of subjects. Match the PAINT MATERIAL and quiet, richly detailed, elegant visual taste of the attached Hapa Tarot cards. Painterly brush-pixel realism, handmade early-2000s PC CRPG inventory art, small opaque color strokes (not chunky 8-bit), gold foil and bronze materials within the depiction, dramatic shadow with a warm/cool split, central readable main icon. Keep key details inside the central 72%, edge crop safe, no frames. THE INFINITE SHARPENING LOOP: Close fantasy workshop view of two hands, one turning a brass crank and one running a faceted violet crystal against a broad teal grinding ring. Three successive facets of the crystal are clearly visible, from clouded to polished, and one white reflection follows a circuit inscribed around the ring. Violet and green with lichen bronze. Conveys compare, refine, repeat. No weapons or blade, no abstract infinity symbol dominating; show actual process. Grinding ring graphic and legible.
+```
