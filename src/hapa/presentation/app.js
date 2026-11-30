@@ -1417,6 +1417,10 @@ export class VersusApp {
         if (op === 'damage') { t.step = 'target'; this._toast('Now click an enemy member in an adjacent territory'); }
         else if (op === 'place_row_enchantment') { t.step = 'row'; this._toast('Now click a territory in an enemy-half Mana row'); }
         else if (op === 'formation_immediate') { t.step = 'facing'; }
+        else if (['vow_intercept', 'hypothesis_mark', 'rooted_choice', 'bank_heat', 'mentor_link', 'charter_boundary', 'shadow_watch', 'legacy_transfer'].includes(op)) {
+          if (this._addCommand(seat, { type: 'play_ability', cardId: t.cardId, actorPartyId: t.actorPartyId, target: {}, burns: this._autoBurns(seat, def, t.cardId) })) this._toast(`${def.title} planned — original EMBER rite`);
+          this.tool = null;
+        }
         this._renderAll(); return;
       }
       if (t.step === 'target' && pick.member) {
