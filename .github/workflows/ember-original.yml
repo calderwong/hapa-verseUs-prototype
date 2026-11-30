@@ -28,6 +28,8 @@ jobs:
       - name: Focused EMBER and existing content-contract tests
         run: |
           node --test tests/hapa/ember-original.test.js tests/hapa/content-payments.test.js tests/hapa/content.test.js tests/hapa/effects.test.js
+      - name: Install production protocol dependencies (without Electron)
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
       - name: Historical replay and deterministic regression tests
         run: |
           node --test tests/hapa/golden.test.js tests/hapa/history.test.js tests/hapa/play-loop.test.js
