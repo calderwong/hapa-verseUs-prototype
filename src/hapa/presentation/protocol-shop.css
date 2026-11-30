@@ -172,3 +172,21 @@
 .ps-builder-slot small { grid-column: 2; color: #cac4b8; font-size: .64rem; text-transform: capitalize; }
 .ps-builder-recap { color: #ead2a1; }
 .ps-builder > button { justify-self: start; }
+
+.ps-bounty-log {
+  padding: .3rem .6rem; border: 1px solid #a687515c; background: #211d23a6; border-radius: 5px;
+  color: #e6cfac; font-size: .78rem;
+}
+.ps-bounty-log > .ps-help { margin: .18rem 0; font-size: .72rem; }
+.ps-bounty-log ol { margin: .3rem 0; padding-inline-start: 1.25rem; }
+.ps-bounty-log li + li { margin-top: .3rem; }
+.ps-cost {
+  display: grid; grid-column: 1 / -1; grid-template-columns: minmax(6rem,auto) minmax(0,1fr);
+  gap: .25rem .5rem; border-inline-start: 2px solid #c6a76d; padding: .5rem .55rem;
+  background: #201b24; color: #f0e2c9; font-size: .74rem; margin: 0;
+}
+.ps-cost dt { color: #d7b982; }
+.ps-cost dd { margin: 0; overflow-wrap: anywhere; }
+.ps-balance { color: #efd095; }
+.ps-choice[data-offer-state="Queued"] .ps-price { color: #b8defa; }
+.ps-choice[data-offer-state="Sold"] .ps-price { color: #c9b2a5; }

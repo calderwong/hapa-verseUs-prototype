@@ -1,4 +1,6 @@
 /** The Protocol Shop is a planner. Nothing is bought or played until Ready resolves. */
+import { partyName } from './explain.js';
+import { holdingStatus, recentBounty, shelfStatus } from './protocol-shop-ledger.js';
 import { h } from './dom.js';
 import { projectPlan } from '../rules/match.js';
 import { BOUNTY_CAP, quoteShopPurchase, shopPlayError, shopRetryTargets, readyTick } from '../rules/protocol-shop.js';
@@ -119,13 +121,16 @@ export function protocolShopView(app) {
           if (!card) return [];
           const selected = selection?.type === 'offer' && selection.seller === seller && selection.defId === defId;
           const available = next.offers[seller].includes(defId);
-          const pending = !available && current.offers[seller].includes(defId);
+          const committed = current.offers[seller].includes(defId);
+          const opens = available ? quoteShopPurchase(projected, app.ctx, seat,
+            { seller, defId }).opensOnTick : null;
+          const status = shelfStatus(committed, available, opens);
           const key = `offer-${seller}-${defId}`;
-          return [choice(key, selected, { 'data-color': card.color, 'data-available': String(available),
-            'aria-label': `${card.title}, ${yours ? 'your' : 'rival'} stall, ${available ? card.price + ' price' : pending ? 'planned' : 'sold'}`,
+          return [choice(key, selected, { 'data-color': card.color, 'data-available': String(status === 'For sale'), 'data-offer-state': status,
+            'aria-label': `${card.title}, ${yours ? 'your' : 'rival'} stall, ${status === 'For sale' ? card.price + ' price' : status}`,
             onclick: () => editSelection({ type: 'offer', seller, defId }, key) },
           insignia(card), h('span', { class: 'ps-choice-copy' }, h('b', {}, card.title),
-            h('small', {}, useTitle(card)), h('span', { class: 'ps-price' }, available ? `◈ ${card.price}` : pending ? 'Planned' : 'Sold')))];
+            h('small', {}, useTitle(card)), h('span', { class: 'ps-price' }, status === 'For sale' ? `◈ ${card.price}` : status)))];
         })));
     }
 
@@ -156,11 +161,23 @@ export function protocolShopView(app) {
       const q = quote(selected);
       const token = tokens.find(c => c.id === selected);
       const lostAbility = app.ctx.catalog.cards[token?.abilityId]?.title;
+      const usedMana = Object.entries(token?.mana ?? {}).filter(([, amount]) => amount > 0);
+      const costNote = token ? h('dl', { class: 'ps-cost', 'aria-label': 'What this payment gives up' },
+        h('dt', {}, 'Card spent'), h('dd', {}, `C${token.localColumn} · minted Tick ${token.tick}`),
+        h('dt', {}, 'Supply removed'), h('dd', {}, `${fmt(token.supply / app.ctx.U)} (entire card)`),
+        h('dt', {}, 'Mana forfeited'), h('dd', {}, usedMana.length ? usedMana.map(([color,n]) => `${n} ${color}`).join(', ') : 'None'),
+        h('dt', {}, 'Ability forfeited'), h('dd', {}, lostAbility ?? 'None')) : null;
+      const settled = current.bounty[seat];
+      const projectedBalance = projected.shop.bounty[seat];
       detail.append(h('div', { class: 'ps-stage' },
         h('label', { for: 'ps-payment' }, 'Pay with'), payment,
         h('p', { class: q.error ? 'ps-help ps-error' : 'ps-help' }, q.error ??
           `Price ${q.price}. Spend ${q.supply} Supply and ${q.bounty} Bounty. ${selected ? 'The whole minted card is spent; no change.' : 'No minted card is spent.'}`),
-        token && lostAbility ? h('p', { class: 'ps-help' }, 'You give up its attached ability: ', h('b', {}, lostAbility), '.') : null,
+        costNote,
+        h('p', { class: 'ps-help ps-balance' }, q.error
+          ? `Bounty: ${settled} in wallet · ${projectedBalance} available after queued orders.`
+          : `Bounty: ${settled} in wallet · ${projectedBalance - q.bounty} left if this purchase and queued orders resolve.`),
+        h('p', { class: 'ps-help' }, 'Queueing does not pay yet. Ready resolves orders; if the rival gets the copy first, payment stays yours.'),
         h('button', { type: 'button', class: 'primary ps-cta', disabled: !editable || !!q.error,
           onclick: () => plan(commandFor(selected), 'Purchase of ' + card.title, 'buy') }, 'Add purchase order')));
     }
@@ -170,7 +187,9 @@ export function protocolShopView(app) {
       const card = cards[r?.defId];
       if (!card) return;
       detail.append(detailCard(card, r.seller === seat ? 'From your stall' : 'From your rival’s stall'));
-      if (r.spent) { detail.append(h('p', { class: 'ps-help' }, 'This copy has already been used or reserved in Orders.')); return; }
+      const accepted = current.owned[seat].find(x => x.id === r.id);
+      if (r.spent) { detail.append(h('p', { class: 'ps-help' },
+        accepted?.spent ? 'This copy was spent on play, even if the effect was countered or failed.' : 'Play queued. Check Orders to undo it.')); return; }
       if (readyTick(r) > now.tick) {
         detail.append(h('p', { class: 'ps-help' }, current.owned[seat].some(x => x.id === r.id)
           ? (r.retriedTick != null ? 'Recovered this Tick. It becomes playable on the next Tick.' : 'Purchased this Tick. It becomes playable on the next Tick.')
@@ -220,7 +239,7 @@ export function protocolShopView(app) {
           'data-color': card.color, 'data-available': String(!r.spent), onclick: () =>
             editSelection({ type: 'owned', purchaseId: r.id }, key),
         }, h('span', { 'aria-hidden': 'true' }, SYMBOL[card.type] ?? '✦'),
-        h('b', {}, card.title), h('small', {}, r.spent ? 'Used / reserved' : !current.owned[seat].some(x => x.id === r.id) ? 'Purchase planned' : readyTick(r) > now.tick ? 'Available next Tick' : useTitle(card)))];
+        h('b', {}, card.title), h('small', {}, holdingStatus(current.owned[seat].find(x => x.id === r.id), r, now.tick)))];
       })) : h('p', { class: 'ps-help' }, 'No purchases yet. Select a card from either stall.'));
     if (selection?.type === 'offer') buyDetail(selection);
     else if (selection?.type === 'owned') useDetail(selection);
@@ -229,12 +248,19 @@ export function protocolShopView(app) {
       h('p', {}, 'Choose an offer to see what it teaches, what it does, and which real Supply card could fund it.')));
     detail.setAttribute('tabindex', '-1');
     detail.dataset.focusKey = 'details';
+    const bounty = recentBounty(app.session?.events ?? [], seat, now.tick);
+    const bountyLog = h('section', { class: 'ps-bounty-log', 'aria-label': 'Recent Bounty awards' },
+      h('strong', {}, 'Bounty sources'),
+      bounty.length ? h('ol', {}, ...bounty.map(e => h('li', {}, h('b', {}, '+' + e.amount + ' Bounty'),
+        ` · ${partyName(now, e.partyId)} · Tick ${e.tick}; ${e.remainingSupply} whole Supply left.`))) :
+        h('p', { class: 'ps-help' }, 'No settled awards yet. Leftover Supply converts on enemy defeat.'));
     orderBox.replaceChildren(
       h('div', { class: 'ps-ledger', 'aria-label': 'Market ledger' },
         h('strong', {}, h('span', { class: 'ps-coin', 'aria-hidden': 'true' }, '◈ '), String(current.bounty[seat]), ' Bounty',
           next.bounty[seat] !== current.bounty[seat] ? ' · ' + next.bounty[seat] + ' after Orders' : ''),
         h('span', {}, `${tokens.length} unreserved Supply ${tokens.length === 1 ? 'card' : 'cards'}`),
         h('span', {}, `Tick ${now.tick} · ${drafts ? drafts + ' market ' + (drafts === 1 ? 'order' : 'orders') : 'No market orders'}`)),
+      bountyLog,
       h('div', { class: 'ps-layout' }, h('div', { class: 'ps-shelves' }, shelf(seat), shelf(rival), ownedGrid), detail),
       ...(!editable ? [h('p', { class: 'ps-help' }, 'Browse only: market orders are available during your planning phase.')] : []));
     if (focus) [...orderBox.querySelectorAll('[data-focus-key]')].find(el => el.dataset.focusKey === focus)?.focus({ preventScroll: true });

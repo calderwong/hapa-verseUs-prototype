@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { ProtocolShopBot } from '../../src/hapa/controllers/protocol-shop-bot.js';
 import { createContext } from '../../src/hapa/rules/context.js';
 const pacing = process.env.HAPA_SHOP_PACING;
+const ledgerTest = process.env.HAPA_LEDGER_SMOKE === '1';
+const width = Number(process.env.HAPA_SCREEN_WIDTH ?? 1400);
 const emberTest = process.env.HAPA_EMBER_SHOP_SMOKE === '1';
 const shelfTest = process.env.HAPA_SHELF_SMOKE === '1';
 const teaching = process.env.HAPA_TEACHING_SMOKE === '1';
@@ -16,7 +18,7 @@ const url = new URL(process.argv[2] ?? 'http://127.0.0.1:5199/versus.html?debug=
 assert.equal(url.origin.startsWith('http://127.0.0.1:'), true, 'Use the local dev or preview server');
 assert.equal(url.searchParams.has('debug'), true);
 const dir = await fs.mkdtemp(path.join(tmpdir(), 'arcana-chrome-'));
-const child=spawn(process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless','--window-size=1400,1000','--no-first-run','--disable-extensions','--disable-background-networking','--disable-sync','--remote-debugging-port=0','--user-data-dir='+dir,'--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',url.href],{stdio:'ignore'});
+const child=spawn(process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless',`--window-size=${width},1000`,'--no-first-run','--disable-extensions','--disable-background-networking','--disable-sync','--remote-debugging-port=0','--user-data-dir='+dir,'--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',url.href],{stdio:'ignore'});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 try{
  let port,target;
@@ -31,6 +33,7 @@ try{
  const ex=async expression=>(await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true})).result.value;
  const until=async exp=>{for(let i=0;i<190;i++){if(await ex(exp))return;await delay(120)}throw Error(exp+' never true: '+(await ex('document.body.innerText.slice(0,600)'))+' '+exceptions.join('|'));};
  await cdp('Runtime.enable');
+ if (ledgerTest) await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
  await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
  await until('window.__versus && document.querySelector("#protocol-market-setup")');
  const press = txt => ex(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(txt)}).click()`);
@@ -69,12 +72,26 @@ try{
    await click('[data-focus-key="offer-A-append-only-record"]');
    await until('document.querySelector(".ps-detail .ps-art img")?.naturalWidth===768');
  }
+ if (ledgerTest) {
+   assert.match(await ex('document.querySelector(".ps-bounty-log").innerText'),/No settled awards yet/);
+   assert.equal(await ex('document.querySelector(".protocol-shop").scrollWidth<=document.querySelector(".protocol-shop").clientWidth+1'),true);
+ }
  await click(`[data-focus-key="offer-${sample.seller}-${sample.id}"]`);
  await until('document.querySelector(".ps-detail .ps-art img")?.naturalWidth>0');
  await ex('const p=document.querySelector("#ps-payment");p.value=[...p.options].find(o=>o.value).value;p.dispatchEvent(new Event("change"));');
  assert.match(await ex('document.querySelector(".ps-detail").textContent'),/Spend 2 Supply and 0 Bounty/);
+ if (ledgerTest) {
+   assert.match(await ex('document.querySelector(".ps-bounty-log").innerText'),/No settled awards yet/);
+   const cost = await ex('document.querySelector(".ps-cost").textContent');
+   assert.match(cost,/C\d+ · minted Tick 1/);
+   assert.match(cost,/Mana forfeited/);
+   assert.match(cost,/Ability forfeited/);
+   assert.match(await ex('document.querySelector(".ps-detail").textContent'),/Queueing does not pay yet/);
+   assert.equal(await ex('getComputedStyle(document.querySelector(".protocol-shop")).animationName'), 'none');
+ }
  if(process.env.HAPA_SS){const ss=await cdp('Page.captureScreenshot',{format:'png'});await fs.writeFile(process.env.HAPA_SS,Buffer.from(ss.data,'base64'));}
  await press('Add purchase order');
+ if (ledgerTest) assert.equal(await ex(`document.querySelector('[data-focus-key="offer-${sample.seller}-${sample.id}"]').dataset.offerState`), 'Queued');
  const buy = await ex('window.__versus.plans.A.find(o=>o.type==="shop_buy")');
  assert.equal(buy.defId,sample.id);assert.equal(buy.seller,sample.seller);
  assert.equal(await ex('window.__versus.state.cards[window.__versus.plans.A[0].supplyCardId].state'),'available');
@@ -86,6 +103,10 @@ try{
  assert.equal(await ex('window.__versus.state.shop.owned.A[0].defId'),sample.id);
  assert.equal(await ex('localStorage.getItem("hapa-versus.protocol-collection.v1")'),null);
  await click('.protocol-shop-open');
+ if (ledgerTest) {
+   assert.equal(await ex(`document.querySelector('[data-focus-key="offer-${sample.seller}-${sample.id}"]').dataset.offerState`), 'Sold');
+   assert.match(await ex(`document.querySelector('[data-focus-key="owned-shop.${sample.seller}.${sample.id}"]').textContent`),/Ready$/);
+ }
  if (teaching) {
    await click(`[data-focus-key="owned-shop.${sample.seller}.${sample.id}"]`);
    assert.match(await ex('document.querySelector(".ps-detail").textContent'),/No recoverable Sorcery/);
@@ -104,7 +125,7 @@ try{
  assert.equal(play.purchaseId,'shop.B.every-which-way');
  await click('.ps-close');
  await click('.ready-big');
- if (pacing || emberTest) {
+ if (pacing || emberTest || ledgerTest) {
    for (let i=0; i<200; i++) {
      if (await ex('window.__versus.state.tick>=3 && !window.__versus.resolving && !window.__versus.playback')) break;
      const canPass = await ex(`[...document.querySelectorAll('button')].some(b=>!b.disabled && b.textContent.trim()==='Pass')`);
@@ -114,7 +135,7 @@ try{
    await until('window.__versus.state.tick===3 && !window.__versus.resolving && !window.__versus.playback');
    assert.equal(await ex('window.__versus.session.events.some(e=>e.type==="ability_resolved"&&e.cardId==="shop.B.every-which-way")'),true);
    assert.deepEqual(exceptions, []);
-   console.log(JSON.stringify({status:'passed',seed,pacing,emberTest,verified:[...(emberTest ? ['native EMBER table and minted Cards', 'separate author marks'] : []),'setup option stamped in manifest','rival purchase','cast next Tick', ...(pacing==='interval' ? ['reopening Tick shown after buying'] : [])]}));
+   console.log(JSON.stringify({status:'passed',seed,pacing,emberTest,width,verified:[...(ledgerTest ? ['cost breakdown provenance', 'Bounty source remains visible while quoting', 'queued, sold and ready states', 'no horizontal overflow', 'reduced motion'] : []),...(emberTest ? ['native EMBER table and minted Cards', 'separate author marks'] : []),'setup option stamped in manifest','rival purchase','cast next Tick', ...(pacing==='interval' ? ['reopening Tick shown after buying'] : [])]}));
    ws.close();
  } else {
  // The first two actions used only player controls. For the rest of the match an offline
