@@ -37,7 +37,7 @@ export function renditionFor(card, definition = null) {
   const artKey = loaded.index?.definitions?.[defKey] ? defKey : definition?.tarot?.v1ArtDefinitionId;
   const custom = artKey ? loaded.index?.definitions?.[artKey] : null;
   const customImg = artKey ? loaded.images.get('def:'+artKey) : null;
-  if (custom && customImg) return { key:'def:'+defKey, img:customImg, url:customImg.src, title:custom.title ?? definition.title,
+  if (custom && customImg) return { key:'def:'+artKey, img:customImg, url:customImg.src, title:custom.title ?? definition.title,
     sourceCardId:defKey, deck:custom.deck ?? definition.tarot?.deck ?? 'EMBER Original', owner:'EMBER 🔥' };
   if (card.category === 'major' || !card.suit || !card.rank) return null;
   const key = `${card.suit}-${card.rank}`;
