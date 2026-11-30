@@ -5,7 +5,7 @@
     "kind": "author_mark",
     "label": "EMBER 🔥"
   },
-  "notes": "EMBER V2 mixed-origin Tarot decks. 156 functional Tarot slots; only V2 Red, Yellow and five explicit Tarot trial Majors use new immutable IDs. All untouched V1 IDs and hashes are preserved. Not a rewrite of historical matches.",
+  "notes": "EMBER V2 mixed-origin Tarot decks. 156 functional Tarot slots; only V2 Red, Yellow and five explicit Tarot trial Majors use new immutable IDs. All untouched V1 IDs and hashes are preserved. Not a rewrite of historical matches. V2 Major positions are also deliberately re-aligned to columns capable of producing the relevant event in the original-only game; do not compare activation rates against V1 as a single-effect causal test.",
   "setups": [
     {
       "id": "ember-v2-rainbow-1",
@@ -24,8 +24,8 @@
         "9": "ember-v2.rainbow.cups-09"
       },
       "majors": {
-        "1": "ember-original.rainbow.major-03",
-        "3": "ember-v2.rainbow.major-06",
+        "1": "ember-v2.rainbow.major-06",
+        "3": "ember-original.rainbow.major-03",
         "6": "ember-original.rainbow.major-10",
         "9": "ember-original.rainbow.major-19"
       },
@@ -48,9 +48,9 @@
         "9": "ember-original.rainbow.swords-06"
       },
       "majors": {
-        "1": "ember-original.rainbow.major-01",
-        "3": "ember-v2.rainbow.major-05",
-        "6": "ember-original.rainbow.major-14",
+        "1": "ember-original.rainbow.major-08",
+        "3": "ember-original.rainbow.major-01",
+        "7": "ember-v2.rainbow.major-05",
         "9": "ember-original.rainbow.major-21"
       },
       "status": "original 78-card Tarot V2 mixed immutable definitions; art inherited only from own EMBER V1"
@@ -72,10 +72,10 @@
         "9": "ember-v2.ember.cups-09"
       },
       "majors": {
-        "1": "ember-original.ember.major-02",
-        "3": "ember-original.ember.major-08",
-        "6": "ember-original.ember.major-11",
-        "9": "ember-original.ember.major-20"
+        "3": "ember-original.ember.major-20",
+        "4": "ember-original.ember.major-08",
+        "5": "ember-original.ember.major-02",
+        "6": "ember-original.ember.major-01"
       },
       "status": "original 78-card Tarot V2 mixed immutable definitions; art inherited only from own EMBER V1"
     },
@@ -96,10 +96,10 @@
         "9": "ember-original.ember.swords-03"
       },
       "majors": {
-        "1": "ember-original.ember.major-04",
+        "1": "ember-original.ember.major-08",
         "3": "ember-original.ember.major-07",
-        "6": "ember-original.ember.major-13",
-        "9": "ember-original.ember.major-17"
+        "4": "ember-original.ember.major-04",
+        "6": "ember-v2.ember.major-05"
       },
       "status": "original 78-card Tarot V2 mixed immutable definitions; art inherited only from own EMBER V1"
     }
