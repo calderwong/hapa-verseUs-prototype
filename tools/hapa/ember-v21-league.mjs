@@ -102,7 +102,7 @@ for(const [pair,choices] of [
     B:{bindings:{...seats.B.bindings},majors:{...seats.B.majors}}};
   const Bot=version==='v2'?EmberLeagueBot:EmberLeagueV2Bot;
   const controllers={A:{type:'heuristic-ai',revision:version==='v2'?'ember-league/v2':'ember-league/v2.1',deck:seats.A.deck},
-    B:{type:'heuristic-ai',revision:version==='v1'?'ember-league/v1':'ember-league/v2',deck:seats.B.deck}};
+    B:{type:'heuristic-ai',revision:version==='v2'?'ember-league/v2':'ember-league/v2.1',deck:seats.B.deck}};
   const s=createSession({matchId:id,profile,catalog:catalogs[version],decks,seed,controllers});
   const bots={A:new Bot({seat:'A',seed:seed*100+1,mode:'dao'}),B:new Bot({seat:'B',seed:seed*100+2,mode:'dao'})};
   const policyTrace=[];
@@ -178,8 +178,8 @@ const report={schema:'hapa-ember-policy-holdout/1',title:'EMBER League 03 — V2
   truthBoundary:'Native deterministic heuristic simulations; not LLM reasoning, balance ratings or economic mint authority.',
   registration:'tools/hapa/experiments/ember-v21-policy-coverage.md',sourceSha:process.env.GITHUB_SHA??null,
   seeds,tickBudget:ticks,profile:profile.id,
-  bundles:{v1:sources.v1.bundleHash,v2:sources.v2.bundleHash},
-  sourceCatalogFingerprints:{v1:fingerprint(catalogs.v1),v2:fingerprint(catalogs.v2)},
+  bundles:{v2:sources.v2.bundleHash,v21:sources.v21.bundleHash},
+  sourceCatalogFingerprints:{v2:fingerprint(catalogs.v2),v21:fingerprint(catalogs.v21)},
   arms:{v2:'V2 original Cards and preset locations with original EmberLeagueV2Bot policy',
     v21:'Identical V2 Cards and preset locations with EmberLeagueV21Bot policy-only selection change'},
   aggregate,perMatch:compare};
