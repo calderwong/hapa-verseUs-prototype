@@ -12,6 +12,10 @@ export function protocolShopSetup(app, getSeed) {
     h('option', { value: 'solo' }, 'You (A) vs Market bot (B)'),
     h('option', { value: 'local' }, 'Two humans · same computer'),
     h('option', { value: 'watch' }, 'Watch Market bots'));
+  const pacing = h('select', { 'aria-label': 'Shop purchase pacing' },
+    h('option', { value: 'open' }, 'Open market (original)'),
+    h('option', { value: 'interval' }, 'Five-Tick gap per buyer (experiment)'),
+    h('option', { value: 'reserve' }, 'Last two offers open at Tick 28 (experiment)'));
   const status = h('p', { class: 'small', role: 'status' });
   const start = h('button', { class: 'primary' }, 'Start Shop match');
 
@@ -46,7 +50,7 @@ export function protocolShopSetup(app, getSeed) {
     h('summary', {}, 'Protocol Shop ', h('span', { class: 'small' }, '🧵 · Experimental')),
     h('p', { class: 'small' }, 'Bring one shared shelf per seat. Both sides can shop from both; a bought card is gone from that shelf for the match. Your board still makes the Supply.'),
     h('div', { class: 'arcana-seats' }, setupSeat('A', idList[0]), setupSeat('B', idList[1])),
-    h('label', {}, 'Players ', mode), h('div', { class: 'row' }, start),
+    h('label', {}, 'Players ', mode), h('label', {}, 'Pacing ', pacing), h('div', { class: 'row' }, start),
     h('p', { class: 'small dim' }, 'Rival-shelf cards from completed games join the buyer’s local seat collection. Concessions, abandoned games and bot seats don’t unlock cards. Uses the Arcana board and starter spreads.'),
     status);
   start.onclick = async () => {
@@ -61,7 +65,9 @@ export function protocolShopSetup(app, getSeed) {
     try {
       await app.startMatch({ profileId: ARCANA_PROFILE, seed: getSeed(), seats: seating,
         arcana: arcanaMatch(arcanaPreset('tidemark-1'), arcanaPreset('sunwake-2')),
-        shop: { version: 1, offers, cards: SHOP_CARDS }, table: { avatarId: null, songIds: [] } });
+        shop: { ...(pacing.value === 'reserve' ? { version: 3, reserveCount: 2, reserveUntil: 28 } :
+          pacing.value === 'interval' ? { version: 2, purchaseInterval: 5 } : { version: 1 }),
+          offers, cards: SHOP_CARDS }, table: { avatarId: null, songIds: [] } });
     } catch (e) { status.textContent = e.message; start.disabled = false; }
   };
   return pane;

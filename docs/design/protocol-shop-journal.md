@@ -135,3 +135,29 @@ The first checkpoint passed `npm run check`: **248/248 tests**, the stock
 bot smoke, the existing two-process peer smoke (unchanged non-market path),
 and the production build. The browser receipt and subsequent display-label
 cleanup have no rules changes.
+
+## Pass 2: keep shelves useful after opening (stock-window experiment)
+
+Ran three seeds (7, 19, 42) with both shelf/spread seat assignments under identical market bots and original prices. The only arm change was a five-Tick minimum between successful buys for each buyer, across both shops. This is manifest v2; the play setup defaults to original v1. Rejected orders do not count; the offer and payment remain untouched, and the quote shows the next legal Tick.
+
+| Observation (six games per arm) | Original | Five-Tick interval |
+| --- | ---: | ---: |
+| Match-wide sellouts | 5 | 2 |
+| Earliest any single shelf emptied | Tick 20 | Tick 35 |
+| Purchases by Tick 15 | 34 | 18 |
+| First purchase / first resolved Protocol (every case) | Tick 5 / 8 | Tick 5 / 8 |
+| Total purchases / resolved Protocols | 70 / 55 | 57 / 43 |
+| Supply / Bounty paid | 108 / 70 | 75 / 71 |
+| Matches unfinished at Tick 60 | 0 | 1 |
+
+All 12 replays verified in the runner, and the focused fixture checks rejection, preserved payment/stock, buying on the exact reopening Tick, and replay. Small sample, same heuristic opponent, and that bot already alternates buy attempts by seat: a nominal five-Tick interval can become six in this cohort. Do not infer a human pacing preference or a balance improvement. The interval achieved late availability but suppressed more activations than I'd want by default. Keep it opt-in on the experiment branch. Next compare a softer rule such as protecting just the last two slots on each shelf until a named Tick, using the same six baselines to test whether it retains early freedom.
+
+Reproduce: `node tools/hapa/protocol-market-playtest.mjs /tmp/market-stock-window --stock-window`. The [raw summary](evidence/protocol-market-stock-window/summary.json) records per-case outcomes and replay fingerprints. This pass did not run a human comprehension test.
+
+### Softer comparator: reserve the last two slots per shelf until Tick 28
+
+The buyer can shop at any pace while a shelf has more than two offers, and can switch to the other shelf. The last two are not preassigned: players decide which four are sold first. Remaining offers unlock automatically at Tick 28 for both players. No claim of guaranteed affordability or availability after release.
+
+Same baseline as above; six paired reserve matches, all replays verified. Purchases by Tick 15 stayed **34** and first spell stayed Tick 8 in every match. Earliest shelf exhaustion moved **20 → 30**, total sales **70 → 64**, resolutions **55 → 50**, sellouts **5 → 4**, terminal games **6 → 6**. All six winners stayed identical; that is a check on this seed set, not a claim that the rule has no strength effect. Two games ended before the reserve opened; they each left four offers inaccessible after reaching the shared lock. The visible period with no choice may be worse than a predictable human-readable cooldown. Prefer the reserve as the next **human test** because it preserves opening decisions, but compare unlock timing and ask if the pause reads as anticipation or as an empty shop. Keep both opt-in and keep the original playable baseline on its own branch. Reproduce with `--shelf-reserve`; [raw summary](evidence/protocol-market-stock-window/reserve-summary.json).
+
+Next creative pass: make Purple's Every Which Way about committing to a choice of viable paths and Green's Infinite Sharpening Loop about improving an outcome after evidence of a failed action. Avoid selling two differently colored cards with the same lesson. Preserve exact old-card effects/replay semantics, issue a new definition revision, then run a fixture that distinguishes when each is useful before changing the art or thumbnail.

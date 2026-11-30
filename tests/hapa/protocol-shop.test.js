@@ -210,3 +210,53 @@ test('mixed payment tops up only the exact shortfall; an oversized Supply card g
   assert.equal(testSession.state.shop.owned.A[1].bounty, 0);
   assert.equal(verifyReplay(testSession.replay).ok, true);
 });
+
+test('stock-window v2 blocks another buy across either shelf through Tick 5, without touching the offer or Supply', () => {
+  const s = ordinary({ ...cfg, version: 2, purchaseInterval: 5 });
+  assert.throws(() => ordinary({ ...cfg, purchaseInterval: 5 }), /interval/);
+  assert.throws(() => ordinary({ ...cfg, version: 2 }), /interval/);
+  openTick(s);
+  const [a] = slots(s, 'A');
+  closeTick(s, { A: [buy('A', 'kit', a)], B: [] });
+  for (let tick = 2; tick <= 6; tick++) {
+    openTick(s);
+    assert.equal(s.state.tick, tick);
+    const token = slots(s, 'A').find(id => s.state.cards[id].supply >= 2 * s.ctx.U);
+    const quote = quoteShopPurchase(s.state, s.ctx, 'A', buy('B', 'veil', token));
+    if (tick < 6) {
+      assert.equal(quote.error, 'Shop reopens for you on Tick 6');
+      assert.equal(validatePlan(s.state, s.ctx, 'A', [buy('B', 'veil', token)]).ok, false);
+      assert.ok(s.state.shop.offers.B.includes('veil'));
+      if (token) assert.equal(s.state.cards[token].state, 'available');
+      closeTick(s, { A: [], B: [] });
+    } else {
+      assert.ok(token);
+      assert.equal(quote.price, 2);
+      closeTick(s, { A: [buy('B', 'veil', token)], B: [] });
+    }
+  }
+  assert.deepEqual(s.state.shop.owned.A.map(entry => entry.tick), [1, 6]);
+  assert.equal(verifyReplay(s.replay).ok, true);
+});
+
+test('reserve v3 releases the remaining offers on the stated Tick, without freezing other shelves', () => {
+  const s = ordinary({ ...cfg, offers: { A: ['kit', 'turn', 'blade'], B: ['veil', 'proof'] },
+    version: 3, reserveCount: 2, reserveUntil: 3 });
+  assert.throws(() => ordinary({ ...cfg, version: 3, reserveCount: 2, reserveUntil: 1 }), /reserve/);
+  openTick(s);
+  const [a] = slots(s, 'A');
+  assert.equal(quoteShopPurchase(s.state, s.ctx, 'A', buy('B', 'veil', a)).error,
+    'Final 2 offers on this shelf open on Tick 3');
+  assert.equal(quoteShopPurchase(s.state, s.ctx, 'A', buy('A', 'kit', a)).price, 2);
+  closeTick(s, { A: [buy('A', 'kit', a)], B: [] });
+  openTick(s);
+  assert.equal(s.state.shop.offers.A.length, 2);
+  assert.match(quoteShopPurchase(s.state, s.ctx, 'B', buy('A', 'turn')).error, /open on Tick 3/);
+  closeTick(s, { A: [], B: [] });
+  openTick(s);
+  const b = slots(s, 'B').find(id => s.state.cards[id].supply >= 2 * s.ctx.U);
+  assert.ok(b);
+  assert.equal(quoteShopPurchase(s.state, s.ctx, 'B', buy('A', 'turn', b)).price, 2);
+  assert.equal(closeTick(s, { A: [], B: [buy('A', 'turn', b)] }).rejected.B.length, 0);
+  assert.equal(verifyReplay(s.replay).ok, true);
+});

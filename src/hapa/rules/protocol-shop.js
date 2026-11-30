@@ -15,8 +15,16 @@ const obj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 export const BOUNTY_CAP = 4;
 
 export function snapshotShop(shop) {
-  if (!obj(shop) || shop.version !== 1 || !obj(shop.offers) || !obj(shop.cards)) {
+  if (!obj(shop) || ![1, 2, 3].includes(shop.version) || !obj(shop.offers) || !obj(shop.cards)) {
     throw new Error('Invalid Protocol Shop manifest');
+  }
+  if ((shop.version !== 2 && Object.hasOwn(shop, 'purchaseInterval')) ||
+      (shop.version === 2 && !bounded(shop.purchaseInterval, 2, 12))) {
+    throw new Error('Invalid Protocol Shop purchase interval');
+  }
+  if ((shop.version !== 3 && ['reserveCount', 'reserveUntil'].some(k => Object.hasOwn(shop, k))) ||
+      (shop.version === 3 && (!bounded(shop.reserveCount, 1, 5) || !bounded(shop.reserveUntil, 2, 99)))) {
+    throw new Error('Invalid Protocol Shop shelf reserve');
   }
   if (Object.keys(shop.cards).length > 200) throw new Error('Too many Protocol Shop definitions');
   for (const [id, d] of Object.entries(shop.cards)) {
@@ -67,6 +75,15 @@ export function quoteShopPurchase(state, ctx, seat, cmd) {
   if (!offers.includes(cmd.defId)) return { error: 'that offer is not on this shelf or has sold' };
   const def = ctx.manifest.shop.cards[cmd.defId];
   if (!def) return { error: 'unknown offer' };
+  const rules = ctx.manifest.shop;
+  if (rules.version === 3 && state.tick < rules.reserveUntil && offers.length <= rules.reserveCount) {
+    return { error: `Final ${rules.reserveCount} offers on this shelf open on Tick ${rules.reserveUntil}` };
+  }
+  const interval = ctx.manifest.shop.version === 2 ? ctx.manifest.shop.purchaseInterval : 0;
+  const last = state.shop.owned[seat].at(-1);
+  if (interval && last && state.tick < last.tick + interval) {
+    return { error: `Shop reopens for you on Tick ${last.tick + interval}` };
+  }
   let supply = 0;
   if (cmd.supplyCardId != null) {
     const c = state.cards[cmd.supplyCardId];

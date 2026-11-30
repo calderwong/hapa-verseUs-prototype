@@ -10,13 +10,17 @@ import { ProtocolShopBot, MARKET_BOT_REV } from '../../src/hapa/controllers/prot
 import { ArcanaBot, ARCANA_BOT_REV } from '../../src/hapa/controllers/arcana-bot.js';
 
 const dir = process.argv.slice(2).find(arg => !arg.startsWith('--'));
+const reserveProbe = process.argv.includes('--shelf-reserve');
+const stockWindow = process.argv.includes('--stock-window');
 const priceProbe = process.argv.includes('--price-probe');
 const simulationCards = bump => !bump ? SHOP_CARDS : Object.fromEntries(Object.entries(SHOP_CARDS)
   .map(([id, d]) => [id, { ...d, price: d.price + bump, revision: d.revision + 1 }]));
 if (dir) mkdirSync(dir, { recursive: true });
 const rows = [];
-for (const seed of [7, 19, 42]) for (const swapped of [false, true]) for (const arm of (priceProbe ? ['listed', 'plus-one'] : ['stock', 'shop'])) {
+for (const seed of [7, 19, 42]) for (const swapped of [false, true]) for (const arm of (reserveProbe ? ['listed', 'reserve-two'] : stockWindow ? ['listed', 'five-tick'] : priceProbe ? ['listed', 'plus-one'] : ['stock', 'shop'])) {
   const market = arm !== 'stock', priceBump = arm === 'plus-one' ? 1 : 0;
+  const interval = arm === 'five-tick' ? 5 : 0;
+  const reserveUntil = arm === 'reserve-two' ? 28 : 0;
   const id = `market-${seed}-${swapped ? 'BA' : 'AB'}-${arm}`;
   const preset = { A: swapped ? 'sunwake-2' : 'tidemark-1', B: swapped ? 'tidemark-1' : 'sunwake-2' };
   const offers = { A: SHOP_PRESETS[swapped ? 'crossroads' : 'workbench'].cards,
@@ -24,7 +28,7 @@ for (const seed of [7, 19, 42]) for (const swapped of [false, true]) for (const 
   const rev = market ? MARKET_BOT_REV : ARCANA_BOT_REV;
   const session = createSession({ matchId: id, profile: profileById(ARCANA_PROFILE),
     ...arcanaMatch(arcanaPreset(preset.A), arcanaPreset(preset.B)), seed,
-    ...(market ? { shop: { version: 1, offers, cards: simulationCards(priceBump) } } : {}),
+    ...(market ? { shop: { ...(reserveUntil ? { version: 3, reserveCount: 2, reserveUntil } : interval ? { version: 2, purchaseInterval: interval } : { version: 1 }), offers, cards: simulationCards(priceBump) } } : {}),
     controllers: { A: { type: 'bot', revision: rev }, B: { type: 'bot', revision: rev } } });
   const Bot = market ? ProtocolShopBot : ArcanaBot;
   const bots = { A: new Bot({ seat: 'A', seed: seed * 2 + 1 }), B: new Bot({ seat: 'B', seed: seed * 2 + 2 }) };
@@ -35,7 +39,9 @@ for (const seed of [7, 19, 42]) for (const swapped of [false, true]) for (const 
   const buys = type('shop_bought');
   const effective = type('ability_resolved').filter(e => String(e.cardId).startsWith('shop.'));
   const bounty = type('bounty_earned');
-  rows.push({ id, arm, market, priceBump, seed, swapped, result, ticks: session.state.tick,
+  rows.push({ id, arm, market, priceBump, seed, swapped, result, ticks: session.state.tick, interval, reserveUntil,
+    firstShelfEmpty: Math.min(...['A','B'].map(seller => buys.filter(event => event.seller === seller)[5]?.tick ?? Infinity)),
+    buysByTick15: buys.filter(event => event.tick <= 15).length,
     firstContact: type('contact')[0]?.tick ?? null, firstBuy: buys[0]?.tick ?? null, firstProtocolResolution: effective[0]?.tick ?? null,
     firstBounty: bounty[0]?.tick ?? null, purchases: buys.length, rivalPurchases: buys.filter(e => e.buyer !== e.seller).length,
     lastPurchase: buys.at(-1)?.tick ?? null, soldOut: buys.length === 12,
@@ -47,6 +53,6 @@ for (const seed of [7, 19, 42]) for (const swapped of [false, true]) for (const 
     rejected: type('command_rejected').length, replay: true, fingerprint: replay.finalFingerprint });
   if (dir && market) writeFileSync(join(dir,id+'.replay.json'),JSON.stringify(session.replay)+'\n');
 }
-const text = JSON.stringify({ kind: 'loom-protocol-market-playtest/1', experiment: priceProbe ? 'listed-vs-plus-one' : 'market-vs-stock', tickBudget: 60, rows },null,2)+'\n';
+const text = JSON.stringify({ kind: 'loom-protocol-market-playtest/1', experiment: reserveProbe ? 'listed-vs-reserve-two' : stockWindow ? 'listed-vs-five-tick' : priceProbe ? 'listed-vs-plus-one' : 'market-vs-stock', tickBudget: 60, rows },null,2)+'\n';
 if (dir) writeFileSync(join(dir,'summary.json'),text);
 process.stdout.write(text);
