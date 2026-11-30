@@ -184,9 +184,9 @@ export function emberAfterTick(state, ctx, events) {
   for (const l of d.legacies.filter((x) => x.expiresTick >= tick)) {
     const died = events.some((e) => e.type === 'member_died' && e.partyId === l.sourceParty);
     if (died) supply(state, ctx, events, l.successorParty, l.cardId, l.rewardSupply, 'legacy_transfer');
-    if (died) emit(state, events, 'ember_legacy_transferred', { cardId: l.cardId, sourceParty: l.sourceParty, successorParty: l.successorParty });
+    if (died) { l.spent = true; emit(state, events, 'ember_legacy_transferred', { cardId: l.cardId, sourceParty: l.sourceParty, successorParty: l.successorParty }); }
   }
-  d.legacies = d.legacies.filter((x) => x.expiresTick > tick);
+  d.legacies = d.legacies.filter((x) => !x.spent && x.expiresTick > tick);
   d.mentors = d.mentors.filter((x) => !x.used && x.expiresTick > tick
-    && nearby(state.parties[x.mentor], state.parties[x.pupil]));
+    && live(state.parties[x.mentor]) && nearby(state.parties[x.mentor], state.parties[x.pupil]));
 }
