@@ -31,6 +31,8 @@ jobs:
           node --check src/hapa/presentation/app.js
           node --check src/hapa/presentation/editor.js
           node --check src/hapa/presentation/local-content.js
+          node --check src/hapa/presentation/renditions.js
+          node --check tools/hapa/sync-ember-original-art.mjs
       - name: Focused EMBER and existing content-contract tests
         run: |
           node --test tests/hapa/ember-original.test.js tests/hapa/ember-major.test.js tests/hapa/ember-local-import.test.js tests/hapa/content-payments.test.js tests/hapa/content.test.js tests/hapa/effects.test.js
