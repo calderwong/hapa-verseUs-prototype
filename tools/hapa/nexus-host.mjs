@@ -165,6 +165,7 @@ function recoverMatch(rec, auth) {
   const r = { id: rec.matchId, token: auth, visitor: rec.visitor, agentId: rec.agentId, createdAt: Date.now(), expiresAt: 0, lastSeen: Date.now(), match: null };
   r.match = new NexusMatch({ matchId: rec.matchId, seed: rec.seed, profile: profileById(DEMO_PROFILE_ID), catalog: CATALOG, agent: b.agent, harness, slot: slots, agentInfo: b.info,
     deadlines: p.deadlines, limits: { ticks: p.ticksPerGame, decisionCalls: p.decisionCallsPerGame }, save: saver(r), recovered: rec });
+  r.match.on((e) => { if (e.kind === 'complete' || e.kind === 'disputed') log(`match ${r.id} ${e.kind}: ${JSON.stringify(e.result?.outcome ?? e.reason)} · ${JSON.stringify(e.result?.counts ?? {})}`); });
   recoverable.delete(rec.matchId);
   reservations.set(r.id, r);
   log(`match ${r.id} resumed after a host restart at Tick ${r.match.state.tick} (epoch ${r.match.epoch}; nothing re-sent)`);
@@ -219,13 +220,13 @@ const server = createServer(async (req, res) => {
       r.lastSeen = Date.now();
       if (r.match?.connection === 'reconnecting' || r.match?.connection === 'lost') r.match.setConnection('connected');
       if (m[2] === 'events' && req.method === 'GET') {
-        if (!r.match) return send(req, res, 200, { events: [] });
+        if (!r.match) return send(req, res, 200, { events: [], boot: null, seq: 0 });
         const after = Number(url.searchParams.get('after') ?? 0), wait = Math.min(25_000, Number(url.searchParams.get('wait') ?? 20_000));
         let evs = r.match.eventsAfter(after);
         if (!evs.length && wait > 0) {
           evs = await new Promise((resolveWait) => { const off = r.match.on(() => { off(); clearTimeout(t); resolveWait(r.match.eventsAfter(after)); }); const t = setTimeout(() => { off(); resolveWait([]); }, wait); req.on('close', () => { off(); clearTimeout(t); }); });
         }
-        return send(req, res, 200, { events: evs });
+        return send(req, res, 200, { events: evs, boot: r.match.boot, seq: r.match.seq });
       }
       if (m[2] === 'call' && req.method === 'POST') {
         const b = await body(req);

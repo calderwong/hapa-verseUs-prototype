@@ -64,7 +64,7 @@ const saveSession = (s) => { try { if (s) sessionStorage.setItem(RESUME_KEY, JSO
 export class NexusHost {
   constructor(res) {
     Object.assign(this, { kind: 'nexus', endpoint: res.endpoint, sessionId: res.sessionId, token: res.token, agent: res.agent, fallback: res.fallback, graceMs: res.graceMs ?? 60_000 });
-    this.listeners = new Set(); this.after = 0; this.closed = false; this.connection = 'connected'; this.lastOk = Date.now(); this.lastEventAt = Date.now();
+    this.listeners = new Set(); this.after = 0; this.failures = 0; this.closed = false; this.connection = 'connected'; this.lastOk = Date.now(); this.lastEventAt = Date.now();
     saveSession({ endpoint: this.endpoint, sessionId: this.sessionId, token: this.token, agent: this.agent, fallback: this.fallback });
   }
   onEvent(fn) { this.listeners.add(fn); if (!this._reading) this._read(); return () => this.listeners.delete(fn); }
@@ -91,12 +91,18 @@ export class NexusHost {
         const r = await fetch(`${this.endpoint}/v1/session/${this.sessionId}/events?after=${this.after}&wait=20000`, { headers: { Authorization: `Bearer ${this.token}` }, signal: timeout(30000), cache: 'no-store' });
         if (r.status === 404 || r.status === 410) { this._setConnection('ended'); saveSession(null); return; }
         if (!r.ok) throw Error(`events ${r.status}`);
-        const { events } = await r.json();
-        this.lastOk = Date.now(); delay = 1000;
+        const { events, boot, seq } = await r.json();
+        this.lastOk = Date.now(); delay = 1000; this.failures = 0;
+        // a restarted host resumes the same match under a new boot with its own sequence: read it from the start
+        if (boot && this.boot && boot !== this.boot) { this.boot = boot; this.after = 0; this._emit({ type: 'nexus', kind: 'resumed', boot }); continue; }
+        if (boot) this.boot = boot;
+        if (seq != null && seq < this.after) { this.after = 0; continue; }
         this._setConnection('connected');
         for (const e of events) { this.after = Math.max(this.after, e.seq); this.lastEventAt = Date.now(); this._emit(e); if (e.kind === 'complete' || e.kind === 'disputed') saveSession(null); }
       } catch {
         this._setConnection(Date.now() - this.lastOk > this.graceMs ? 'lost' : 'reconnecting');
+        // the host's public address changes when it restarts: look it up again through the signed pointer
+        if (++this.failures % 3 === 0) { try { const p = await discover(); if (p?.endpoint && p.endpoint !== this.endpoint) { this.endpoint = p.endpoint; saveSession({ endpoint: this.endpoint, sessionId: this.sessionId, token: this.token, agent: this.agent, fallback: this.fallback }); continue; } } catch { /* keep trying */ } }
         await new Promise((res) => setTimeout(res, delay));
         delay = Math.min(15000, delay * 2);
       }

@@ -11,6 +11,7 @@
     "demo:export": "node tools/hapa/export-engine-runtime.mjs && node tools/hapa/export-demo-media.mjs",
     "demo:build": "node tools/hapa/export-engine-runtime.mjs --check && node tools/hapa/export-demo-media.mjs --check && vite build --config vite.demo.config.js",
     "demo:preview": "vite preview --config vite.demo.config.js",
+    "nexus:host": "node tools/hapa/nexus-host.mjs",
     "test": "node --test tests/hapa/*.test.js",
     "check": "node tools/hapa/check.mjs",
     "match": "node tools/hapa/match.mjs",

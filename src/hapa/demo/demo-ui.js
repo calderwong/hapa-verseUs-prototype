@@ -144,7 +144,7 @@ export function nexusLobbyPanel(app, api) {
       e.currentTarget.disabled = true; line.textContent = 'Reserving the seat…';
       try { await app.startNexusMatch(await api.reserve(st.endpoint, a.id)); } catch (err) { line.textContent = err.reason === 'busy' ? 'Busy — someone just took the seat. Red in your browser is free.' : `Could not start: ${err.message}`; e.currentTarget.disabled = false; }
     } }, `Play ${a.label} · Hosted on Silicon Nexus (model-assisted)`)) : []),
-    ...(api.saved() ? [h('button', { onclick: async () => { try { await app.startNexusMatch(api.saved(), { resume: true }); } catch (err) { line.textContent = `Could not resume: ${err.message}`; } } }, 'Resume my Nexus game')] : []));
+    ...(api.saved() ? [h('button', { onclick: async () => { try { await app.startNexusMatch({ ...api.saved(), endpoint: st.endpoint ?? api.saved().endpoint }, { resume: true }); } catch (err) { line.textContent = `Could not resume: ${err.message}`; } } }, 'Resume my Nexus game')] : []));
     clearTimeout(timer); timer = setTimeout(refresh, st.state === 'available' || st.state === 'busy' ? 10_000 : 20_000);
   };
   refresh();
@@ -172,15 +172,18 @@ export class NexusTelemetry {
     if (e.kind === 'agent') {
       if (e.phase === 'thinking' || e.phase === 'requesting') this._set('Thinking');
       if (e.phase === 'decided') {
-        this.decisions.push({ ...e.decision, count: e.count, kind: e.kind });
+        this.decisions.push({ ...e.decision, count: e.count, kind: e.decisionKind });
         if (e.decision.producer === 'heuristic-fallback') this.app._toast?.(`Heuristic fallback this turn — ${e.decision.reason ?? e.decision.outcome}`, true);
-        this._set(e.kind === 'plan' ? 'Waiting for you' : 'Connected');
+        this._set(e.decisionKind === 'plan' ? 'Waiting for you' : 'Connected');
       }
     } else if (e.kind === 'remoteReady') this._set('Waiting for you');
-    else if (e.kind === 'complete') this._set('Game over');
+    else if (e.kind === 'complete') { this._set('Game over'); if (e.result?.counts) this.hostCounts = e.result.counts; }
   }
+  /** The host's own record wins (TEL-03): it holds every decision, including any before a reload or resume. */
   counts() {
-    const c = { model: 0, heuristic: 0, fallback: 0, forced: 0, eligible: 0, reasons: {} };
+    const hc = this.hostCounts ?? this.baseline;
+    if (this.hostCounts && hc) return { model: hc.model, heuristic: hc.heuristic, fallback: hc.fallback, forced: hc.forced, eligible: hc.modelEligible, reasons: hc.reasons ?? {}, source: 'host record' };
+    const c = { model: hc?.model ?? 0, heuristic: hc?.heuristic ?? 0, fallback: hc?.fallback ?? 0, forced: hc?.forced ?? 0, eligible: hc?.modelEligible ?? 0, reasons: { ...(hc?.reasons ?? {}) }, source: hc ? 'host record at join + this page' : 'this page' };
     for (const d of this.decisions) { if (d.producer === 'model') c.model++; else if (d.producer === 'heuristic') c.heuristic++; else if (d.producer === 'rule-forced') c.forced++; else { c.fallback++; c.reasons[d.outcome] = (c.reasons[d.outcome] ?? 0) + 1; } if (d.producer === 'model' || d.producer === 'heuristic-fallback') c.eligible++; }
     return c;
   }

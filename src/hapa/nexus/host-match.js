@@ -84,9 +84,12 @@ export class NexusMatch {
     const { state, session } = this, ctx = session.ctx;
     const fp = stateFingerprint(state);
     const fallback = this.agent.bot.plan(state, ctx); // stored before any request
-    const packet = this.agent.planPacket(state, ctx);
+    // a request in flight when the host restarted is looked up, never sent again (NEX-11)
+    const recovered = this.pendingRecovery?.kind === 'plan' && this.pendingRecovery.count === count ? this.pendingRecovery : null;
+    this.pendingRecovery = null;
+    const packet = recovered?.packet ?? this.agent.planPacket(state, ctx);
     this._emit('agent', { phase: 'thinking', count, eligible: !!packet });
-    const rec = await this._decide({ kind: 'plan', count, fp, packet, fallback,
+    const rec = await this._decide({ kind: 'plan', count, fp, packet, fallback, recovered,
       buildRequest: (ref) => this.agent.request('plan', ref, state, ctx, packet.decisions),
       admit: (res, request) => this.agent.admitPlan(state, ctx, packet, res, request) });
     if (this.current?.count !== count || this.status !== 'active' || stateFingerprint(state) !== fp) return; // fenced: an old Tick, state or match
@@ -103,11 +106,20 @@ export class NexusMatch {
    * One agent decision with a stored fallback, one request at most, durable request identity and
    * recovery. Returns the receipt record (its `answer` is what plays).
    */
-  async _decide({ kind, count, fp, packet, fallback, buildRequest, admit, choiceId = null }) {
+  async _decide({ kind, count, fp, packet, fallback, buildRequest, admit, choiceId = null, recovered = null }) {
     const base = { matchId: this.matchId, epoch: this.epoch, seat: 'B', tick: count, kind, choiceId, priorStateHash: fp, agent: { id: this.agentInfo.id, participant: this.agentInfo.participant, controller: this.agentInfo.controller.adapter } };
     const t0 = this.now();
     let producer, outcome, reason = null, answer = fallback, explanation = null, execution = null, requestId = null, digest = null;
-    if (packet?.forced) { producer = PRODUCER.forced; outcome = 'rule-forced'; reason = packet.forced; }
+    if (recovered) {
+      // the original request's retained result, admitted under the same fences (no second inference)
+      requestId = recovered.requestId; digest = recovered.digest;
+      let res = await this._recoverResult(requestId, digest, { status: 'unknown', ms: 0 });
+      res = { ...res, request: { ref: recovered.request.ref, schema: recovered.request.schema } };
+      execution = { status: res.status, ms: 0, receiptOutcome: res.receipt?.outcome ?? null, usage: res.receipt?.usage ?? null, served: res.receipt?.served?.model ?? null, recovered: true, requestDigest: digest };
+      const a = res.status === 'arrived' && this.current?.count === count && stateFingerprint(this.state) === fp ? admit(res, recovered.request) : { outcome: 'interrupted', reason: 'the host restarted while this request was in flight and the owner holds no completed result; it is not re-sent' };
+      if (a.commands || a.answer !== undefined) { producer = PRODUCER.model; outcome = 'admitted-after-recovery'; answer = a.commands ?? a.answer; explanation = explanationOf(res.proposal, packet, res.request.schema); }
+      else { producer = PRODUCER.fallback; outcome = a.outcome; reason = a.reason ?? null; }
+    } else if (packet?.forced) { producer = PRODUCER.forced; outcome = 'rule-forced'; reason = packet.forced; }
     else if (!packet) { producer = PRODUCER.heuristic; outcome = kind === 'plan' ? 'no-model-decision' : 'no-prepared-counter'; reason = kind === 'plan' ? 'no party had a destination choice this Tick' : 'no counter was prepared'; }
     else if (!this.harness) { producer = PRODUCER.fallback; outcome = 'model-unavailable'; reason = 'the local model owner is not attached'; }
     else if (this.calls >= this.limits.decisionCalls) { producer = PRODUCER.fallback; outcome = 'budget'; reason = `this game's ${this.limits.decisionCalls} model requests are used`; }
@@ -119,9 +131,9 @@ export class NexusMatch {
       const request = buildRequest({ runId: `nexus-${this.matchId}`, matchId: this.matchId, epoch: this.epoch, phaseId, requestId, choiceId: kind === 'plan' ? null : choiceId });
       const deadline = this.deadlines[kind === 'plan' ? 'plan' : 'response'];
       digest = hashOf({ request, deadline_ms: deadline });
-      this.inflight = { requestId, digest, kind, count, at: new Date(this.now()).toISOString() };
+      this.inflight = { requestId, digest, kind, count, choiceId, at: new Date(this.now()).toISOString(), request, packet };
       this._persist(); // the request identity and digest are durable before dispatch
-      this._emit('agent', { phase: 'requesting', count, kind, requestId });
+      this._emit('agent', { phase: 'requesting', count, decisionKind: kind, requestId });
       let res;
       try {
         res = await this.harness.decide(request, deadline);
@@ -138,7 +150,7 @@ export class NexusMatch {
     }
     const rec = { ...base, seq: this.decisions.length + 1, requestId, requestDigest: digest, producer, outcome, reason, answer, answerHash: hashOf(answer), explanation, execution, elapsedMs: this.now() - t0 };
     this.decisions.push(rec);
-    this._emit('agent', { phase: 'decided', count, kind, decision: { seq: rec.seq, producer, outcome, reason, elapsedMs: rec.elapsedMs, requestId, model: execution?.served ?? null, summary: explanation?.summary ?? null } });
+    this._emit('agent', { phase: 'decided', count, decisionKind: kind, decision: { seq: rec.seq, producer, outcome, reason, elapsedMs: rec.elapsedMs, requestId, model: execution?.served ?? null, summary: explanation?.summary ?? null } });
     this._persist();
     return rec;
   }
@@ -322,8 +334,9 @@ export class NexusMatch {
     }
     this.decisions = r.decisions ?? []; this.calls = r.calls ?? 0; if (r.botRng != null) this.agent.bot.rng = r.botRng;
     if (r.status !== 'active') { this.status = r.status; this.result = r.result; return; }
-    // an in-flight request at the interruption is never re-sent: its seat replans from the stored state
-    if (r.inflight) this.decisions.push({ seq: this.decisions.length + 1, kind: r.inflight.kind, tick: r.inflight.count, requestId: r.inflight.requestId, requestDigest: r.inflight.digest, producer: 'heuristic-fallback', outcome: 'interrupted', reason: 'the host restarted while this request was in flight; it is not re-sent' });
+    // an in-flight request at the interruption is never re-sent: its result is looked up by ID and digest
+    if (r.inflight?.request && r.inflight.kind === 'plan') this.pendingRecovery = r.inflight;
+    else if (r.inflight) this.decisions.push({ seq: this.decisions.length + 1, kind: r.inflight.kind, tick: r.inflight.count, requestId: r.inflight.requestId, requestDigest: r.inflight.digest, producer: 'heuristic-fallback', outcome: 'interrupted', reason: 'the host restarted while this response request was in flight; it is not re-sent' });
     openTick(session);
     const cur = r.current && r.current.count === this.state.tick ? r.current : null;
     this.current = { count: this.state.tick, plans: cur?.plans ?? { A: { revision: 0, commands: [] }, B: { revision: 0, commands: [] } }, ready: cur?.ready ?? {}, locked: null, choices: [], pendingChoice: null, replayChoices: cur?.choices ?? [] };

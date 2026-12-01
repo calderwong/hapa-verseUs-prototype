@@ -330,6 +330,8 @@ export class VersusApp {
     this.online = new OnlineClient(host);
     this.nexusTelemetry = new NexusTelemetry(this, host, res.agent);
     const snap = await this.online.call('match.get');
+    this.nexusTelemetry.baseline = snap.counts ?? null; // decisions made before this page joined (a resume)
+    if (snap.status === 'complete' && snap.result?.counts) this.nexusTelemetry.hostCounts = snap.result.counts;
     this.opponentMode = { ...nexusMode(res.agent), details: () => this._sheet(this.nexusTelemetry.details(), this.el.menuBtn) };
     this.decisionTally = () => this.nexusTelemetry?.tally() ?? '';
     await this.startMatch({ online: snap });
