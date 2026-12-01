@@ -146,7 +146,7 @@ export class ModelDecider {
     const bound = this.requestRoles.get(request.ref.request_id)?.binding;
     return !bound || (receipt?.schema === 'hapa.game-role-decision-receipt/v1' &&
       receipt.role_scope?.id === bound.id && receipt.role_scope.generation === bound.generation &&
-      receipt.outcome === 'proposal' && receipt.model_requests === 1);
+      Number.isSafeInteger(receipt.model_requests) && receipt.model_requests >= 0 && receipt.model_requests <= 1);
   }
 
   /** The permitted view at the decision boundary: public board facts for this seat. */
@@ -264,6 +264,7 @@ export class ModelDecider {
       if (fence) return fallBack(`rejected-${fence}`);
       this.consumed.add(request.ref.request_id); // single consumption, admitted or not
       if (!this._roleReceipt(request, res.receipt) || res.receipt?.request_id !== request.ref.request_id || res.receipt?.input_hash !== request.ref.input_hash) return fallBack('rejected-mismatched-receipt');
+      if (this.requestRoles.get(request.ref.request_id)?.binding && (res.receipt.outcome !== 'proposal' || res.receipt.model_requests !== 1)) return fallBack('rejected-provider', { error: res.receipt.error ?? res.receipt.outcome });
       const shape = proposalShape(res.proposal, decisions.length);
       if (shape) return fallBack(`rejected-${res.proposal ? 'malformed' : res.receipt?.outcome ?? 'empty'}`, { reason: shape, proposal: res.proposal ?? null });
       // explicit abstention: no choices means "no requested destination", which is the fallback, not a model move
@@ -298,6 +299,7 @@ export class ModelDecider {
       this.consumed.add(request.ref.request_id);
       // bound as strictly as planning: the request ID and the input digest, then exactly one known choice
       if (!this._roleReceipt(request, res.receipt) || res.receipt?.request_id !== request.ref.request_id || res.receipt?.input_hash !== request.ref.input_hash) return reject('rejected-mismatched-receipt');
+      if (this.requestRoles.get(request.ref.request_id)?.binding && (res.receipt.outcome !== 'proposal' || res.receipt.model_requests !== 1)) return reject('rejected-provider', { error: res.receipt.error ?? res.receipt.outcome });
       const shape = proposalShape(res.proposal, 1);
       if (shape) return reject('rejected-malformed', { reason: shape, proposal: res.proposal ?? null });
       const cs = res.proposal.choices;

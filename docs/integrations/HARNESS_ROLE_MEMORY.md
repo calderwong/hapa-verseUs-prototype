@@ -40,3 +40,17 @@ ongoing Harness board-drain authorization covers this local integration. The
 platform granted write access to this source, its focused test and this document
 for the current turn only; no durable/session-wide filesystem grant was confirmed.
 No Versus push is authorized or performed by this checkpoint.
+
+Provider refusal labels now distinguish an authentic scoped refusal from a wrong
+role/request receipt. A matching refusal, including zero-dispatch refusal, keeps
+the fallback and original cause; it cannot admit a supplied proposal. This fixes
+the misleading mismatched-receipt label seen during live Harness qualification.
+The three retained live attempts through sourcec6aed20 admitted no model action;
+normal UI attachment and full acceptance remain open.
+A fourth attempt through Harnessa61e401 subsequently admitted two legal destination
+commands in one Tick, verified its real rules replay, and rejected duplicate use,
+stale state and saved-result retrieval after switching to coach.8666measured and
+reported input tokens,52output,zero reasoning,64506ms. This is headless attachment
+evidence, not a complete match, normal UI journey or human acceptance.
+The refusal-label correction passes16focused controller tests; an initial guard
+wrongly applied to legacy null bindings was corrected before this checkpoint.
