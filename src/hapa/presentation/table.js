@@ -14,6 +14,8 @@ import { MusicDeck } from './music-deck.js';
 import { SeatedAvatar } from './seated-avatar.js';
 import * as THREE from 'three';
 import { greeting, reactionsTo, resultLine } from './reactions.js';
+import { IS_DEMO } from '../demo/surface.js';
+import { bundledMusic } from '../demo/bundled-music.js';
 
 /** A party as the opponent says it: its piece, no seat letter or grid code. */
 export function spokenParty(state, id) {
@@ -54,7 +56,7 @@ export class Table {
     this.seated = o.scene && o.avatarId ? new SeatedAvatar({ root: o.scene.root, board: o.scene.board, seat: o.avatarSeat, label: this.name, light: o.light }) : null;
     this.opponent.addEventListener('rendering', (e) => this.seated?.setSource(e.detail.canvas));
     this.opponent.addEventListener('retry', () => { clearTimeout(this._retryTimer); this.retryOwners({ manual: true }); });
-    this.music = new Soundtrack({ sessionId: o.sessionId, epoch: o.epoch, listener: { library: 'cj', seat: o.humanSeat, label: 'You' }, controller: true });
+    this.music = new Soundtrack({ sessionId: o.sessionId, epoch: o.epoch, listener: { library: IS_DEMO ? 'demo-listener' : 'cj', seat: o.humanSeat, label: 'You' }, controller: true, source: IS_DEMO ? bundledMusic : undefined });
     this.deck = new MusicDeck(this.music, this.musicEl, { onLayout: () => o.onLayout?.(), onOpen: () => o.onPanel?.('music') });
     // an expanded side panel may need the others to collapse at compact widths (R13-04; the app decides)
     this.opponent.addEventListener('expanded', (e) => { if (e.detail.open) o.onPanel?.('talk'); });
@@ -73,14 +75,16 @@ export class Table {
     // online, only the local listener's own library contributes (no Avatar library, no remote audio)
     // the figure's own music library, if its roster entry has one (only Red's exists); otherwise your library plays
     const own = soundOf(this.o.avatarId).music;
-    const sources = own
+    const sources = IS_DEMO
+      ? [{ library: 'echo', participant: this.o.avatarId ? { seat: this.o.avatarSeat, avatarId: this.o.avatarId, label: shortName(this.o.avatarId) } : { seat: this.o.humanSeat, label: 'The table' }, max: 3 }] // the bundled Echo Album selection (MUS-03)
+      : own
       ? [{ library: own, participant: { seat: this.o.avatarSeat, avatarId: this.o.avatarId, label: shortName(this.o.avatarId) }, max: 3 }, ...(this.o.songIds?.length ? [{ library: 'cj', songIds: this.o.songIds, participant: { seat: this.o.humanSeat, label: 'You' } }] : [])]
       : [{ library: 'cj', participant: { seat: this.o.humanSeat, label: 'You' }, ...(this.o.songIds?.length ? { songIds: this.o.songIds } : { max: 4 }) }];
     const [, queue] = await Promise.all([this.opponent.attach(), this.music.prepare(sources)]);
     if (epoch !== this.epoch) return;
     this._scheduleOwnerRetry();
     if (!this.o.avatarId) return;
-    const redTracks = queue?.entries.filter((e) => e.fromLibrary === 'red').length ?? 0;
+    const redTracks = queue?.entries.filter((e) => e.fromLibrary === 'red' || e.fromLibrary === 'echo').length ?? 0;
     this.opponent.say(greeting({ name: this.name, contributedTracks: redTracks }));
   }
 

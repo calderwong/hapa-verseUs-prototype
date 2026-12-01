@@ -1,0 +1,21 @@
+/* Browser demo surface (lobby, opponent identity, guided first turn). Shares versus.css tokens. */
+.demo-setup { max-width: 720px; }
+.demo-setup .opp-card { display: flex; gap: 12px; align-items: flex-start; margin: 6px 0 10px; }
+.demo-setup .opp-card-face { width: 84px; height: 105px; object-fit: cover; object-position: 50% 0; border-radius: 8px; background: #2a3440; flex: none; }
+.demo-setup .opp-card-title { font-size: 1.05rem; }
+.demo-credits { margin: 6px 0 0 1.1rem; padding: 0; font-size: 0.85rem; line-height: 1.45; }
+.demo-credits li { margin-bottom: 4px; }
+.demo-foot { margin-top: 10px; text-align: center; }
+.nexus-panel { margin-top: 10px; }
+.opp-mode { padding: 2px 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .22); font-size: 0.82rem; white-space: nowrap; }
+.opp-mode b { font-weight: 700; }
+.opp-mode.nexus-agent { border-color: #6fd29a; }
+.opp-mode .opp-status.warn { color: #f0b35a; }
+.opp-mode .opp-status.bad { color: #ff8a7a; }
+.guide { position: absolute; left: 14px; bottom: 96px; z-index: 30; width: min(360px, calc(100vw - 28px)); background: rgba(16, 22, 30, .94); border: 1px solid rgba(232, 196, 106, .55); border-radius: 10px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); color: #f1ece2; font-size: 0.9rem; }
+.guide .guide-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: #e8c46a; }
+.guide p { margin: 6px 0 8px; line-height: 1.4; }
+.result-opp { margin-top: 6px; }
+.demo-unsupported { margin: 12vh auto; max-width: 520px; }
+@media (prefers-reduced-motion: reduce) { .guide { transition: none; } }
+.np-keep[hidden], .np-tab[hidden] { display: none !important; }

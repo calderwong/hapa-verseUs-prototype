@@ -97,11 +97,14 @@ export function retainedItem(r, library) {
 
 export class Soundtrack extends EventTarget {
   /**
-   * @param {{ sessionId: string, epoch: number, listener: { library: string, seat: string, label: string }, controller: boolean }} o
+   * @param {{ sessionId: string, epoch: number, listener: { library: string, seat: string, label: string }, controller: boolean, source?: { contribution: (p: any) => Promise<any>, audio: (entry: any, signal: AbortSignal) => Promise<{ url: string, owned: boolean, bytes: number|null }>, canKeep: boolean } }} o
    */
   constructor(o) {
     super();
     Object.assign(this, { sessionId: o.sessionId, epoch: o.epoch, listener: o.listener, isController: o.controller });
+    // the music source: the owner-backed Music Library routes (default), or a bundled playlist
+    // (browser demo, MUS-03) that answers contributions and audio without any owner or token
+    this.source = o.source ?? null;
     this.settings = loadSettings();
     this.queue = { revision: 0, controllerSeat: o.listener.seat, entries: [], index: -1 };
     this.contributions = [];
@@ -141,6 +144,18 @@ export class Soundtrack extends EventTarget {
     this.status = 'idle';
   }
 
+  /** Whether Keep can save to an attached Music Library owner (a bundled playlist has none; MUS-06). */
+  get canKeep() { return !this.source || !!this.source.canKeep; }
+
+  /** One participant's contribution snapshot, from the owner or the bundled source. */
+  async _contribution(p) {
+    if (this.source) return this.source.contribution(p);
+    let ids = p.songIds;
+    if (!ids) ids = (await (await call(`/music/${p.library}/songs`)).json()).songs.slice(0, p.max ?? 3).map((s) => s.id);
+    if (!ids.length) return null;
+    return (await call(`/music/${p.library}/contributions`, { songIds: ids, participant: p.participant })).json();
+  }
+
   /** Effective atmosphere preference: Still follows reduced motion until the player chooses. */
   get still() { return this.settings.still ?? reducedMotion(); }
 
@@ -164,10 +179,8 @@ export class Soundtrack extends EventTarget {
     this.missing = [];
     for (const p of parts) {
       try {
-        let ids = p.songIds;
-        if (!ids) ids = (await (await call(`/music/${p.library}/songs`)).json()).songs.slice(0, p.max ?? 3).map((s) => s.id);
-        if (!ids.length) continue;
-        const snap = await (await call(`/music/${p.library}/contributions`, { songIds: ids, participant: p.participant })).json();
+        const snap = await this._contribution(p);
+        if (!snap?.entries?.length) continue;
         if (epoch !== this.epoch) return;
         this.contributions.push({ library: p.library, participant: p.participant, snapshot: snap });
         lists.push(snap.entries.map((e) => ({ ...e, playlistId: snap.playlistId, playlistRevision: snap.revision, contributor: snap.contributor, fromLibrary: p.library, own: p.library === this.listener.library })));
@@ -200,10 +213,8 @@ export class Soundtrack extends EventTarget {
       const still = [];
       for (const p of this.missing) {
         try {
-          let ids = p.songIds;
-          if (!ids) ids = (await (await call(`/music/${p.library}/songs`)).json()).songs.slice(0, p.max ?? 3).map((s) => s.id);
-          if (!ids.length) continue;
-          const snap = await (await call(`/music/${p.library}/contributions`, { songIds: ids, participant: p.participant })).json();
+          const snap = await this._contribution(p);
+          if (!snap?.entries?.length) continue;
           if (epoch !== this.epoch || this.disposed) return false;
           this.contributions.push({ library: p.library, participant: p.participant, snapshot: snap });
           const base = this.queue.entries.length;
@@ -297,7 +308,12 @@ export class Soundtrack extends EventTarget {
     const timer = setTimeout(() => ctl.abort(Object.assign(Error('the track took too long to arrive'), { code: 'deadline' })), ACQUIRE_MS);
     try {
       let url, owned = false, bytes = null;
-      if (item.kind === 'offer') {
+      if (item.kind === 'offer' && this.source) {
+        // a bundled recording: a static file beside the page (no owner, token or blob copy)
+        const got = await this.source.audio(item.entry, ctl.signal);
+        if (!this._current(gen, item)) return;
+        ({ url, owned, bytes } = got);
+      } else if (item.kind === 'offer') {
         // the listener's own library fetches exactly this offered asset (its own, or over the peer link)
         const r = await fetch(`/music/${this.listener.library}/audio`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ offer: item.entry.offer }) });
         if (!r.ok) { const j = await r.json().catch(() => ({})); throw Error(j.error || `audio ${r.status}`); }
@@ -637,6 +653,7 @@ export class Soundtrack extends EventTarget {
    * Nothing here touches the audio element, the selection, the gain or the view's navigation.
    */
   async keep(item = this.now) {
+    if (!this.canKeep) return null; // no library owner attached: nothing can be saved (MUS-06)
     const entry = this.keepTarget(item);
     if (!entry) return null;
     const key = entry.queueEntryId;
@@ -690,6 +707,7 @@ export class Soundtrack extends EventTarget {
 
   /** Read the durable library: retained membership and saved discoveries (data only; no playback). */
   async refreshKept() {
+    if (!this.canKeep) { this.retained = []; this.encounters = []; this.keptError = null; return; }
     const epoch = this.epoch, lib = this.listener.library;
     const [ret, enc] = await Promise.allSettled([call(`/music/${lib}/retained`).then((r) => r.json()), call(`/music/${lib}/encounters`).then((r) => r.json())]);
     if (epoch !== this.epoch || this.disposed) return;

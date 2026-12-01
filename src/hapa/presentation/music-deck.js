@@ -159,7 +159,8 @@ export class MusicDeck {
     const pl = PLAY_LABEL[act];
     attr(this.playBtn, 'aria-label', pl); attr(this.playBtn, 'title', pl);
     attr(this.playBtn, 'aria-disabled', String(act === 'none'));
-    // Keep: one slot, fixed labels
+    // Keep: one slot, fixed labels; absent with no Music Library owner (the browser demo; MUS-06)
+    this.keepBtn.hidden = !m.canKeep;
     const target = m.keepTarget();
     const k = target ? m.keeps.get(target.queueEntryId) : null;
     let label = 'Keep', icon = 'out', dis = false, tip = 'Keep this song: save it to your library without changing playback';
@@ -264,6 +265,8 @@ export class MusicDeck {
 
   /** Rebuild rows only when their data changes; preserve scroll and the focused row action. */
   _renderList(force) {
+    // a bundled playlist has no library owner: no Keep and no Kept collection (MUS-06)
+    this.keepBtn.hidden = !this.m.canKeep; this.tabs.kept.hidden = !this.m.canKeep;
     for (const [k, b] of Object.entries(this.tabs)) { b.setAttribute('aria-selected', String(k === this.tab)); b.classList.toggle('on', k === this.tab); }
     if (!this.open) return;
     const m = this.m;

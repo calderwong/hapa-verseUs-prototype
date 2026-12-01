@@ -1,0 +1,142 @@
+{
+ "schema": "hapa.versus.bundled-playlist/1",
+ "id": "echo-demo-1",
+ "title": "Echo Album · demo selection",
+ "tracks": [
+  {
+   "title": "Red",
+   "album": "Dear Papa (Echo Album)",
+   "albumId": "dear-papa-album",
+   "trackNumber": 10,
+   "songCardId": "dear-papa-song-red",
+   "recordingId": "b7ad6369-3021-4846-9dd3-686b38ca7d47",
+   "recordingVersion": "chirp-fenix v5.5",
+   "registryCreatedAt": "2026-06-19T00:34:50.337Z",
+   "credits": {
+    "author": "Calder",
+    "recordedAuthors": [
+     "Calder",
+     "Waldercong",
+     "DeadpanDecoders95"
+    ],
+    "performancePerspective": "Red",
+    "generator": {
+     "name": "Suno",
+     "model": "chirp-fenix",
+     "version": "v5.5"
+    }
+   },
+   "lineage": {
+    "songStore": "hapa-avatar-builder data/hapa-songs-store.json",
+    "registry": "Hapa Song Registry songs table",
+    "sourcePlaylist": "https://suno.com/playlist/903148b6-5709-4511-9cfd-d34b23799da6",
+    "lyricsSourceId": "lyr_a7337912440804dd",
+    "transcode": "none (owner MP3 copied byte-for-byte)"
+   },
+   "terms": {
+    "ownerRightsStatus": "operator_authored_hapa_creative_commons",
+    "distribution": "Shared by the author, Calder, for listening in the Hapa Versus browser demo. No other licence is granted by this demo; the owner record names a Creative Commons status without stating which licence."
+   },
+   "audio": {
+    "url": "music/red.mp3",
+    "bytes": 2884566,
+    "sha256": "61178229d240ce1ad0f0b74eef69ae233ad831b0efa4290b0eb7e3f09996264f",
+    "codec": "mp3",
+    "sampleRate": 48000,
+    "channels": 2,
+    "bitRate": 183147,
+    "durationSeconds": 126
+   }
+  },
+  {
+   "title": "Blue",
+   "album": "Dear Papa (Echo Album)",
+   "albumId": "dear-papa-album",
+   "trackNumber": 13,
+   "songCardId": "dear-papa-song-blue",
+   "recordingId": "c87baea1-2adb-48ff-9c7e-54e4fb5a93f4",
+   "recordingVersion": "chirp-fenix v5.5",
+   "registryCreatedAt": "2026-06-21T00:02:36.432Z",
+   "credits": {
+    "author": "Calder",
+    "recordedAuthors": [
+     "Calder",
+     "Waldercong",
+     "DeadpanDecoders95"
+    ],
+    "performancePerspective": "Blue",
+    "generator": {
+     "name": "Suno",
+     "model": "chirp-fenix",
+     "version": "v5.5"
+    }
+   },
+   "lineage": {
+    "songStore": "hapa-avatar-builder data/hapa-songs-store.json",
+    "registry": "Hapa Song Registry songs table",
+    "sourcePlaylist": "https://suno.com/playlist/903148b6-5709-4511-9cfd-d34b23799da6",
+    "lyricsSourceId": "lyr_781c641a9abbbb4a",
+    "transcode": "none (owner MP3 copied byte-for-byte)"
+   },
+   "terms": {
+    "ownerRightsStatus": "operator_authored_hapa_creative_commons",
+    "distribution": "Shared by the author, Calder, for listening in the Hapa Versus browser demo. No other licence is granted by this demo; the owner record names a Creative Commons status without stating which licence."
+   },
+   "audio": {
+    "url": "music/blue.mp3",
+    "bytes": 5910750,
+    "sha256": "58acf67888d74ca4de13c03927d8937d98a29f9430d954b54f8e6ab89ec75a0c",
+    "codec": "mp3",
+    "sampleRate": 48000,
+    "channels": 2,
+    "bitRate": 179358,
+    "durationSeconds": 263.64
+   }
+  },
+  {
+   "title": "Green",
+   "album": "Dear Papa (Echo Album)",
+   "albumId": "dear-papa-album",
+   "trackNumber": 15,
+   "songCardId": "dear-papa-song-green",
+   "recordingId": "15a21f6c-6fbe-4f32-81cb-62e251d04699",
+   "recordingVersion": "chirp-fenix v5.5",
+   "registryCreatedAt": "2026-06-19T18:29:21.048Z",
+   "credits": {
+    "author": "Calder",
+    "recordedAuthors": [
+     "Calder",
+     "Waldercong",
+     "DeadpanDecoders95"
+    ],
+    "performancePerspective": "Red",
+    "generator": {
+     "name": "Suno",
+     "model": "chirp-fenix",
+     "version": "v5.5"
+    }
+   },
+   "lineage": {
+    "songStore": "hapa-avatar-builder data/hapa-songs-store.json",
+    "registry": "Hapa Song Registry songs table",
+    "sourcePlaylist": "https://suno.com/playlist/903148b6-5709-4511-9cfd-d34b23799da6",
+    "lyricsSourceId": "lyr_436385f39b1c46b9",
+    "transcode": "none (owner MP3 copied byte-for-byte)"
+   },
+   "terms": {
+    "ownerRightsStatus": "operator_authored_hapa_creative_commons",
+    "distribution": "Shared by the author, Calder, for listening in the Hapa Versus browser demo. No other licence is granted by this demo; the owner record names a Creative Commons status without stating which licence."
+   },
+   "audio": {
+    "url": "music/green.mp3",
+    "bytes": 4932342,
+    "sha256": "09906f8ee80cc446cf1dbf8927dc8ea0637f7106fb5a6284f66557e5006b6f6f",
+    "codec": "mp3",
+    "sampleRate": 48000,
+    "channels": 2,
+    "bitRate": 186972,
+    "durationSeconds": 211.04
+   }
+  }
+ ]
+}

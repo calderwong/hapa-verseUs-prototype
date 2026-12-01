@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-demo/
 .DS_Store
 # runtime and peer storage (match logs, keys, local catalogs written at run time)
 .data/

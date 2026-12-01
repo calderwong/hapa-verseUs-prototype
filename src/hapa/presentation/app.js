@@ -58,6 +58,8 @@ import { localCatalog, localDecks } from './local-content.js';
 import { PhaseAgreement, agreementPolicy } from '../protocol/agreement.js';
 import { readPreset, savePreset, clearPreset, resolveLaunch, launchURL, describeConfig, ROLE_NAME as CONTROLLER_NAME } from './dev-preset.js';
 import { desktopHost, OnlineClient, onlinePanel, sessionFromManifest, replayHistory } from './online.js';
+import { IS_DEMO } from '../demo/surface.js';
+import { demoSetup, GuidedTurn, opponentChip, RED_HEURISTIC } from '../demo/demo-ui.js';
 
 const U = 1e6;
 const reducedMotionPref = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -236,6 +238,7 @@ export class VersusApp {
   }
 
   showSetup() {
+    if (IS_DEMO) return this._showDemoSetup();
     // the form starts from the effective configuration (URL > saved preset > A human / B bot)
     const eff = this._devConfig();
     const dProfile = eff.profileId ?? DEFAULT_PROFILE_ID;
@@ -297,6 +300,23 @@ export class VersusApp {
     this.el.overlay.hidden = false;
     showLink();
     for (const id of ['set-A', 'set-B', 'set-seed', 'set-profile']) document.getElementById(id)?.addEventListener('input', showLink);
+  }
+
+  /** The browser demo lobby (WEB-02/05): Red with the browser heuristic, and any live Nexus offer. */
+  _showDemoSetup() {
+    this.guide?.dispose(); this.guide = null;
+    this._overlayDismiss = false;
+    this.el.overlay.replaceChildren(demoSetup(this, { nexus: this.nexusPanel?.() ?? null }));
+    this.el.overlay.hidden = false;
+    this.el.overlay.querySelector('[data-autofocus]')?.focus();
+  }
+
+  /** Start a demo match: human (A) against Red's heuristic bot (B), a fresh recorded seed. */
+  startDemoMatch({ guided = true, seed = null } = {}) {
+    const s = seed ?? 1 + Math.floor(Math.random() * 99999);
+    this._demoGuided = guided;
+    this.opponentMode = { ...RED_HEURISTIC };
+    return this.startMatch({ seats: { A: 'human', B: 'bot' }, seed: s, table: { avatarId: 'red-reaper', songIds: [], controller: 'heuristic' } });
   }
 
   /**
@@ -420,7 +440,7 @@ export class VersusApp {
     this.inspect.reset();
     this.view?.sites.clearEffects();
     await loadCharacterKit(); // crowns, helmets and the guard preset are kit parts
-    await loadRenditions(); // optional local card faces; placeholders otherwise
+    if (!IS_DEMO) await loadRenditions(); // optional local card faces; placeholders otherwise (the demo ships none)
     if (gen !== this.generation) return; // a newer New match replaced this one while loading
     const fx = fixture ? UI_FIXTURES[fixture] : null;
     this._onlineUnsub?.();
@@ -471,7 +491,7 @@ export class VersusApp {
     this.deciders = ms ? { [ms]: new (table.controller === 'role-model' ? RoleModelDecider : ModelDecider)({ seat: ms, avatarId: table.avatarId, identityRevision: 'red-v1.0', deadlines: table.deadlines, onRoleStatus: () => { if (this.generation === gen && this.view && this.plans) this._renderAll(); } }) } : {};
     this.lastDecision = null;
     this.viewSeat = seats.A === 'human' ? 'A' : seats.B === 'human' ? 'B' : 'A';
-    this.roleCoach = !ms && !fixture && table?.avatarId === 'red-reaper' && seats[this.viewSeat] === 'human' && seats[other(this.viewSeat)] === 'bot' ? new RoleCoach({ app: this, seat: this.viewSeat, onChange: () => { if (this.generation === gen && this.view && this.plans) this._renderAll(); } }) : null;
+    this.roleCoach = !IS_DEMO && !ms && !fixture && table?.avatarId === 'red-reaper' && seats[this.viewSeat] === 'human' && seats[other(this.viewSeat)] === 'bot' ? new RoleCoach({ app: this, seat: this.viewSeat, onChange: () => { if (this.generation === gen && this.view && this.plans) this._renderAll(); } }) : null;
     this._initEngine();
     // replace the previous table in ownership order (R13-05): the social table (seated Avatar, its
     // music and voice), then the setting, then the board's own resources. Each step is idempotent
@@ -516,6 +536,9 @@ export class VersusApp {
     this.resolving = false;
     this.view.sync(this.state);
     this._attachTable(table, gen);
+    if (!IS_DEMO || !online) this.guide?.dispose();
+    this.guide = IS_DEMO && this._demoGuided && !fixture && !this.watch ? new GuidedTurn(this) : null;
+    this._demoGuided = false;
     this._newTick();
   }
 
@@ -2010,6 +2033,7 @@ export class VersusApp {
     const panel = prev && prev !== document.body ? prev.closest?.('.area') : null;
     const key = panel ? (prev.getAttribute('aria-label') || prev.textContent || '').trim() : null;
     this._renderAllInner();
+    this.guide?.update();
     if (this._focusAfter) {
       const f = this._focusAfter; this._focusAfter = null;
       const t = f();
@@ -2117,6 +2141,7 @@ export class VersusApp {
     this.el.navBtn = h('button', { class: 'strip-btn', 'aria-expanded': String(document.body.classList.contains('roster-open')), 'aria-controls': 'roster', title: 'Parties and Cards (N)', onclick: () => this._toggleRoster() }, '☰ Parties & Cards');
     this.el.matchbar.replaceChildren(...[
       h('div', { class: `crest ${me.toLowerCase()}`, title: `You are seat ${me}` }, me, h('small', {}, this.seats[me] === 'bot' ? 'bot' : 'you')),
+      opponentChip(this.opponentMode),
       this.onlineMatch ? h('div', { class: `online-opp ${this.onlineMatch.connection}`, title: `Online match ${this.onlineMatch.matchId}` }, 'vs ', h('b', {}, this.onlineMatch.opponentLabel), this.onlineMatch.connection === 'reconnecting' ? ' · reconnecting' : this.onlineMatch.connection === 'waiting' ? ' · connecting' : '') : null,
       h('div', { class: 'tick' }, this.session.fixture ? h('span', { class: 'fixture-tag', title: 'This state was prepared directly as a diagnostic fixture; it did not emerge from ordinary play.' }, 'FIXTURE') : null, h('b', {}, term('tick', `Tick ${s.tick}`)), ' · ', r.period === 'prologue' ? 'Prologue' : term('round', `Round ${r.round}`)),
       h('div', { class: 'active' }, term('active', 'Active'), ' ', ...s.activeColumns.map((c) => h('span', { class: 'colchip' }, `C${this.ctx.geo.toLocal(me, c, 1).column}`))),
@@ -2285,14 +2310,14 @@ export class VersusApp {
     const REASON = { commander_died: 'the Commander fell', capital_captured: 'a party center entered the Capital', conceded: 'conceded' };
     const crest = (seat) => h('span', { class: `crest ${seat.toLowerCase()}` }, seat);
     // an online seat sees the result from its own side; the local/hotseat sheet keeps its neutral wording
-    const mine = this.onlineMatch?.seat;
+    const mine = this.onlineMatch?.seat ?? (IS_DEMO ? this.viewSeat : undefined); // the demo visitor sees the result from their seat
     const headline = o.result === 'draw' ? 'Draw' : o.result === 'win' ? (mine ? (o.winner === mine ? 'Victory' : 'Defeat') : 'Victory') : 'Unfinished';
     const stat = (label, a, b) => h('tr', {}, h('td', {}, label), h('td', {}, String(a)), h('td', {}, String(b)));
     this._overlayDismiss = false;
     this.el.overlay.replaceChildren(h('div', { class: 'card-sheet result' },
       h('div', { class: 'title-emblems', 'aria-hidden': 'true' }, ...['red', 'purple', 'blue', 'black', 'rainbow', 'white', 'orange', 'yellow', 'green'].map((c) => h('img', { src: emblemURL(c, 16), alt: '' }))),
       h('h1', {}, headline),
-      o.result === 'win' ? h('p', { class: 'lede' }, crest(o.winner), ` wins on Tick ${o.tick} — `, ...(o.reasons ?? []).map((r) => h('span', {}, `${r.seat}: ${REASON[r.reason] ?? r.reason.replace('_', ' ')}${r.partyId ? ` (${partyName(this.state, r.partyId)})` : ''}`)))
+      o.result === 'win' ? h('p', { class: 'lede' }, crest(o.winner), ` wins on Tick ${o.tick} — `, ...(o.reasons ?? []).map((r, i) => h('span', {}, `${i ? '; ' : ''}${r.seat}: ${REASON[r.reason] ?? r.reason.replace('_', ' ')}${r.partyId ? ` (${partyName(this.state, r.partyId)})` : ''}`)))
         : h('p', { class: 'lede' }, o.result === 'draw' ? `Both sides lost on Tick ${o.tick}: ${(o.reasons ?? []).map((r) => `${r.seat} — ${REASON[r.reason] ?? r.reason}`).join('; ')}` : `Stopped at Tick ${this.state.tick} without a rules-defined result.`),
       h('table', { class: 'result-stats' },
         h('tr', {}, h('th', {}, ''), h('th', {}, crest('A')), h('th', {}, crest('B'))),
@@ -2303,7 +2328,10 @@ export class VersusApp {
       h('p', { class: 'dim small' }, `First contact on Tick ${sum.firstEngagementTick ?? '—'} · ${sum.engagements} contacts · ${sum.merges} merges · damage ${+sum.damage.physical.toFixed(1)} Physical / ${+sum.damage.magic.toFixed(1)} Magic.`),
       postMatchPanel(this,h),
       this.onlineMatch ? h('p', { class: 'small result-saved', role: 'status' }, this.onlineMatch.resultState ?? 'Saving the verified result…') : null,
-      h('div', { class: 'row center' }, h('button', { onclick: () => (this.el.overlay.hidden = true) }, 'Inspect the board'), h('button', { onclick: () => this._downloadReplay() }, 'Download replay'), h('button', { class: 'primary', onclick: () => this.showSetup() }, this.onlineMatch ? 'Return to lobby' : 'New match'))));
+      this.opponentMode ? h('p', { class: 'small result-opp' }, `Opponent: ${this.opponentMode.name} · ${this.opponentMode.controller} · ${this.opponentMode.location}. `, this.decisionTally?.() ?? '') : null,
+      h('div', { class: 'row center' }, h('button', { onclick: () => (this.el.overlay.hidden = true) }, 'Inspect the board'), h('button', { onclick: () => this._downloadReplay() }, 'Download replay'),
+        IS_DEMO && !this.onlineMatch ? h('button', { onclick: () => this.showSetup() }, 'Back to start') : null,
+        IS_DEMO && !this.onlineMatch ? h('button', { class: 'primary', 'data-autofocus': true, onclick: () => (this.rematch ? this.rematch() : this.startDemoMatch({ guided: false })) }, 'Rematch') : h('button', { class: 'primary', onclick: () => this.showSetup() }, this.onlineMatch ? 'Return to lobby' : 'New match'))));
     this.el.overlay.hidden = false;
     this.sound?.play(o.result === 'win' ? 'levelup' : 'close', { volume: 0.6 });
     if (this._resultSaid !== this.generation) { this._resultSaid = this.generation; this.table?.result(o); }

@@ -1,0 +1,49 @@
+# Hapa Versus browser demo → GitHub Pages (WEB-01/06).
+# Builds the public demo from this repository alone: the engine comes from the pinned distributable
+# export (vendor/lumina-runtime, MIT) and media from the allowlisted demo-media/ rendition set, so the
+# private engine fork and local owner stores are never needed or exposed. One deployment at a time;
+# least-privilege permissions; the deployed revision is the commit SHA (rollback: redeploy an earlier run).
+name: Pages demo
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'fixtures/**', 'demo-media/**', 'vendor/lumina-runtime/**', 'demo.html', 'vite.demo.config.js', 'package.json', 'package-lock.json', 'tools/hapa/export-*.mjs', 'tools/hapa/check-demo-dist.mjs', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: false, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - name: Install (lockfile; no install scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build the demo (engine export and media manifests checked first)
+        run: npm run demo:build
+      - name: Check the built site (asset closure, budgets, no private paths)
+        run: node tools/hapa/check-demo-dist.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist-demo }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

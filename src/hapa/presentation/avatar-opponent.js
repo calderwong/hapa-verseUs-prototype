@@ -26,6 +26,8 @@ import { h } from './dom.js';
 import { answer, MODES } from './reactions.js';
 import { FramedRedPlayer, FRAME_ORIGIN } from './red-bridge.js';
 import { entryOf, shortName } from './roster.js';
+import { IS_DEMO } from '../demo/surface.js';
+import { bundledRedPackage, makeBundledRedPlayer } from '../demo/bundled-red.js';
 
 const STALE_MS = 35000; // a prepared line older than this is not played
 const PREPARE_MS = 30000; // the voice preparation deadline (the owner takes ~9–10 s per line)
@@ -37,7 +39,7 @@ export const OPPONENT_AVATARS = { 'red-reaper': { label: 'Red', voice: 'Red · n
 /** Whether this Avatar's figure comes from Mesh Avatar's player node (Falka, Leo, Thor) rather than Harbor. */
 const isMesh = (id) => !!OPPONENT_AVATARS[id]?.mesh && entryOf(id)?.served === 'mesh';
 /** Display names for the renderer owners a binding can name (Review 23 V23-02: say the actual owner). */
-const OWNER_NAMES = { 'hapa-mesh-avatar': "Mesh Avatar's player node", 'hapa-harbor-storefront': 'Harbor' };
+const OWNER_NAMES = { 'hapa-mesh-avatar': "Mesh Avatar's player node", 'hapa-harbor-storefront': 'Harbor', bundled: 'this page (the owner package, bundled as a web rendition)' };
 
 /** Local, per-browser social settings (never game state). */
 function loadSettings() {
@@ -104,6 +106,7 @@ export class AvatarOpponent extends EventTarget {
       const desktop = location.protocol === 'app:';
       return new FramedRedPlayer(this.canvas, { name: shortName(this.avatarId), origin: desktop ? FRAME_ORIGIN : location.origin, src: `${desktop ? FRAME_ORIGIN : location.origin}/mesh-frame.html?avatar=${dir}` });
     }
+    if (IS_DEMO) return makeBundledRedPlayer(this.canvas); // the browser demo: bundled owner renderer (RED-02)
     if (location.protocol === 'app:') return new FramedRedPlayer(this.canvas);
     const { RedPlayer } = await import(/* @vite-ignore */ PUPPET_URL); // served by Harbor (the renderer owner), not bundled
     return new RedPlayer(this.canvas, { packageURL: '/v1/avatar-package', audioURL: (p) => p });
@@ -121,7 +124,15 @@ export class AvatarOpponent extends EventTarget {
     const step = (p) => Promise.race([p, attempt.cancelled]); // every wait ends when the attempt is released
     let player = null;
     try {
-      if (isMesh(this.avatarId)) {
+      if (IS_DEMO) {
+        // the browser demo: Red's exact package ships with the page; no owner is asked (RED-02/03)
+        if (this.avatarId !== 'red-reaper') throw Error(`${this.binding.avatar.label} is not part of the browser demo`);
+        const pkg = await step(bundledRedPackage(signal));
+        if (pkg.avatarId !== this.avatarId) throw Error(`the bundled package is for ${pkg.avatarId}, not ${this.avatarId}`);
+        this.binding.avatar.identityRevision = `${pkg.id}@${pkg.revision}`;
+        this.binding.renderer = { owner: 'bundled', packageId: pkg.id, revision: pkg.revision, renderer: pkg.renderer, rendition: pkg.webRendition?.id ?? null, integrity: 'bundled with the page; owner digests in demo-media/MANIFEST.json' };
+        this.binding.voice = null; this.voiceError = 'Voice is not part of the browser demo; Red speaks in captions';
+      } else if (isMesh(this.avatarId)) {
         // Mesh Avatar serves the figure (read-only): bind exactly the package the roster names
         const e = entryOf(this.avatarId);
         const pkg = await step(this._get(`/mesh/apps/player/${encodeURIComponent(e.player)}/${encodeURIComponent(e.package.file)}`, signal));
@@ -266,7 +277,7 @@ export class AvatarOpponent extends EventTarget {
     if (['ended', 'cancelled', 'failed'].includes(status)) { this._setSpeaking(false); this._done(cur); }
   }
 
-  _receipt(id, status, audioTime) { fetch('/v1/receipt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status, audioTime: audioTime || 0 }) }).catch(() => {}); }
+  _receipt(id, status, audioTime) { if (IS_DEMO) return; fetch('/v1/receipt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status, audioTime: audioTime || 0 }) }).catch(() => {}); }
 
   _setSpeaking(on) {
     if (this.speaking === on) return;
@@ -296,7 +307,7 @@ export class AvatarOpponent extends EventTarget {
       this.current = null;
       clearTimeout(cur.timer); clearTimeout(cur.deadline);
       cur.controller.abort();
-      fetch('/v1/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestId: cur.requestId }) }).catch(() => {});
+      if (!IS_DEMO) fetch('/v1/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestId: cur.requestId }) }).catch(() => {});
       if (cur.job) this._receipt(cur.job.id, 'cancelled', this.player?.audio?.currentTime || 0);
     }
     this.player?.stop();
