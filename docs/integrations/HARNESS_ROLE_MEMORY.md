@@ -92,3 +92,26 @@ subsequent play to heuristic before advancing; Tick1 resolved and its downloaded
 16,724B browser replay verified against owner rules. Session closed at generation2.
 Evidence is Harness evidence/role-ui-model-live.json. Fullmatch, normal post-match
 publication, desktop executable execution, T19/T29 and CJ acceptance remain open.
+
+## Explicit post-match result flow (source)
+
+Finished local role-memory matches now expose a verified public-evidence review,
+separate proposal retention, and one bounded sync step per press. Saved result
+inspection never re-infers. Setup offers recovery shortcuts after reload; at most
+8 metadata references/8192bytes, no replay/source body/token/review text. Unknown
+outcomes stay recoverable; full shortcut storage refuses new review admission.
+The narrow host route adds only session-bound review/result/cancel and memory/
+step operations. No arbitrary mount, author read, namespace or memory text.
+Full integrated check passed244tests, replay smoke, two-peer agreement and build.
+Eight final client tests cover bound Window fetch, null-free rendering, scoped
+recovery, no repeat inference, closure and storage refusal. Five Harness session/
+transport tests pass; real publication qualification is running. Calder’s existing scoped Red write grant
+covers explicit generated proposals, not hard canon or other Avatars.
+
+Live correction: the first browser review failed before dispatch because native
+fetch was called with the client object as receiver. Default transport now calls
+it through globalThis; a regression fixture checks that receiver. Null children
+are filtered before native replaceChildren, eliminating literal null text. That
+first34-Tick replay is retained; owner lookup correctly reports not_admitted for
+its client-only shortcut. An admitted intent without a receipt remains unknown.
+No review inference or Avatar append occurred for that first failed request.

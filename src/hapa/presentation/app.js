@@ -24,6 +24,7 @@ import { summarize } from '../rules/stats.js';
 import { clone, canonicalize } from '../rules/encoding.js';
 import { HeuristicBot } from '../controllers/heuristic-bot.js';
 import { ModelDecider, MODEL_CONTROLLER_REVISION } from '../controllers/model-decider.js';
+import {postMatchPanel,savedReviewPanels} from '../controllers/role-postmatch.js';
 import { RoleModelDecider, ROLE_MODEL_CONTROLLER_REVISION } from '../controllers/role-model-decider.js';
 import { ALLOCATION_POLICIES } from '../rules/combat.js';
 import { profileById, PROFILE_IDS, BASE_PROFILE, DEFAULT_PROFILE_ID } from '../../../fixtures/hapa/profiles.js';
@@ -259,6 +260,7 @@ export class VersusApp {
       h('p', { class: 'lede' }, 'Two armies, one table. Hold territory to mint public Cards, then spend them on movement, Mana or abilities. Take the enemy Capital or its Commander.'),
       h('p', { class: 'small center' }, h('button', { class: 'linkish', onclick: () => this._help() }, 'How to play')),
       onlinePanel(this),
+      ...savedReviewPanels(h),
       h('section', { class: 'local-panel', 'aria-label': 'Play on this computer' },
         h('h2', { class: 'local-heading' }, 'Play on this computer'),
         h('p', { class: 'small dim' }, 'You against the heuristic bot, with the defaults below. No network needed.'),
@@ -525,7 +527,7 @@ export class VersusApp {
     this.table?.dispose();
     this.table = null;
     if (this.cam) this.cam.homeExtras = null;
-    if (!this._tableUnload) { this._tableUnload = true; window.addEventListener('pagehide', () => { for (const d of Object.values(this.deciders ?? {})) d.dispose(); this.table?.dispose(); this.table = null; }); }
+    if (!this._tableUnload) { this._tableUnload = true; window.addEventListener('pagehide', () => { this.rolePostMatch?.cancel(); for (const d of Object.values(this.deciders ?? {})) d.dispose(); this.table?.dispose(); this.table = null; }); }
     const bot = ['A', 'B'].filter((s) => this.seats[s] === 'bot');
     if (this.onlineMatch) {
       // online: the local music surface without an Avatar; the opponent is the actual remote person
@@ -1045,6 +1047,7 @@ export class VersusApp {
 
   /** Release the current match's unfinished work (pending choice, playback) without continuing it. */
   _detachMatch() {
+    this.rolePostMatch?.cancel();
     clearTimeout(this._autoTimer);
     this._autoTimer = null;
     const pc = this.pendingChoice, pb = this.playback;
@@ -2292,6 +2295,7 @@ export class VersusApp {
         stat('Mana burned', sum.manaBurned.A, sum.manaBurned.B),
         stat('Members lost', sum.casualties.A, sum.casualties.B)),
       h('p', { class: 'dim small' }, `First contact on Tick ${sum.firstEngagementTick ?? '—'} · ${sum.engagements} contacts · ${sum.merges} merges · damage ${+sum.damage.physical.toFixed(1)} Physical / ${+sum.damage.magic.toFixed(1)} Magic.`),
+      postMatchPanel(this,h),
       this.onlineMatch ? h('p', { class: 'small result-saved', role: 'status' }, this.onlineMatch.resultState ?? 'Saving the verified result…') : null,
       h('div', { class: 'row center' }, h('button', { onclick: () => (this.el.overlay.hidden = true) }, 'Inspect the board'), h('button', { onclick: () => this._downloadReplay() }, 'Download replay'), h('button', { class: 'primary', onclick: () => this.showSetup() }, this.onlineMatch ? 'Return to lobby' : 'New match'))));
     this.el.overlay.hidden = false;

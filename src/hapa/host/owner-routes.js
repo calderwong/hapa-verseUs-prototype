@@ -14,7 +14,7 @@ export const HARBOR_PATHS = ['/v1', '/capabilities', '/app', '/skill', '/project
 /** Only the three participant-game operations of the Harness, never the rest of its API. */
 export const HARNESS_ROUTE = /^\/harness\/game-(decision|decision-cancel|status)$/;
 /** Separate explicit owner, only metadata session and scoped game operations. */
-export const HARNESS_MEMORY_ROUTE = /^\/harness-memory\/game-(role-open|role-close|role-decision|role-result|decision-cancel|status)$/;
+export const HARNESS_MEMORY_ROUTE = /^\/harness-memory\/game-(role-open|role-close|role-decision|role-result|role-review|role-review-result|role-review-cancel|role-memory|role-memory-step|decision-cancel|status)$/;
 /**
  * Mesh Avatar's own player node (Falka, Leo, Thor): read-only player files of the named Avatars only, under
  * `/mesh/apps/player/<dir>/…` on the page, `/apps/player/<dir>/…` at the owner. No other owner route.
