@@ -59,7 +59,8 @@ import { PhaseAgreement, agreementPolicy } from '../protocol/agreement.js';
 import { readPreset, savePreset, clearPreset, resolveLaunch, launchURL, describeConfig, ROLE_NAME as CONTROLLER_NAME } from './dev-preset.js';
 import { desktopHost, OnlineClient, onlinePanel, sessionFromManifest, replayHistory } from './online.js';
 import { IS_DEMO } from '../demo/surface.js';
-import { demoSetup, GuidedTurn, opponentChip, RED_HEURISTIC } from '../demo/demo-ui.js';
+import { demoSetup, GuidedTurn, opponentChip, RED_HEURISTIC, nexusLobbyPanel, nexusMode, NexusTelemetry } from '../demo/demo-ui.js';
+import { NEXUS_CONFIG, nexusStatus, reserve as nexusReserve, savedSession as nexusSaved, NexusHost } from '../nexus/browser.js';
 
 const U = 1e6;
 const reducedMotionPref = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -311,11 +312,36 @@ export class VersusApp {
     this.el.overlay.querySelector('[data-autofocus]')?.focus();
   }
 
+  /** The lobby's Silicon Nexus panel (only when this build pins a Nexus host). */
+  nexusPanel() {
+    if (!NEXUS_CONFIG) return null;
+    return nexusLobbyPanel(this, { status: () => nexusStatus(), reserve: (endpoint, agentId) => nexusReserve(endpoint, agentId), saved: () => nexusSaved() });
+  }
+
+  /**
+   * A live game against an admitted Silicon Nexus agent (NEX-06/07): the page's existing online seat,
+   * over the Nexus session bridge. The host is the authority; this view replays each locked pair and
+   * checks it against the host's agreed hash.
+   */
+  async startNexusMatch(res) {
+    this.nexusTelemetry?.dispose();
+    this.online?.host?.close?.();
+    const host = new NexusHost(res);
+    this.online = new OnlineClient(host);
+    this.nexusTelemetry = new NexusTelemetry(this, host, res.agent);
+    const snap = await this.online.call('match.get');
+    this.opponentMode = { ...nexusMode(res.agent), details: () => this._sheet(this.nexusTelemetry.details(), this.el.menuBtn) };
+    this.decisionTally = () => this.nexusTelemetry?.tally() ?? '';
+    await this.startMatch({ online: snap });
+    if (this.onlineMatch) this.onlineMatch.resultState = 'Result attested by the Nexus host (not peer-verified)';
+  }
+
   /** Start a demo match: human (A) against Red's heuristic bot (B), a fresh recorded seed. */
   startDemoMatch({ guided = true, seed = null } = {}) {
     const s = seed ?? 1 + Math.floor(Math.random() * 99999);
     this._demoGuided = guided;
     this.opponentMode = { ...RED_HEURISTIC };
+    this.decisionTally = null; this.nexusTelemetry?.dispose(); this.nexusTelemetry = null;
     return this.startMatch({ seats: { A: 'human', B: 'bot' }, seed: s, table: { avatarId: 'red-reaper', songIds: [], controller: 'heuristic' } });
   }
 

@@ -14,7 +14,7 @@
 import { defineConfig } from 'vite';
 import { dirname, resolve, sep } from 'node:path';
 import { execSync } from 'node:child_process';
-import { existsSync, renameSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync } from 'node:fs';
 
 const ROOT = import.meta.dirname;
 const BASE = process.env.HAPA_DEMO_BASE ?? '/hapa-verseUs-prototype/';
@@ -57,7 +57,8 @@ export default defineConfig({
     'import.meta.env.VITE_HAPA_SURFACE': JSON.stringify('demo'),
     'import.meta.env.VITE_HAPA_REVISION': JSON.stringify(revision),
     'import.meta.env.VITE_HAPA_BUILT_AT': JSON.stringify(new Date().toISOString()),
-    'import.meta.env.VITE_HAPA_RELAY_URL': JSON.stringify(process.env.HAPA_RELAY_URL ?? ''),
+    // the pinned Silicon Nexus public configuration (host public key + rendezvous topic; no secret)
+    'import.meta.env.VITE_HAPA_NEXUS': JSON.stringify(existsSync(resolve(ROOT, 'demo-nexus.json')) ? readFileSync(resolve(ROOT, 'demo-nexus.json'), 'utf8') : ''),
   },
   preview: { host: '127.0.0.1', port: 5201, strictPort: true },
   build: {

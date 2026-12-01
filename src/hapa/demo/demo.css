@@ -19,3 +19,7 @@
 .demo-unsupported { margin: 12vh auto; max-width: 520px; }
 @media (prefers-reduced-motion: reduce) { .guide { transition: none; } }
 .np-keep[hidden], .np-tab[hidden] { display: none !important; }
+.nexus-ok { color: #6fd29a; } .nexus-warn { color: #f0b35a; } .nexus-bad { color: #ff8a7a; } .nexus-dim { color: #a9b3bd; }
+.nexus-details { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+.nexus-details dt { color: #e8c46a; } .nexus-details dd { margin: 0; }
+.opp-mode button.linkish { margin-left: 6px; font-size: 0.78rem; }

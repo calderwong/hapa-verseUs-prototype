@@ -16,5 +16,3 @@ export const BASE = env.BASE_URL ?? '/';
 export const assetUrl = (path) => `${BASE}${String(path).replace(/^\/+/, '')}`;
 /** The build revision (set by the demo build from GITHUB_SHA / git). */
 export const BUILD = { revision: env.VITE_HAPA_REVISION ?? 'dev', builtAt: env.VITE_HAPA_BUILT_AT ?? null };
-/** The public Nexus relay origin for the demo (empty: not configured in this build). */
-export const RELAY_URL = env.VITE_HAPA_RELAY_URL ?? '';

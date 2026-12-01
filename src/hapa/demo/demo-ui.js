@@ -20,7 +20,7 @@ export const RED_HEURISTIC = Object.freeze({
 export function opponentChip(mode) {
   if (!mode) return null;
   const extra = mode.status ? h('span', { class: `opp-status ${mode.statusKind ?? ''}` }, ` · ${mode.status}`) : null;
-  return h('div', { class: `opp-mode ${mode.mode}`, role: 'note', title: mode.explain ?? '' }, 'vs ', h('b', {}, mode.name), ` · ${mode.controller} · ${mode.location}`, extra);
+  return h('div', { class: `opp-mode ${mode.mode}`, role: 'note', title: mode.explain ?? '' }, 'vs ', h('b', {}, mode.name), ` · ${mode.controller} · ${mode.location}`, extra, mode.details ? h('button', { class: 'linkish', 'aria-label': 'Who is playing: details', onclick: mode.details }, 'Details') : null);
 }
 
 /** Credits for the three bundled recordings (MUS-02), as a details element. */
@@ -105,4 +105,101 @@ export class GuidedTurn {
     if (!skipped) this.app._toast?.('First turn done. Help (?) is always in the top bar.');
   }
   dispose() { this.disposed = true; this.el.remove(); }
+}
+
+// --- Silicon Nexus (NEX-02/06/12, TEL-01..05) ------------------------------------------------------------
+const NEXUS_KIND = { available: 'ok', busy: 'warn', draining: 'warn', 'not-ready': 'warn', 'not-accepting': 'dim', 'not-connected': 'dim', unavailable: 'dim', checking: 'dim', incompatible: 'warn', error: 'bad' };
+
+/** The opponent identity for a live Nexus agent (TEL-02: avatar, agent, controller and location kept apart). */
+export function nexusMode(agent, status = 'Connected') {
+  return { mode: 'nexus-agent', name: agent.label, controller: 'Model-assisted', location: 'Local agent on Calder’s Silicon Nexus', status, statusKind: '',
+    explain: `${agent.label} runs on Calder's computer. Its local model chooses among legal destinations and counter/pass; the heuristic bot plays funding, cards, formations and every fallback.` };
+}
+
+/**
+ * The lobby's Nexus panel: a status line refreshed while the lobby is open, and a Play button only
+ * for a fresh, verified, available offer. Red in the browser stays available whatever this says.
+ */
+export function nexusLobbyPanel(app, api) {
+  const line = h('p', { class: 'small', role: 'status' }, 'Checking whether Calder’s computer is offering a local agent…');
+  const why = h('p', { class: 'small dim' });
+  const actions = h('div', { class: 'row' });
+  const fallback = h('input', { type: 'checkbox', checked: true, disabled: true, 'aria-label': 'Heuristic fallback per decision (always on in the demo)' });
+  const panel = h('section', { class: 'nexus-panel', 'aria-label': 'Calder’s local agents' },
+    h('h2', { class: 'local-heading' }, 'Play Calder’s local agent'),
+    line, why, actions,
+    h('details', { class: 'small' }, h('summary', {}, 'What this is'),
+      h('p', {}, 'Calder’s Silicon Nexus can offer one local agent at a time to visitors. It plays on Calder’s computer through a narrow game service; only public agent identity, availability and the game’s moves cross the connection.'),
+      h('p', {}, 'The agent is model-assisted: its local model chooses among legal movement destinations and counter/pass in response windows; the heuristic bot plays funding, cards, formations and any decision the model does not answer in time. Each heuristic fallback is shown with its reason during the game.'),
+      h('label', { class: 'inline' }, fallback, ' Heuristic fallback per decision: always on, always shown')));
+  let gen = 0, timer = null;
+  const refresh = async () => {
+    const g = ++gen;
+    const st = await api.status();
+    if (g !== gen || !panel.isConnected) return;
+    line.textContent = st.state === 'available' ? `${st.text} · Hosted on Silicon Nexus` : st.text;
+    line.className = `small nexus-${NEXUS_KIND[st.state] ?? 'dim'}`;
+    why.textContent = st.why ? `${st.why[0].toUpperCase()}${st.why.slice(1)}.` : '';
+    actions.replaceChildren(...(st.state === 'available' ? st.agents.filter((a) => a.ready).map((a) => h('button', { class: 'primary', onclick: async (e) => {
+      e.currentTarget.disabled = true; line.textContent = 'Reserving the seat…';
+      try { await app.startNexusMatch(await api.reserve(st.endpoint, a.id)); } catch (err) { line.textContent = err.reason === 'busy' ? 'Busy — someone just took the seat. Red in your browser is free.' : `Could not start: ${err.message}`; e.currentTarget.disabled = false; }
+    } }, `Play ${a.label} · Hosted on Silicon Nexus (model-assisted)`)) : []),
+    ...(api.saved() ? [h('button', { onclick: async () => { try { await app.startNexusMatch(api.saved(), { resume: true }); } catch (err) { line.textContent = `Could not resume: ${err.message}`; } } }, 'Resume my Nexus game')] : []));
+    clearTimeout(timer); timer = setTimeout(refresh, st.state === 'available' || st.state === 'busy' ? 10_000 : 20_000);
+  };
+  refresh();
+  return panel;
+}
+
+/** The in-match telemetry: status words, fallback notices, decision counts (TEL-01/03/04). */
+export class NexusTelemetry {
+  constructor(app, host, agent) {
+    Object.assign(this, { app, host, agent });
+    this.decisions = []; this.status = 'Connected'; this.lastHeartbeat = Date.now();
+    this.off = host.onEvent((e) => this._on(e));
+  }
+  _set(status, kind = '') { this.status = status; if (this.app.opponentMode?.mode === 'nexus-agent') { this.app.opponentMode.status = status; this.app.opponentMode.statusKind = kind; this.app._renderMatchBar?.(); } }
+  _on(e) {
+    if (e.type === 'nexus' && e.kind === 'connection') {
+      if (e.state === 'connected') this._set('Connected');
+      else if (e.state === 'reconnecting') this._set('Reconnecting…', 'warn');
+      else if (e.state === 'lost') { this._set('Agent connection lost — game paused', 'bad'); this.app._toast?.('Agent connection lost — game paused. It keeps trying; your committed plan is saved on the host.', true); }
+      else if (e.state === 'ended') this._set('Session ended', 'bad');
+      return;
+    }
+    if (e.type !== 'match') return;
+    this.lastHeartbeat = Date.now();
+    if (e.kind === 'agent') {
+      if (e.phase === 'thinking' || e.phase === 'requesting') this._set('Thinking');
+      if (e.phase === 'decided') {
+        this.decisions.push({ ...e.decision, count: e.count, kind: e.kind });
+        if (e.decision.producer === 'heuristic-fallback') this.app._toast?.(`Heuristic fallback this turn — ${e.decision.reason ?? e.decision.outcome}`, true);
+        this._set(e.kind === 'plan' ? 'Waiting for you' : 'Connected');
+      }
+    } else if (e.kind === 'remoteReady') this._set('Waiting for you');
+    else if (e.kind === 'complete') this._set('Game over');
+  }
+  counts() {
+    const c = { model: 0, heuristic: 0, fallback: 0, forced: 0, eligible: 0, reasons: {} };
+    for (const d of this.decisions) { if (d.producer === 'model') c.model++; else if (d.producer === 'heuristic') c.heuristic++; else if (d.producer === 'rule-forced') c.forced++; else { c.fallback++; c.reasons[d.outcome] = (c.reasons[d.outcome] ?? 0) + 1; } if (d.producer === 'model' || d.producer === 'heuristic-fallback') c.eligible++; }
+    return c;
+  }
+  tally() {
+    const c = this.counts();
+    return `${this.agent.label}'s decisions: ${c.model} by the local model of ${c.eligible} model opportunities${c.fallback ? ` (${c.fallback} heuristic fallback: ${Object.entries(c.reasons).map(([k, n]) => `${k} ${n}`).join(', ')})` : ''}; ${c.heuristic} heuristic with nothing for the model to choose; ${c.forced} rule-forced. Result attested by the Nexus host (not peer-verified).`;
+  }
+  details() {
+    const a = this.agent, c = this.counts(), last = this.decisions.at(-1);
+    return h('div', { class: 'card-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Who is playing' },
+      h('h2', {}, 'Who is playing'),
+      h('dl', { class: 'small nexus-details' },
+        ...[['Agent', `${a.label} · ${a.id}`], ['Participant', `${a.participant?.id} @ ${a.participant?.revision}`], ['Controller', `${a.controller?.kind ?? 'model-assisted'} · ${a.controller?.adapter ?? ''} + ${a.controller?.heuristic ?? ''}`],
+          ['The model chooses', (a.controller?.model ?? []).join('; ')], ['The heuristic plays', (a.controller?.heuristic_controls ?? []).join('; ')], ['Model', a.model ? `${a.model.model ?? ''} (${a.model.kind ?? ''})` : 'not reported'],
+          ['Runs on', 'Calder’s Silicon Nexus (host-attested)'], ['Connection', `${this.status} · last host event ${Math.round((Date.now() - this.lastHeartbeat) / 1000)} s ago`],
+          ['Decisions', `model ${c.model} of ${c.eligible} model opportunities · heuristic fallback ${c.fallback} · heuristic (no model choice) ${c.heuristic} · rule-forced ${c.forced}`],
+          ['Fallback reasons', Object.entries(c.reasons).map(([k, n]) => `${k} × ${n}`).join(', ') || 'none'], ['Last decision', last ? `Tick ${last.count}: ${last.producer}${last.elapsedMs != null ? ` in ${(last.elapsedMs / 1000).toFixed(1)} s` : ''}${last.summary ? ` — “${last.summary}”` : ''}` : 'none yet']]
+          .flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v ?? ''))])),
+      h('div', { class: 'row' }, h('button', { 'data-autofocus': true, onclick: () => this.app._closeSheet() }, 'Close')));
+  }
+  dispose() { this.off?.(); }
 }

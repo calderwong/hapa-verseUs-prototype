@@ -57,6 +57,12 @@ export class HarnessClient {
   async decide(request, deadlineMs) { return this._call('game-decision', { request, deadline_ms: deadlineMs }, deadlineMs, 'proposal'); }
   async review(request, deadlineMs) { return this._call('game-review', { request, deadline_ms: deadlineMs }, deadlineMs, 'review'); }
   cancel(requestId) { return this._post('game-decision-cancel', { request_id: requestId }, 5000).catch(() => null); }
+  /**
+   * The owner's durable record of one request (Harness `game-result`, read-only): the retained
+   * proposal and receipt when `completed`, or `in_progress` / `outcome_unknown`. Used after an
+   * ambiguous acknowledgment instead of re-running inference. `digest` is sha256(canonical input).
+   */
+  result(kind, requestId, digest) { return this._post('game-result', { kind, request_id: requestId, request_digest: digest }, 8000); }
   async _call(op, body, deadlineMs, field) {
     const t0 = performance.now();
     try {

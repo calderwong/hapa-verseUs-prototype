@@ -1,0 +1,27 @@
+/**
+ * The admitted Nexus agent binding (NEX-08/09, TEL-02): which Harness participant plays, through
+ * which controller scope, and what the public may know about it. One binding per match; a changed
+ * participant, model profile or adapter makes a new binding (a new configuration hash).
+ */
+import { CompetitionAgent } from '../competition/agent.js';
+import { capabilitiesOf } from '../competition/harness.js';
+import { ADAPTER_REVISION, HEURISTIC_REVISION, ACTION_SCOPE } from '../competition/contract.js';
+
+/** The demo's agent descriptors (host policy chooses which are offered). */
+export const NEXUS_AGENTS = Object.freeze({
+  'red-local': { id: 'red-local', label: 'Red (local agent)', avatarId: 'red-reaper', participant: { id: 'versus-competitor', revision: 'nexus-demo-1' } },
+});
+
+/**
+ * Bind an agent for one match from the owner's actual status. Returns null when the owner does not
+ * admit the participant or offers no decision schema (never a substitute).
+ */
+export function bindAgent(descriptor, ownerStatus, deadlines) {
+  const caps = capabilitiesOf(ownerStatus);
+  if (!caps.configured || !caps.participants.includes(descriptor.participant.id)) return null;
+  const agent = new CompetitionAgent({ key: descriptor.id, instanceId: `nexus-${descriptor.id}`, mode: 'model', participantId: descriptor.participant.id, participantRevision: descriptor.participant.revision, caps, deadlines });
+  const info = { id: descriptor.id, label: descriptor.label, avatarId: descriptor.avatarId, participant: descriptor.participant, configHash: agent.configHash,
+    controller: { kind: 'model-assisted', adapter: ADAPTER_REVISION, heuristic: HEURISTIC_REVISION, label: ACTION_SCOPE.label, model: [...ACTION_SCOPE.model_controls], heuristic_controls: [...ACTION_SCOPE.heuristic_controls], rule_forced: [...ACTION_SCOPE.rule_forced] },
+    model: caps.provider ? { kind: caps.provider.kind ?? null, model: caps.provider.model ?? null } : null, requestSchema: agent.config.model?.request_schema ?? null };
+  return { agent, info };
+}
