@@ -12,6 +12,10 @@ Task truth lives on the Overwatch board `hapa-versus`
 evidence and blockers there; do not rewrite its event log. Cards go to Review with evidence;
 Calder accepts them to Done.
 
+## Selected browser-demo assignment — December 1, 2026
+
+For Calder's Pages/Red/Nexus/Echo request, follow [the implementation assignment](docs/reviews/2026-12-01-browser-demo-implementation-assignment.md) and [its complete requirements](docs/requirements/2026-12-01-browser-demo-and-nexus-agents.md). Root [CLAUDE.md](CLAUDE.md) provides the same pickup route. This adds an explicitly allowlisted browser distribution and browser-to-Nexus integration; it does not replace gameplay semantics, the desktop friend-test evidence or independent owner authority. Reconcile the unpublished local role/coaching work before implementation. Ship the static milestone, then prove actual local-agent play; fixture transport or availability telemetry alone is not the full outcome. Numeric budgets and timing values labeled proposed are engineering defaults to qualify, not new approval gates.
+
 ## Authority
 
 1. `docs/requirements/master-requirements-v3.txt` (Hapa Versus Master Requirements v3) governs
@@ -30,7 +34,7 @@ packaging/storage/IPC while existing gameplay and archived records keep their me
 
 Addendum 11 selects optional Mimi/Falka, Leo and Thor Mesh Avatar players through a local roster,
 per-game selection and separately opted-in online participation. Read the companion through the
-review index. **Review 23 / Assignment 25 are current**: reviewed main `29c7c1d`, friend.9 code
+review index. **Review 23 / Assignment 25 remain current for the desktop friend test**: reviewed main `29c7c1d`, friend.9 code
 `977f149`. All Review 22 findings (V22-01–03) are closed. The existing friend.9 Mac/Windows
 candidate is ready to attempt the bounded CJ-Mac/friend-Windows two-home human test; consumer
 launch/security prompts, actual WAN success and CJ acceptance are still pending.

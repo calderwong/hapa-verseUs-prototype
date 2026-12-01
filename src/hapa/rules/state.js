@@ -8,6 +8,7 @@
 import { fingerprint, clone } from './encoding.js';
 import { Geometry, slotOffset } from './geometry.js';
 import { validateProfile, validateContent } from './validate.js';
+import { registerEmberMajor } from './ember-major.js';
 
 export const SEATS = /** @type {const} */ (['A', 'B']);
 export const other = (seat) => (seat === 'A' ? 'B' : 'A');
@@ -162,6 +163,7 @@ export function setupMajors(state, manifest, geo) {
       state.players[seat].bank.major[lc] = cardId;
       state.cards[cardId] = { id: cardId, owner: seat, column, localColumn: Number(lc), ability: `${def.id}@${def.revision}`, abilityId: def.id, state: 'placed', category: 'major' };
       def.operations.forEach((op, i) => {
+        if (op.type === 'ember_major_trial' || op.type === 'ember_major_trial_v2') { registerEmberMajor(state, seat, cardId, column, op); return; }
         if (op.type !== 'protection_modifier') return;
         const id = `F.${cardId}.${i}`;
         state.effects[id] = {

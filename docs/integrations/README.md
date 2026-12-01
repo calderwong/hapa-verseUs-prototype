@@ -1,6 +1,10 @@
 # Integrations and online play
 
-## Current work — 28 November 2026
+## Current browser work — December 1, 2026
+
+Start with the [browser-demo assignment](../reviews/2026-12-01-browser-demo-implementation-assignment.md) and [complete requirements](../requirements/2026-12-01-browser-demo-and-nexus-agents.md). The selected outcome is a no-install Pages game with bundled Red and Echo music, plus an explicitly available Nexus local-agent opponent and truthful controller telemetry. The static demo and the live-agent connection have separate acceptance gates; neither is claimed implemented by this documentation. Reuse the existing renderer/music/controller/Harness interfaces and preserve the desktop contracts below.
+
+## Desktop friend-test work — 28 November 2026
 
 [Review 23](../reviews/2026-11-28-friend-test-and-avatar-review-23.md) and [Assignment 25](../reviews/2026-11-28-next-agent-assignment-25.md) are current. All Review 22 findings are closed. Reviewed main `29c7c1d` and friend.9 code `977f149` are aligned; the existing Mac/Windows candidate is ready to attempt the bounded CJ-Mac/friend-Windows two-home human test. The current primary Windows gate confirms six reports with zero failures, and submitted Mac installed reports cover the same release. Consumer launch/security prompts, actual WAN success and CJ acceptance remain pending.
 

@@ -15,7 +15,11 @@ Built from the Hapa Versus Master Requirements v3, Design Companion v1 and Refer
 (their text is in `docs/requirements/`). Work is tracked on the Overwatch board `hapa-versus`.
 **Stage:** first-pass prototype.
 
-## Current selected development goal
+## Current selected development goal — browser demo
+
+Calder's December 1 request is a **GitHub Pages demo with bundled Red, heuristic play, three Hapa Echo tracks, and optional Silicon Nexus local-agent opponents with truthful telemetry**. Start with the [implementation assignment](docs/reviews/2026-12-01-browser-demo-implementation-assignment.md) and [full requirements](docs/requirements/2026-12-01-browser-demo-and-nexus-agents.md); Claude also has a root [CLAUDE.md](CLAUDE.md) entry point. **Status: requirements/handoff published; browser demo and live Nexus path not yet delivered.** The assignment defines the static milestone, real-agent milestone, existing code to reuse and acceptance checks. A verified public Play link will be added when deployment is qualified.
+
+## Desktop and earlier integration status
 
 **Latest independent review:** [Review 23](docs/reviews/2026-11-28-friend-test-and-avatar-review-23.md), pinned main `29c7c1d466f94b5534fce1634f775a4df944a93f`. **Current coding assignment:** [Assignment 25](docs/reviews/2026-11-28-next-agent-assignment-25.md). Review 22's three findings are closed: readiness-aware replication attachment, consistent local Avatar selection, and exact relay-report membership. [Response 24](docs/reviews/2026-11-27-implementation-response-24.md) and the later friend.8/friend.9 owner work are credited. **Latest implementation response:** [Response 25](docs/reviews/2026-11-28-implementation-response-25.md): the friend.9 two-home [handoff sheet](docs/player/two-home-test-handoff.md) (result pending the humans) and the V23-01/V23-02 Avatar fixes on main only (not in friend.9). **Music environment:** the [music-environment response](docs/reviews/2026-11-28-music-environment-response.md) answers [Addendum 12](docs/requirements/2026-11-28-human-feedback-addendum-12.md): in Expressive the rail and terrace move with the playing song's measured onsets and swell, and No figure games keep their music (main only; CJ's aesthetic judgment pending). **AI competition:** the [AI competition response](docs/reviews/2026-11-28-ai-competition-response.md) answers [Addendum 13](docs/requirements/2026-11-28-human-feedback-addendum-13.md): `npm run compete` and `/competition.html` play model-assisted AI-vs-AI games through Hapa Harness and keep each game's decision notes, verified replay, statistics and both players' cited post-mortems (local experiment mode; pipeline evidence, not strength). [AI competition response 02](docs/reviews/2026-11-28-ai-competition-response-02.md) makes the record trustworthy: reviews are accepted or flagged with their lessons eligible or quarantined, retries never replay a game, runs refuse configuration drift, and integrity faults are quarantined. [AI competition response 03](docs/reviews/2026-11-28-ai-competition-response-03.md) adds structured, record-checked reviewer claims and one pre-registered lesson experiment (the queen-advance capsule did not hold up).
 
@@ -177,3 +181,35 @@ implementation evidence template, and the CJ ↔ reviewer ↔ local coding agent
 The dated notes include the original screenshot, prioritized findings, source references and
 acceptance checks. Overwatch `hapa-versus` remains the canonical task tracker.
 
+
+## EMBER Original Tarot — playable Rainbow + EMBER decks (V1)
+
+Two **complete opt-in 78-card** Tarot expansions (156 original EMBER Cards total) now have real mechanics: [eight Minor Dao operations](docs/cards/ember-original-minors-v0.md) and [44 persistent Tarot-specific Major trials](docs/cards/ember-original-majors-v1.md). The [eight-color identity canon](docs/cards/hapa-color-identities-v1.md) is documented separately (Pink excluded). Neither Loom cards nor the default decks were rewritten.
+
+**Try them:** download or import the [156-card native bundle](fixtures/hapa/ember-original-complete.verseus-bundle.json) through **Cards & decks → Exchange**. In **Deck bindings**, assign nine Minors and up to nine Major slots per seat or load [four starter plans](fixtures/hapa/ember-original-complete-setups.json) from the optional Setup JSON control. Choose a plan for each seat, then start a **new** match. Older desktop release builds without these new operations intentionally reject the bundle.
+
+**Original GPT Image art:** the art is never borrowed from Loom. To install all 156 face renditions, run `npm run art:ember -- --download` (fetches the public EMBER art pack), or `npm run art:ember -- /path/to/EMBER_Original_Art_Web320.zip` using a local copy. This is a local presentation-only installation under ignored `public/renditions/`; no Card rules, hashes, or replays are changed. A new desktop package must be built after installing art if you want the images embedded offline.
+
+**Proof boundary:** source Wisdom, executable effects, replays, research interpretation and mint authorization remain separate. Native import, unit and replay tests are not substitutes for AI-vs-AI balance research, cross-home playtests or consumer release acceptance.
+
+## EMBER League 01 — replay-verified AI research pilot
+
+The [frozen 32-game Rainbow vs EMBER research loop](docs/reviews/2026-11-30-ember-league-01.md) runs the original 156-card expansion with **mirrored seeds, both seats, and a treatment/control comparison**. The treatment is an EMBER-aware **deterministic heuristic controller** that can choose an original Card ability; the control is the existing resource/movement heuristic, not an LLM. The pilot saved all 32 replays and verified their native fingerprints, tracked original card use, follow-through, Major awakening, resource spending and movement orders displaced by casts. The result is **not a balance certification**. To reproduce:
+
+```bash
+npm run league:ember -- --seeds 3,5 --ticks 72 --out .data/ember-league/01
+```
+
+The source reports and replays are retained in [the GitHub Actions artifact](https://github.com/calderwong/hapa-verseUs-prototype/actions/runs/46405655440). Current next design questions: [self-contained Red and Yellow abilities](https://github.com/calderwong/hapa-verseUs-prototype/issues/15), and [all-44 Major trigger accessibility plus a held-out rematch](https://github.com/calderwong/hapa-verseUs-prototype/issues/16). Existing V1 Card definition hashes remain unchanged.
+
+## EMBER V2 — Playable Dao rebalancing and verified holdout
+
+The [versioned EMBER V2 tuning](docs/cards/ember-v2-playable-update.md) adds self-contained **Red Love Aegis** and **Yellow Fellowship training**, fixes five dependent original Tarot trials, and retains the other 120/156 V1 definitions byte-for-byte. No Pink, no Loom borrowed card mechanics, no default match modifications. See the complete [V2 native bundle](fixtures/hapa/ember-v2-complete.verseus-bundle.json), [four V2 setups](fixtures/hapa/ember-v2-complete-setups.json), and [all 44 Major accessibility classifications](docs/cards/ember-v2-major-accessibility-matrix.md).
+
+**League 02:** A [pre-registered matched holdout](docs/reviews/2026-11-30-ember-league-02-v2.md) on seeds 7,11 verified 32/32 replays with zero illegal actions. V2 Red actually mitigated hits, Yellow both transferred existing Supply and produced a trained defense, and the policy displaced far fewer movement orders. **Blue and Orange were never selected by the revised heuristic**, so this is an evidence-backed playable iteration, **not** a balanced full-color competitive format. Reproduce with `npm run league:ember:v2 -- --seeds 7,11 --ticks 72`. V1 remains available with its own bundle and controller.
+
+## EMBER League 03 — optional V2.1 research policy (NOT promoted)
+
+The [policy-only League 03](docs/reviews/2026-11-30-ember-league-03-v21.md) compared **identical V2 Cards and Major setups** with the original V2 vs experimental V2.1 deterministic AI controller on new seeds 13,17. All 32 replay fingerprints verified. V2.1 restored **Blue** (58 casts, 10 correct hypotheses) and **Orange** (4 casts, 3 Heat releases) but displaced **192 movement/Supply orders vs V2's 118**, **failing the frozen 1.5× opportunity-cost guardrail**. Yellow had no matured training under either policy on those seeds.
+
+**Do not make V2.1 the default.** The game and playable V2 Cards are unchanged; V2.1 exists only as opt-in research tooling. Reproduce with `npm run league:ember:v21 -- --seeds 13,17 --ticks 72`. The [full Actions artifact](https://github.com/calderwong/hapa-verseUs-prototype/actions/runs/46524573226) preserves the 32 replays and decision records. A [V2.2 calibration task](https://github.com/calderwong/hapa-verseUs-prototype/issues/19) tracks more judicious Blue/Orange selection.

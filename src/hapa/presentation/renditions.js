@@ -14,10 +14,11 @@ export async function loadRenditions(base = import.meta.env?.BASE_URL ?? '/') {
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) throw new Error('no renditions');
     loaded.index = await res.json();
   } catch {
-    loaded.index = { entries: {}, source: null };
+    loaded.index = { entries: {}, definitions: {}, source: null };
     return loaded.index;
   }
-  const waits = Object.entries(loaded.index.entries).map(([key, e]) => new Promise((resolve) => {
+  const files = [...Object.entries(loaded.index.entries ?? {}), ...Object.entries(loaded.index.definitions ?? {}).map(([id,e]) => ['def:'+id,e])];
+  const waits = files.map(([key, e]) => new Promise((resolve) => {
     const img = new Image();
     img.onload = () => { loaded.images.set(key, img); resolve(); };
     img.onerror = () => resolve(); // a missing face falls back to the placeholder
@@ -28,8 +29,17 @@ export async function loadRenditions(base = import.meta.env?.BASE_URL ?? '/') {
 }
 
 /** The rendition of a card, or null (placeholder). */
-export function renditionFor(card) {
-  if (!card || card.category === 'major' || !card.suit || !card.rank) return null;
+export function renditionFor(card, definition = null) {
+  if (!card) return null;
+  const defKey = definition?.id;
+  // V2 owns its mechanics and content hash; it may still show the identical original EMBER illustration.
+  // This is our own V1 card art, never a Loom asset, and it has no effect on rules or replay.
+  const artKey = loaded.index?.definitions?.[defKey] ? defKey : definition?.tarot?.v1ArtDefinitionId;
+  const custom = artKey ? loaded.index?.definitions?.[artKey] : null;
+  const customImg = artKey ? loaded.images.get('def:'+artKey) : null;
+  if (custom && customImg) return { key:'def:'+artKey, img:customImg, url:customImg.src, title:custom.title ?? definition.title,
+    sourceCardId:defKey, deck:custom.deck ?? definition.tarot?.deck ?? 'EMBER Original', owner:'EMBER 🔥' };
+  if (card.category === 'major' || !card.suit || !card.rank) return null;
   const key = `${card.suit}-${card.rank}`;
   const e = loaded.index?.entries?.[key];
   const img = loaded.images.get(key);
