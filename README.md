@@ -1,5 +1,7 @@
 # Hapa Versus
 
+**▶ [Play in your browser](https://calderwong.github.io/hapa-verseUs-prototype/)** — no install, no account. You play Red, a Hapa Avatar, whose moves come from the game's heuristic bot running in your page (**Red · Heuristic bot · Runs in your browser**). The page includes a short guided first turn, three songs from Calder's Echo Album, and Rematch. Laptop or desktop Chrome, Edge, Firefox or Safari with WebGL 2; phones are not supported yet. How it is built and what it contains: [docs/player/browser-demo.md](docs/player/browser-demo.md).
+
 ## Base Hapa Node Standard
 
 This repository now carries the [Base Hapa Node Standard draft and local adoption record](docs/HAPA_NODE.md), including the seven pillars, common I/O Bar, conformance cases, and Second Brain update protocol. Status: **targeting; not assessed**. The source-only specification does not certify this node or activate registrations, telemetry export, or recurring jobs.

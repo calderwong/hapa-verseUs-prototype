@@ -1,0 +1,74 @@
+# Play Hapa Versus in your browser
+
+**Play:** https://calderwong.github.io/hapa-verseUs-prototype/
+
+No install, account, extension or download. A laptop or desktop browser with WebGL 2: current
+Chrome, Edge, Firefox or Safari. Phones and tablets are not supported yet (right-click, Card drag
+and camera gestures have no touch equivalents).
+
+## What you play
+
+- **Red · Heuristic bot · Runs in your browser.** Red is a Hapa Avatar shown by the actual Hapa Mesh
+  Avatar renderer (package `red-pose-art@2026-11-02.1`, renderer `red-pose-art-speech-v2-idle-v2`),
+  bundled with the page. Red's moves come from the game's programmed tactical rules
+  (`heuristic-bot/0.2.0`), the same legal heuristic the desktop app uses, running in your page. It
+  is not a language model and needs no connection to Calder's computers. Red reacts to the game in
+  captions; there is no live voice in the demo.
+- **Calder's local agents on Silicon Nexus** (when offered). The lobby shows whether Calder's
+  computer is offering a local agent right now, and why not when it is not: not connected, not
+  accepting games, not ready, busy or draining. An agent game is *model-assisted*: the local model
+  chooses among legal movement and counter options, and the heuristic bot plays everything else.
+  Any heuristic fallback is shown with its reason. When nothing is offered, Red in your browser is
+  always available.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Left click | select a party, member, territory or Card |
+| Right click | set the selected party's destination |
+| M | show the selected party's legal destinations |
+| 1–9 | your Card in that home column |
+| U / B / C | Supply, Burn or Ability with the selected Card |
+| Ctrl/⌘ + Enter | Ready |
+| Left-drag · Right-drag · Wheel | pan · orbit · zoom |
+| ? | help during a match |
+
+The guided first turn (on by default) covers the two victory conditions, territory minting, the
+three uses of a Card, movement and Ready. It moves on when you actually do each step, and you can
+skip it at any time.
+
+## Music
+
+Three recordings from Calder's *Dear Papa* / Echo Album ship with the page and play without any music
+service. Sound starts only when you choose **Sound on**.
+
+| Title | Album / track | Recording ID | Credits |
+| --- | --- | --- | --- |
+| Red | Dear Papa (Echo Album), track 10 | `b7ad6369-3021-4846-9dd3-686b38ca7d47` | by Calder; made with Suno (chirp-fenix v5.5) |
+| Blue | Dear Papa (Echo Album), track 13 | `c87baea1-2adb-48ff-9c7e-54e4fb5a93f4` | by Calder; made with Suno (chirp-fenix v5.5) |
+| Green | Dear Papa (Echo Album), track 15 | `15a21f6c-6fbe-4f32-81cb-62e251d04699` | by Calder; made with Suno (chirp-fenix v5.5) |
+
+Terms: shared by the author, Calder, for listening in this demo. The demo grants no other licence.
+The owner record names a Creative Commons status without stating which licence. The exact files,
+digests and lineage are in [`demo-media/music/playlist.json`](../../demo-media/music/playlist.json).
+Keep is not shown in the demo: a browser cache is not a saved Music Library recording.
+
+## How the page is built
+
+- `npm run demo:build` builds `dist-demo/` with `vite.demo.config.js`, using the GitHub Pages base path
+  `/hapa-verseUs-prototype/`. The [Pages workflow](../../.github/workflows/pages.yml) builds,
+  checks (`tools/hapa/check-demo-dist.mjs`) and deploys each change to `main` that touches the game.
+  The deployed build revision is shown at the bottom of the lobby.
+- The engine comes from [`vendor/lumina-runtime/`](../../vendor/lumina-runtime/README.md): a pinned,
+  byte-identical MIT export of the Luminati modules Versus imports. A clean checkout therefore
+  builds without access to the private engine fork.
+- All media comes from [`demo-media/`](../../demo-media/MANIFEST.json), one allowlisted web rendition
+  set produced by `tools/hapa/export-demo-media.mjs`. Originals stay with their owners.
+  - Red's renderer modules are copied byte-for-byte.
+  - Red's pose art is re-encoded as WebP (quality 92, same pixels and paths), with each source
+    digest recorded.
+  - The songs are copied byte-for-byte.
+- The public page never calls Harbor, Mesh Avatar, Builder, the Music Library, Harness or any
+  local owner route. A Silicon Nexus game reaches Calder's computer only through the narrow demo
+  session service described in [the integration checkpoint](../integrations/IMPLEMENTATION_CHECKPOINT.md).
