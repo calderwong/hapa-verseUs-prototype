@@ -123,6 +123,30 @@ export class ModelDecider {
     this.deadlines = { ...DEFAULT_DEADLINES, ...(o.deadlines ?? {}) };
     this.consumed = new Set();
     this.receipts = []; // diagnostics only (never in the replay)
+    this.roleRevision = 0;
+    this.requestRoles = new Map();
+    this.setRoleBinding(o.roleBinding ?? null);
+  }
+
+  /** A Harness owner role receipt; no memory body or author checkpoint crosses here. */
+  setRoleBinding(binding) {
+    if (this.disposed) throw Error('disposed model controller');
+    if (binding && (!binding.id || !Number.isSafeInteger(binding.generation) || binding.generation < 1 ||
+        binding.avatar_id !== this.avatarId || binding.seat !== this.seat ||
+        !Number.isSafeInteger(binding.session_epoch) || binding.view?.mode !== 'participant' ||
+        binding.view.project_id !== 'hapa-versus' || !binding.view.match_id || !binding.view.role)) throw Error('invalid game role binding');
+    // Fence first. Cancellation only requests transport shutdown; late results
+    // still fail the local revision and authoritative state checks.
+    this.roleRevision++;
+    this.roleBinding = binding ? freeze(JSON.parse(JSON.stringify(binding))) : null;
+    this._cancelPending();
+  }
+
+  _roleReceipt(request, receipt) {
+    const bound = this.requestRoles.get(request.ref.request_id)?.binding;
+    return !bound || (receipt?.schema === 'hapa.game-role-decision-receipt/v1' &&
+      receipt.role_scope?.id === bound.id && receipt.role_scope.generation === bound.generation &&
+      receipt.outcome === 'proposal' && receipt.model_requests === 1);
   }
 
   /** The permitted view at the decision boundary: public board facts for this seat. */
@@ -143,10 +167,18 @@ export class ModelDecider {
    */
   _ask(request, deadline) {
     const rid = request.ref.request_id;
+    const binding = this.roleBinding;
+    this.requestRoles.set(rid, { binding, revision: this.roleRevision });
+    if (binding && (binding.view.role !== 'opponent' || binding.view.match_id !== request.ref.match_id ||
+        binding.session_epoch !== request.ref.session_epoch || binding.seat !== request.ref.seat)) {
+      return Promise.resolve({ status: 'unavailable', proposal: null, receipt: null, error: 'role-binding-mismatch', ms: 0 });
+    }
+    const operation = binding ? 'game-role-decision' : 'game-decision';
+    const input = { request, deadline_ms: deadline, ...(binding ? { role_id: binding.id, role_generation: binding.generation } : {}) };
     const sent = performance.now();
     const ctl = new AbortController();
     (this.inflight ??= new Map()).set(rid, ctl);
-    const reply = fetch(`${this.endpoint}/game-decision`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ request, deadline_ms: deadline }) })
+    const reply = fetch(`${this.endpoint}/${operation}`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) })
       .then(async (r) => {
         // the outer wrapper is checked before anything completes (R11-03): a reply that is not a JSON
         // object (null, a list, a number, unparsable text) is a malformed reply, never an arrival
@@ -179,6 +211,10 @@ export class ModelDecider {
   /** Cancel every outstanding request (match detached or reset). Fences stay in force. */
   dispose() {
     this.disposed = true;
+    this._cancelPending();
+  }
+
+  _cancelPending() {
     for (const [rid, ctl] of this.inflight ?? []) {
       ctl.abort();
       fetch(`${this.endpoint}/game-decision-cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ request_id: rid }) }).catch(() => {});
@@ -188,6 +224,7 @@ export class ModelDecider {
   }
 
   _record(r) {
+    if (r.requestId) this.requestRoles.delete(r.requestId);
     const rec = { at: new Date().toISOString(), ...r };
     this.receipts.push(rec);
     if (this.receipts.length > 200) this.receipts.shift();
@@ -196,6 +233,8 @@ export class ModelDecider {
 
   /** Fencing at admission: the same match epoch, Tick, state and an unconsumed request. */
   _fenced(app, request, gen, fp) {
+    const scope = this.requestRoles.get(request.ref.request_id);
+    if (scope && scope.revision !== this.roleRevision) return 'stale-role';
     if (app.generation !== gen) return 'stale-epoch';
     if (app.state.tick !== request.ref.tick) return 'stale-tick';
     if (stateFingerprint(app.state) !== fp) return 'stale-state';
@@ -224,7 +263,7 @@ export class ModelDecider {
       const fence = this._fenced(app, request, gen, fp);
       if (fence) return fallBack(`rejected-${fence}`);
       this.consumed.add(request.ref.request_id); // single consumption, admitted or not
-      if (res.receipt?.request_id !== request.ref.request_id || res.receipt?.input_hash !== request.ref.input_hash) return fallBack('rejected-mismatched-receipt');
+      if (!this._roleReceipt(request, res.receipt) || res.receipt?.request_id !== request.ref.request_id || res.receipt?.input_hash !== request.ref.input_hash) return fallBack('rejected-mismatched-receipt');
       const shape = proposalShape(res.proposal, decisions.length);
       if (shape) return fallBack(`rejected-${res.proposal ? 'malformed' : res.receipt?.outcome ?? 'empty'}`, { reason: shape, proposal: res.proposal ?? null });
       // explicit abstention: no choices means "no requested destination", which is the fallback, not a model move
@@ -258,7 +297,7 @@ export class ModelDecider {
       if (fence) return reject(`rejected-${fence}`);
       this.consumed.add(request.ref.request_id);
       // bound as strictly as planning: the request ID and the input digest, then exactly one known choice
-      if (res.receipt?.request_id !== request.ref.request_id || res.receipt?.input_hash !== request.ref.input_hash) return reject('rejected-mismatched-receipt');
+      if (!this._roleReceipt(request, res.receipt) || res.receipt?.request_id !== request.ref.request_id || res.receipt?.input_hash !== request.ref.input_hash) return reject('rejected-mismatched-receipt');
       const shape = proposalShape(res.proposal, 1);
       if (shape) return reject('rejected-malformed', { reason: shape, proposal: res.proposal ?? null });
       const cs = res.proposal.choices;
