@@ -125,3 +125,42 @@ literal null text. Five status/client tests pass. Evidence: Harness
 role-postmatch-browser-review.json. Normal UI source/memory publication and return
 conversation remain unfinished. Do not repeat this consumed review ID or infer
 success from implemented controls. Next diagnose provider latency before a newcall.
+
+## Current coaching and rendered publication — 2026-12-01
+
+This supersedes the unfinished normal-browser publication statements above;
+earlier evidence and limitations remain separately attributable.
+
+With Red selected and heuristic play, Orders offers optional coaching. The
+coaching controller receives the public state plus a volatile private planning
+note (2000characters), shows a suggestion and never submits human orders. Switching
+to opponent clears note/advice, confirms closure, then opens a fresh role for the
+opposite seat. The current published plan stays intact; model play starts next Tick.
+Unconfirmed closure holds the transition; an explicit retry repeats the same
+idempotent close. No automatic retries, model loads or new service launches.
+Stop/leaving/state change fences late advice. Notes are absent from replay,
+post-match evidence and the fresh opponent packet. Public hands remain public.
+
+Harness1f14c02 adds optional coach session and cross-seat active-role refusal to
+both owner entry points, plus increasing generations for reopened closed seats.
+Original owner61237/PID45637 runs two reviewed role modules over1f3af9e with UI8c090f9;
+separate61290unchanged.161Harness tests passed.249Versus serial tests, replay smoke,
+isolated peer agreement and production build passed; subsequent status wording
+after explicit heuristic switch syntax-checked.
+
+Actual normal browser match local-hapa_open_10x9_v3_07-1-mx4km07p:
+coach60150ms/6968input/43output left human orders unchanged; fresh opponent65809ms/
+8667input/42output admitted3orders on Tick2. Explicit switch to heuristic for later
+play; test human passed. Bcaptured capitalTick31;25893B replay verifies and contains
+no coaching note. Normal result-panel review57030ms/1764input/136output succeeded;
+explicit retain/sync visibly committed source462 and generated proposal1089,
+game-memory:cfdd6b7c1c77d16a517654c8dbef49724c3b16242295cd970801c9875569359d.
+Owner readback/source digest/retrieval verified; subscriber not_dispatched. No
+hard canon or other Avatar writes. Harness evidence/role-coach-live.json and
+role-coach-memory-live.json retain exact receipts and qualification boundaries.
+
+FullT19 hidden artifacts/shared Blue/native-resume paths, desktop executable,
+full-model match and human acceptance remain open. This test is a connected
+coaching/opponent/review/memory journey, not those broader claims. Existing
+Harness return-conversation UI qualification remains reusable. Private Harness
+publication is authorized; this Versus source remains local, no push authorized.

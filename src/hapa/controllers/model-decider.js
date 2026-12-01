@@ -120,6 +120,8 @@ export class ModelDecider {
     this.avatarId = o.avatarId;
     this.identityRevision = String(o.identityRevision ?? 'unknown').replace(/[^A-Za-z0-9:._-]/g, '.');
     this.endpoint = o.endpoint ?? '/harness';
+    this.knowledgeRole = o.knowledgeRole ?? 'opponent';
+    if (!['coach', 'opponent'].includes(this.knowledgeRole)) throw Error('invalid knowledge role');
     this.deadlines = { ...DEFAULT_DEADLINES, ...(o.deadlines ?? {}) };
     this.consumed = new Set();
     this.receipts = []; // diagnostics only (never in the replay)
@@ -169,7 +171,7 @@ export class ModelDecider {
     const rid = request.ref.request_id;
     const binding = this.roleBinding;
     this.requestRoles.set(rid, { binding, revision: this.roleRevision });
-    if (binding && (binding.view.role !== 'opponent' || binding.view.match_id !== request.ref.match_id ||
+    if (binding && (binding.view.role !== this.knowledgeRole || binding.view.match_id !== request.ref.match_id ||
         binding.session_epoch !== request.ref.session_epoch || binding.seat !== request.ref.seat)) {
       return Promise.resolve({ status: 'unavailable', proposal: null, receipt: null, error: 'role-binding-mismatch', ms: 0 });
     }

@@ -26,6 +26,7 @@ import { HeuristicBot } from '../controllers/heuristic-bot.js';
 import { ModelDecider, MODEL_CONTROLLER_REVISION } from '../controllers/model-decider.js';
 import {postMatchPanel,savedReviewPanels} from '../controllers/role-postmatch.js';
 import { RoleModelDecider, ROLE_MODEL_CONTROLLER_REVISION } from '../controllers/role-model-decider.js';
+import { RoleCoach, coachPanel } from '../controllers/role-coach.js';
 import { ALLOCATION_POLICIES } from '../rules/combat.js';
 import { profileById, PROFILE_IDS, BASE_PROFILE, DEFAULT_PROFILE_ID } from '../../../fixtures/hapa/profiles.js';
 import { CATALOG } from '../../../fixtures/hapa/content.js';
@@ -470,6 +471,7 @@ export class VersusApp {
     this.deciders = ms ? { [ms]: new (table.controller === 'role-model' ? RoleModelDecider : ModelDecider)({ seat: ms, avatarId: table.avatarId, identityRevision: 'red-v1.0', deadlines: table.deadlines, onRoleStatus: () => { if (this.generation === gen && this.view && this.plans) this._renderAll(); } }) } : {};
     this.lastDecision = null;
     this.viewSeat = seats.A === 'human' ? 'A' : seats.B === 'human' ? 'B' : 'A';
+    this.roleCoach = !ms && !fixture && table?.avatarId === 'red-reaper' && seats[this.viewSeat] === 'human' && seats[other(this.viewSeat)] === 'bot' ? new RoleCoach({ app: this, seat: this.viewSeat, onChange: () => { if (this.generation === gen && this.view && this.plans) this._renderAll(); } }) : null;
     this._initEngine();
     // replace the previous table in ownership order (R13-05): the social table (seated Avatar, its
     // music and voice), then the setting, then the board's own resources. Each step is idempotent
@@ -527,7 +529,7 @@ export class VersusApp {
     this.table?.dispose();
     this.table = null;
     if (this.cam) this.cam.homeExtras = null;
-    if (!this._tableUnload) { this._tableUnload = true; window.addEventListener('pagehide', () => { this.rolePostMatch?.cancel(); for (const d of Object.values(this.deciders ?? {})) d.dispose(); this.table?.dispose(); this.table = null; }); }
+    if (!this._tableUnload) { this._tableUnload = true; window.addEventListener('pagehide', () => { this.rolePostMatch?.cancel();this.roleCoach?.dispose(); for (const d of Object.values(this.deciders ?? {})) d.dispose(); this.table?.dispose(); this.table = null; }); }
     const bot = ['A', 'B'].filter((s) => this.seats[s] === 'bot');
     if (this.onlineMatch) {
       // online: the local music surface without an Avatar; the opponent is the actual remote person
@@ -1047,7 +1049,7 @@ export class VersusApp {
 
   /** Release the current match's unfinished work (pending choice, playback) without continuing it. */
   _detachMatch() {
-    this.rolePostMatch?.cancel();
+    this.rolePostMatch?.cancel();this.roleCoach?.dispose();
     clearTimeout(this._autoTimer);
     this._autoTimer = null;
     const pc = this.pendingChoice, pb = this.playback;
@@ -2272,7 +2274,7 @@ export class VersusApp {
   }
 
   _showResult() {
-    for (const d of Object.values(this.deciders ?? {})) if (d instanceof RoleModelDecider) d.dispose();
+    this.roleCoach?.dispose();for (const d of Object.values(this.deciders ?? {})) if (d instanceof RoleModelDecider) d.dispose();
     const o = this.state.outcome ?? { result: 'unfinished' };
     this._renderAll();
     const sum = summarize(this.session.events, this.state);
@@ -2434,7 +2436,8 @@ export class VersusApp {
     this.el.plan.replaceChildren(...[
       h('div', { class: 'plan-head' }, h('h4', {}, `Public plans · Tick ${s.tick}`)),
       banner,
-      h('div', { class: 'plans' }, ...order.map(box))].filter(Boolean));
+      h('div', { class: 'plans' }, ...order.map(box)),
+      coachPanel(this.roleCoach, h, c => describeCmd(this.state, c))].filter(Boolean));
     if (can.stale) this.el.plan.querySelector('.plans li.added, .plans li.removed')?.scrollIntoView({ block: 'nearest' });
   }
 

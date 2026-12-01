@@ -18,13 +18,13 @@ export class RoleModelDecider extends ModelDecider {
   if(this.roleState==='ready')return this.roleBinding?.view.match_id===app.session.manifest.matchId&&this.roleBinding.session_epoch===app.generation;
   if(this.opening)return this.opening;
   if(this.roleState!=='not-opened')return false;
-  const input={request_id:'versus-role-'+crypto.randomUUID(),avatar_id:this.avatarId,match_id:app.session.manifest.matchId,seat:this.seat,session_epoch:app.generation};
+  const input={request_id:'versus-role-'+crypto.randomUUID(),avatar_id:this.avatarId,match_id:app.session.manifest.matchId,seat:this.seat,session_epoch:app.generation,...(this.knowledgeRole==='coach'?{role:'coach'}:{})};
   this.scope=input;this.status('opening');
   this.opening=(async()=>{
    try{
     const saved=await this.command('game-role-open',input);
     if(this.disposed||app.generation!==input.session_epoch||app.session.manifest.matchId!==input.match_id){this.closeRole();return false;}
-    if(saved.id!==input.request_id||saved.state!=='open'||saved.role?.view.role!=='opponent'||saved.role.view.match_id!==input.match_id||saved.role.session_epoch!==input.session_epoch)throw Error('game role receipt mismatch');
+    if(saved.id!==input.request_id||saved.state!=='open'||saved.role?.view.role!==this.knowledgeRole||saved.role.view.match_id!==input.match_id||saved.role.session_epoch!==input.session_epoch)throw Error('game role receipt mismatch');
     this.setRoleBinding(saved.role);this.identityRevision=String(saved.identity_revision??'unknown').replace(/[^A-Za-z0-9:._-]/g,'.');this.status('ready');return true;
    }catch(error){
     if(!this.disposed){this.status('unavailable',error.code??'game_role_owner_unavailable');this.closeRole();}
@@ -39,7 +39,9 @@ export class RoleModelDecider extends ModelDecider {
   return super.plan(app,bot);
  }
  async respond(app,bot,request){const state=app.state,ctx=app.ctx;if(!await this.ensure(app))return bot.choose(request,state,ctx);return super.respond(app,bot,request);}
- closeRole(){
+ closeRole(retry=false){
+  // Only an explicit user retry may repeat a failed idempotent close.
+  if(retry&&this.roleState==='close-unconfirmed'){this.closing=null;this.status('closing');}
   if(!this.scope||this.closing)return this.closing;
   const input={request_id:'close-'+this.scope.request_id,session_id:this.scope.request_id};
   this.closing=this.command('game-role-close',input,10000).then(()=>{if(this.disposed)this.status('closed');return true;},()=>{if(this.disposed)this.status('close-unconfirmed','game_role_close_unconfirmed');return false;});
