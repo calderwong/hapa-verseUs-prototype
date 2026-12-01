@@ -44,11 +44,18 @@ export class RolePostMatch {
  cancel(){if(this.phase!=='reviewing'||!this.ref||this.cancelled)return;this.cancelled=true;return this.call('game-role-review-cancel',this.reference(),10000).catch(()=>{});}
  forget(){if(this.busy||this.memory&&this.memory.state!=='committed')throw Error('Resolve the pending memory operation before removing its shortcut.');this.storage.setItem(KEY,JSON.stringify(savedRoleReviews(this.storage).filter(r=>r.review_id!==this.ref.review_id)));this.forgotten=true;}
 }
+export function reviewStatus(client){
+ if(client.busy)return 'Working on this one request…';
+ if(client.error)return client.error;
+ if(client.memory)return ({committed:'Source and Red memory committed.',pending_source:'The review is waiting for source capture. Continue sync when ready.',source_committed:'The source is captured; Red’s memory append is pending.',outcome_unknown:'Memory commitment is unknown. Continue sync to reconcile the same operation.',held:'Memory publication is held. Its saved evidence is retained.'})[client.memory.state]??'Memory publication is pending; source and memory commitments are separate.';
+ if(client.result?.receipt?.outcome==='deadline')return 'The review reached its time limit. No usable proposal was produced.';
+ return ({ready:'Ready for an explicit review request.',saved:'A review reference is saved. Check its result.',reviewed:'Review ready. Retaining it in Red’s memory is a separate action.',refused:'The review did not produce a usable proposal.',not_admitted:'The review was never admitted. No model call was started.',outcome_unknown:'The review outcome is unknown. Check its saved result; it will not be repeated.',in_progress:'The original review is still running.'})[client.phase]??'Check the saved review for its current state.';
+}
 export function roleReviewPanel(client,h){
  const box=h('section',{'aria-label':'Red post-match review',class:'local-panel'});
  const action=(label,fn)=>h('button',{disabled:client.busy,onclick:async()=>{const pending=fn();draw();try{await pending;}catch{}draw();}},label);
  const draw=()=>{if(client.forgotten){box.replaceChildren(h('p',{},'Shortcut removed. The owner retains its review and memory records.'));return;}box.replaceChildren(...[h('h3',{},'Red’s post-match review'),h('p',{class:'small'},'Ask the local model to review this verified result. Keeping it in Red’s memory is a separate action; it remains a generated proposal, not established fact.'),
-  h('p',{role:'status',class:'small'},client.busy?'Working on this one request…':client.error??(client.memory?.state==='committed'?'Source and Red memory committed.':client.memory?`Memory: ${client.memory.state}; source and memory commitments are separate.`:`Review: ${client.phase}.`)),
+  h('p',{role:'status',class:'small'},reviewStatus(client)),
   client.result?.review?h('div',{},h('p',{},client.result.review.strategy),h('p',{},client.result.review.outcome),h('details',{},h('summary',{},'Cited review and uncertainty'),h('pre',{style:'white-space:pre-wrap'},JSON.stringify(client.result.review,null,2)))):null,
   !client.ref?action('Review this match',()=>client.review()):action('Check saved review',()=>client.recover()),
   client.result?.receipt?.outcome==='review'&&!client.memory?action('Retain proposal in Red’s memory',()=>client.retain()):null,

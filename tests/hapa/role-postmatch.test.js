@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {RolePostMatch,reviewPacket,savedRoleReviews,roleReviewPanel} from '../../src/hapa/controllers/role-postmatch.js';
+import {RolePostMatch,reviewPacket,savedRoleReviews,roleReviewPanel,reviewStatus} from '../../src/hapa/controllers/role-postmatch.js';
 import {createSession,playMatch} from '../../src/hapa/rules/session.js';import {HeuristicBot} from '../../src/hapa/controllers/heuristic-bot.js';import {profileById,DEFAULT_PROFILE_ID} from '../../fixtures/hapa/profiles.js';import {CATALOG} from '../../fixtures/hapa/content.js';
 function finished(){const session=createSession({matchId:'postmatch-ui-fixture',profile:profileById(DEFAULT_PROFILE_ID),catalog:CATALOG,seed:1,controllers:{A:{type:'bot',revision:'heuristic-bot/0.2.0'},B:{type:'bot',revision:'heuristic-bot/0.2.0'}}});playMatch(session,{A:new HeuristicBot({seat:'A',seed:3}),B:new HeuristicBot({seat:'B',seed:7})},{tickBudget:100});assert(session.state.outcome);return {session,state:session.state};}
 const decider=()=>({scope:{request_id:'s1',avatar_id:'red-reaper'},avatarId:'red-reaper',identityRevision:'fixture1',seat:'B',receipts:[],dispose(){},async closeRole(){return true;}});
@@ -23,4 +23,10 @@ test('browser fetch keeps its Window receiver and native replaceChildren never r
  const c=new RolePostMatch({ref:{session_id:'s',review_id:'r',match_id:'m'},storage:storage()});await c.recover();assert.equal(called,1);
  const h=(tag,attrs,...children)=>({tag,attrs,children,replaceChildren(...nodes){assert(nodes.every(n=>n!=null),'native DOM turns null into visible text');this.children=nodes;}});
  const panel=roleReviewPanel(c,h);assert.equal(panel.tag,'section');assert(panel.children.length>0);
+});
+
+test('failed and unreceived reviews are explained without claiming proposal or memory success',()=>{
+ assert.match(reviewStatus({phase:'refused',result:{receipt:{outcome:'deadline'}}}),/time limit/);
+ assert.match(reviewStatus({phase:'not_admitted'}),/No model call was started/);
+ assert.match(reviewStatus({phase:'outcome_unknown'}),/will not be repeated/);
 });

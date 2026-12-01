@@ -115,3 +115,13 @@ are filtered before native replaceChildren, eliminating literal null text. That
 first34-Tick replay is retained; owner lookup correctly reports not_admitted for
 its client-only shortcut. An admitted intent without a receipt remains unknown.
 No review inference or Avatar append occurred for that first failed request.
+
+Second live normal34-Tick game completed with testApassing and RedBheuristic
+winning. One model decision was cancelled, no model move admitted. One explicit
+review reached120001ms deadline, usage unknown,1model call,0memory jobs. Exact
+saved-result read after reload reused that receipt. The UI now says the review
+reached its time limit and produced no usable proposal; no raw state code or
+literal null text. Five status/client tests pass. Evidence: Harness
+role-postmatch-browser-review.json. Normal UI source/memory publication and return
+conversation remain unfinished. Do not repeat this consumed review ID or infer
+success from implemented controls. Next diagnose provider latency before a newcall.
