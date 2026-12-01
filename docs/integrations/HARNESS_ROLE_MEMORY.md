@@ -86,6 +86,9 @@ comparison confirmed the values. Both reports are retained by Harness.
 Rendered browser qualification confirmed selecting the new mode, starting Tick1,
 visible heuristic attribution when the task model is unloaded, using the heuristic
 switch and returning to setup. The owner recorded game_role_model_not_ready with
-zero model requests; the session closed at generation2. A separate one-decision
-model-ready UI qualification is underway; this checkpoint does not claim its
-result, complete match, desktop executable execution, T19/T29 or CJ acceptance.
+zero model requests; the session closed at generation2. A separate model-ready UI match admitted four legal orders (two supply and two
+movement):8676input/52output/zero reasoning,72629ms,one model request. Switched
+subsequent play to heuristic before advancing; Tick1 resolved and its downloaded
+16,724B browser replay verified against owner rules. Session closed at generation2.
+Evidence is Harness evidence/role-ui-model-live.json. Fullmatch, normal post-match
+publication, desktop executable execution, T19/T29 and CJ acceptance remain open.
