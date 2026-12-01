@@ -24,6 +24,7 @@ import { summarize } from '../rules/stats.js';
 import { clone, canonicalize } from '../rules/encoding.js';
 import { HeuristicBot } from '../controllers/heuristic-bot.js';
 import { ModelDecider, MODEL_CONTROLLER_REVISION } from '../controllers/model-decider.js';
+import { RoleModelDecider, ROLE_MODEL_CONTROLLER_REVISION } from '../controllers/role-model-decider.js';
 import { ALLOCATION_POLICIES } from '../rules/combat.js';
 import { profileById, PROFILE_IDS, BASE_PROFILE, DEFAULT_PROFILE_ID } from '../../../fixtures/hapa/profiles.js';
 import { CATALOG } from '../../../fixtures/hapa/content.js';
@@ -361,7 +362,8 @@ export class VersusApp {
     t.controller ??= 'heuristic';
     const ctl = h('select', { 'aria-label': "The bot seat's moves", onchange: (e) => { t.controller = e.target.value; save(); } },
       h('option', { value: 'heuristic', selected: t.controller === 'heuristic' }, 'Heuristic bot'),
-      h('option', { value: 'model', selected: t.controller === 'model' }, 'Model-assisted (Red only: local model via Harness; heuristic fallback)'));
+      h('option', { value: 'model', selected: t.controller === 'model' }, 'Model-assisted (Red only: local model via Harness; heuristic fallback)'),
+      h('option', { value: 'role-model', selected: t.controller === 'role-model' }, 'Red with permitted memory (local model; heuristic fallback)'));
     // whether the chosen figure's owner answers on this computer, said before the match rather than
     // discovered as an empty chair (review 18, R18-01); the match keeps retrying, so this is information only
     const ownerNote = h('div', { class: 'small dim owner-note', role: 'status' });
@@ -398,6 +400,7 @@ export class VersusApp {
       players,
       ownerNote,
       h('label', { class: 'inline small' }, "The bot seat's moves: ", ctl),
+      h('p', { class: 'small dim' }, 'Permitted memory uses only Red’s opponent view. Local decisions can take about a minute. You can switch to the heuristic bot during the match.'),
       h('div', { class: 'small' }, h('b', {}, 'Your tracks (up to 3):'), musicNote, ' ', chips),
       search, results);
   }
@@ -450,7 +453,7 @@ export class VersusApp {
       profileId = profile.id;
       this.session = createSession({
         matchId: `local-${profileId}-${seed}-${Date.now().toString(36)}`, profile, catalog: localCatalog(), decks: localDecks(profile), seed, allocationPolicies: policies,
-        controllers: Object.fromEntries(['A', 'B'].map((s) => [s, { type: seats[s], revision: seats[s] !== 'bot' ? 'ui/0.2.0' : this._modelSeat(seats, table, fixture) === s ? `${MODEL_CONTROLLER_REVISION}+heuristic-bot/0.2.0` : 'heuristic-bot/0.2.0' }])),
+        controllers: Object.fromEntries(['A', 'B'].map((s) => [s, { type: seats[s], revision: seats[s] !== 'bot' ? 'ui/0.2.0' : this._modelSeat(seats, table, fixture) === s ? `${table.controller === 'role-model' ? ROLE_MODEL_CONTROLLER_REVISION : MODEL_CONTROLLER_REVISION}+heuristic-bot/0.2.0` : 'heuristic-bot/0.2.0' }])),
       });
     }
     this.ctx = this.session.ctx;
@@ -462,7 +465,8 @@ export class VersusApp {
     this.bots = {};
     for (const s of ['A', 'B']) if (seats[s] === 'bot') this.bots[s] = new HeuristicBot({ seat: s, seed: seed * 2 + (s === 'A' ? 1 : 2) });
     const ms = this._modelSeat(seats, table, fixture);
-    this.deciders = ms ? { [ms]: new ModelDecider({ seat: ms, avatarId: table.avatarId, identityRevision: 'red-v1.0', deadlines: table.deadlines }) } : {};
+    this.deciders = ms ? { [ms]: new (table.controller === 'role-model' ? RoleModelDecider : ModelDecider)({ seat: ms, avatarId: table.avatarId, identityRevision: 'red-v1.0', deadlines: table.deadlines, onRoleStatus: () => { if (this.generation === gen && this.view && this.plans) this._renderAll(); } }) } : {};
+    this.lastDecision = null;
     this.viewSeat = seats.A === 'human' ? 'A' : seats.B === 'human' ? 'B' : 'A';
     this._initEngine();
     // replace the previous table in ownership order (R13-05): the social table (seated Avatar, its
@@ -521,7 +525,7 @@ export class VersusApp {
     this.table?.dispose();
     this.table = null;
     if (this.cam) this.cam.homeExtras = null;
-    if (!this._tableUnload) { this._tableUnload = true; window.addEventListener('pagehide', () => { this.table?.dispose(); this.table = null; }); }
+    if (!this._tableUnload) { this._tableUnload = true; window.addEventListener('pagehide', () => { for (const d of Object.values(this.deciders ?? {})) d.dispose(); this.table?.dispose(); this.table = null; }); }
     const bot = ['A', 'B'].filter((s) => this.seats[s] === 'bot');
     if (this.onlineMatch) {
       // online: the local music surface without an Avatar; the opponent is the actual remote person
@@ -557,7 +561,7 @@ export class VersusApp {
   _modelSeat(seats, table, fixture) {
     const bot = ['A', 'B'].filter((s) => seats[s] === 'bot');
     // the model-assisted controller is bound to Red's identity; another Avatar plays the heuristic bot
-    return !fixture && bot.length === 1 && table?.avatarId === 'red-reaper' && table.controller === 'model' ? bot[0] : null;
+    return !fixture && bot.length === 1 && table?.avatarId === 'red-reaper' && ['model', 'role-model'].includes(table.controller) ? bot[0] : null;
   }
 
   /**
@@ -2265,6 +2269,7 @@ export class VersusApp {
   }
 
   _showResult() {
+    for (const d of Object.values(this.deciders ?? {})) if (d instanceof RoleModelDecider) d.dispose();
     const o = this.state.outcome ?? { result: 'unfinished' };
     this._renderAll();
     const sum = summarize(this.session.events, this.state);
@@ -2402,6 +2407,11 @@ export class VersusApp {
       const gone = removed.map((k) => h('li', { class: 'removed' }, h('span', { class: 'chg' }, 'REMOVED'), h('span', { class: 'otext' }, describeCmd(s, JSON.parse(k)))));
       const restore = editable && this._lastRemoved?.[seat]?.tick === s.tick ? h('button', { class: 'restore', 'aria-label': `Restore removed order: ${describeCmd(s, this._lastRemoved[seat].cmd)}`, onclick: () => this._restoreOrder(seat) }, `↶ Restore “${describeCmd(s, this._lastRemoved[seat].cmd)}”`) : null;
       const body = [h('ol', {}, ...items, ...gone), n || removed.length ? null : h('div', { class: 'dim' }, 'No orders: a legal pass (parties keep any destination they already have).'), restore];
+      const decider = this.deciders?.[seat], decision = this.lastDecision?.seat === seat && this.lastDecision.tick === s.tick ? this.lastDecision : null;
+      if (decider) {
+        const text = decider.disposed ? 'Using the heuristic bot for the rest of this match.' : this._deciding?.[seat] ? (decider.roleState === 'opening' ? 'Preparing Red’s permitted opponent memory…' : 'Red is choosing legal moves locally… This may take about a minute.') : decision?.source === 'model' ? 'The local model chose these legal moves.' : 'The heuristic fallback supplied these moves; no model move was admitted.';
+        body.unshift(h('div', { class: 'small dim', role: 'status', 'aria-live': 'polite' }, text), !decider.disposed ? h('button', { class: 'linkish', onclick: () => { decider.dispose(); this._renderAll(); } }, 'Use heuristic for this match') : null);
+      }
       const head = h('div', { class: 'phead', title: `revision r${this.rev[seat]}${this.agreement?.ready?.[seat] ? ' · committed' : ''}` }, h('b', {}, who), ` · ${n} order${n === 1 ? '' : 's'} · `, status);
       // during a stale review the frozen own plan folds away (one click / Enter reopens it in full)
       if (own && can.stale) return h('details', { class: `planbox ${seat.toLowerCase()} frozen` }, h('summary', {}, head), ...body);

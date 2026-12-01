@@ -71,6 +71,7 @@ async function serveStatic(pathname, csp = CSP) {
 async function serveOwner(request, url, route) {
   const ep = ownerEndpoint(ownerConfig(), route);
   if (!ep) return Response.json({ error: `${route.owner === 'music' ? `music library ${route.library}` : route.owner} is not configured on this computer` }, { status: 503 });
+  if (route.owner === 'harnessMemory' && (request.method !== 'POST' || url.search)) return Response.json({error:'game_role_method_or_query_refused'},{status:403});
   const target = ep.url + route.path + (route.owner === 'harbor' ? '' : url.search);
   const headers = new Headers();
   for (const h of ['content-type', 'accept', 'range']) { const v = request.headers.get(h); if (v) headers.set(h, v); }
@@ -78,6 +79,10 @@ async function serveOwner(request, url, route) {
   try {
     const init = { method: request.method, headers };
     if (!['GET', 'HEAD'].includes(request.method)) { init.body = await request.arrayBuffer(); }
+    if (route.owner === 'harnessMemory') {
+      if ((init.body?.byteLength ?? 0) > 32768) return Response.json({error:'request_too_large'},{status:413});
+      init.redirect = 'error'; init.signal = AbortSignal.any([request.signal, AbortSignal.timeout(125000)]);
+    }
     const r = await net.fetch(target, init);
     const out = new Headers();
     for (const h of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'cache-control']) { const v = r.headers.get(h); if (v) out.set(h, v); }

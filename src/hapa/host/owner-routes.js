@@ -13,6 +13,8 @@ import { readFileSync } from 'node:fs';
 export const HARBOR_PATHS = ['/v1', '/capabilities', '/app', '/skill', '/projects', '/assets', '/puppet', '/core', '/tools/preview'];
 /** Only the three participant-game operations of the Harness, never the rest of its API. */
 export const HARNESS_ROUTE = /^\/harness\/game-(decision|decision-cancel|status)$/;
+/** Separate explicit owner, only metadata session and scoped game operations. */
+export const HARNESS_MEMORY_ROUTE = /^\/harness-memory\/game-(role-open|role-close|role-decision|role-result|decision-cancel|status)$/;
 /**
  * Mesh Avatar's own player node (Falka, Leo, Thor): read-only player files of the named Avatars only, under
  * `/mesh/apps/player/<dir>/…` on the page, `/apps/player/<dir>/…` at the owner. No other owner route.
@@ -25,12 +27,13 @@ export const MUSIC_LIBRARIES = ['cj', 'red'];
 /**
  * Match a page path to an owner route.
  * @param {string} pathname
- * @returns {{ owner: 'harbor'|'harness'|'music'|'mesh', library?: string, path: string } | null} the owner and the path to request there
+ * @returns {{ owner: 'harbor'|'harness'|'harnessMemory'|'music'|'mesh', library?: string, path: string } | null} the owner and the path to request there
  */
 export function matchOwnerRoute(pathname) {
   if (HARBOR_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return { owner: 'harbor', path: pathname };
   const mesh = MESH_ROUTE.exec(pathname);
   if (mesh) return mesh[1].split('/').some((s) => s.startsWith('.')) ? null : { owner: 'mesh', path: mesh[1] };
+  if (HARNESS_MEMORY_ROUTE.test(pathname)) return { owner: 'harnessMemory', path: pathname.replace(/^\/harness-memory\//, '/v1/harness/') };
   if (HARNESS_ROUTE.test(pathname)) return { owner: 'harness', path: pathname.replace(/^\/harness\//, '/v1/harness/') };
   for (const name of MUSIC_LIBRARIES) {
     const pre = `/music/${name}/`;
@@ -51,7 +54,7 @@ export function loopbackUrl(u) {
 
 /**
  * Resolve an owner's endpoint from a configuration object of the shape
- * `{ harbor: { url, tokenFile }, harness: { url, tokenFile }, mesh: { url }, music: { cj: { url, tokenFile }, red: {...} } }`.
+ * `{ harbor: { url, tokenFile }, harness: { url, tokenFile }, harnessMemory?: { url, tokenFile }, mesh: { url }, music: { cj: { url, tokenFile }, red: {...} } }`.
  * @returns {{ url: string, token: string | null } | null}
  */
 export function ownerEndpoint(config, route) {

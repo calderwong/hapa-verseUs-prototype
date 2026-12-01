@@ -54,3 +54,38 @@ reported input tokens,52output,zero reasoning,64506ms. This is headless attachme
 evidence, not a complete match, normal UI journey or human acceptance.
 The refusal-label correction passes16focused controller tests; an initial guard
 wrongly applied to legacy null bindings was corrected before this checkpoint.
+
+## Normal local UI attachment (source assembly)
+
+The setup selector adds **Red with permitted memory**, separate from the existing
+packet-only mode. It opens one exact opponent session, shows preparation/decision
+progress, retains the heuristic fallback and offers **Use heuristic for this match**.
+Leaving, replacing or finishing the match closes the role; close can fence a pending
+open before its owner read completes. No source body or token enters the browser.
+
+The contributor host reads one private `.data/harness-memory-owner.json` with
+`{ "url": "http://127.0.0.1:61237", "tokenFile": "/absolute/owner/operator.token" }`
+at configuration load. No file means a truthful unavailable/fallback state. The
+existing61290default stays unchanged. The desktop host uses the same route table
+and an optional `harnessMemory` entry of that shape in its existing owners.json.
+Only game-role-open/close/decision/result, cancellation and status are forwarded;
+mount packs, arbitrary role changes, author memory and write operations are absent.
+No owner service/model is started or loaded. Local browser/desktop execution and
+full human acceptance remain separate from source assembly and focused fixtures.
+
+The assembled UI passes the full check equivalent:241serial tests, seed2/80Tick
+heuristic smoke with replay verification, two isolated loopback peers with equal
+final state, and production Vite build. Peer storage is isolated; existing match
+data was preserved. Aggregate build/check artifacts44,482,560bytes under128MiB.
+Harness60d39bf is deployed on original61237 (PID3846; captureepochv31), with152
+runtime tests passed. The real5199host opens an exact Red opponent session,
+returns metadata only, reuses it idempotently, closes it and refuses later opens.
+A first checker used JSON property order for equality; a separate structural
+comparison confirmed the values. Both reports are retained by Harness.
+
+Rendered browser qualification confirmed selecting the new mode, starting Tick1,
+visible heuristic attribution when the task model is unloaded, using the heuristic
+switch and returning to setup. The owner recorded game_role_model_not_ready with
+zero model requests; the session closed at generation2. A separate one-decision
+model-ready UI qualification is underway; this checkpoint does not claim its
+result, complete match, desktop executable execution, T19/T29 or CJ acceptance.
