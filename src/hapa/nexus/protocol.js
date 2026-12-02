@@ -79,7 +79,7 @@ export function classify({ offer = null, verified = false, fetched = null, now =
   if (expect && (offer.protocol !== expect.protocol || (expect.rulesHash && offer.rulesHash !== expect.rulesHash))) return out('incompatible', 'the host plays a different protocol or rules version');
   if (offer.state === 'draining') return out('draining', offer.reason);
   if (!offer.accepting) return out(offer.reason === 'agent-not-ready' || offer.reason === 'model-not-ready' ? 'not-ready' : 'not-accepting', offer.reasonText ?? offer.reason);
-  if (!(offer.freeSlots > 0)) return out('busy', 'its one demo seat is taken; Red in your browser is free');
+  if (!(offer.freeSlots > 0)) return out('busy', 'its one demo seat is taken right now');
   if (!offer.agents?.some((a) => a.ready)) return out('not-ready', 'no admitted agent is ready');
   return out('available');
 }
