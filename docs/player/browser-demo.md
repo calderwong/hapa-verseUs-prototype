@@ -72,3 +72,26 @@ Keep is not shown in the demo: a browser cache is not a saved Music Library reco
 - The public page never calls Harbor, Mesh Avatar, Builder, the Music Library, Harness or any
   local owner route. A Silicon Nexus game reaches Calder's computer only through the narrow demo
   session service described in [the integration checkpoint](../integrations/IMPLEMENTATION_CHECKPOINT.md).
+
+## Hosting Calder's local agent (Silicon Nexus)
+
+This section is for Calder only. Visitors cannot turn hosting on.
+
+1. **Start the Versus Harness supervisor** with the agent's model already loaded in LM Studio; the host never loads a model.
+2. **Start the host:** `npm run nexus:host -- serve --tunnel`. This runs one process on 127.0.0.1:5310 plus one outbound Cloudflare quick tunnel, and publishes the host's signed address.
+3. **Offer games:** `npm run nexus:host -- offer on`. The lobby shows "Available" within about 10 seconds.
+4. **Control hosting:**
+   - `npm run nexus:host -- pause` or `resume`;
+   - `drain`, to finish the current game and take no new one;
+   - `stop`;
+   - `offer off`.
+
+   These settings persist across restarts. `status` shows the live state.
+
+Limits (in `~/.hapa-versus-nexus/policy.json`):
+- one game at a time and one model request in flight;
+- 160 model requests per game, 80 Ticks and 12 games a day;
+- 3 reservations per visitor connection per hour;
+- session records capped at 128 MiB. At the cap the host stops accepting; nothing is deleted automatically.
+
+The quick tunnel's address changes when it restarts; the page finds the new address through the signed pointer.

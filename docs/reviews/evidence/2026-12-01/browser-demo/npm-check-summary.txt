@@ -1,0 +1,13 @@
+✔ both L paths are offered, quoted alike, and checked for clearance; the short L is refused before v3_04 (11.222ms)
+✔ bots plan funded destinations in a valid order, and bot-vs-bot replays verify under both profiles (4374.436125ms)
+ℹ tests 285
+ℹ suites 0
+ℹ pass 285
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+✔ rules tests (54680 ms)
+✔ bot-versus-bot smoke match (1509 ms)
+✔ two-process peer-verified match (3384 ms)
+✔ build (660 ms)
+exit 0 after 60s

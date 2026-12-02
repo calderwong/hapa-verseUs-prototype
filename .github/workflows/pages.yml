@@ -7,7 +7,7 @@ name: Pages demo
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'fixtures/**', 'demo-media/**', 'vendor/lumina-runtime/**', 'demo.html', 'vite.demo.config.js', 'package.json', 'package-lock.json', 'tools/hapa/export-*.mjs', 'tools/hapa/check-demo-dist.mjs', '.github/workflows/pages.yml']
+    paths: ['src/**', 'fixtures/**', 'demo-media/**', 'demo-nexus.json', 'vendor/lumina-runtime/**', 'demo.html', 'vite.demo.config.js', 'package.json', 'package-lock.json', 'tools/hapa/export-*.mjs', 'tools/hapa/check-demo-dist.mjs', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read

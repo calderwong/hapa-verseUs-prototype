@@ -4,6 +4,16 @@
 records what is built, which owners it attaches to, the defaults CJ selected and what is still loose.
 CJ's acceptance is separate from technical completion and is not recorded here on his behalf.
 
+## Browser demo and Silicon Nexus agents — 1 December 2026
+
+[Implementation response](../reviews/2026-12-01-browser-demo-implementation-response.md) for the [browser-demo assignment](../reviews/2026-12-01-browser-demo-implementation-assignment.md):
+
+- **Public demo:** https://calderwong.github.io/hapa-verseUs-prototype/ (`vite.demo.config.js`, the Pages workflow, `npm run demo:build`). It bundles Red (`red-pose-art@2026-11-02.1`, web rendition) and three Echo Album recordings, and builds from the pinned engine export `vendor/lumina-runtime/` without the private fork.
+- **Nexus host:** `npm run nexus:host -- serve --tunnel` with `offer on|off`, `pause`, `drain` and `stop`. It is the authority for visitor-versus-agent games through Harness participant-game operations; the browser joins through the page's existing online seat (`src/hapa/nexus/`).
+- **Evidence so far:** one real 51-Tick game (17 accepted model decisions), plus a restart resume, a disconnect, busy and opt-out, all exercised from this Mac.
+- **Open:** a browser on a separate network, a stable endpoint and persistent supervision.
+- **Current host state:** policy off, and the host, tunnel and Harness are stopped.
+
 ## Current candidate and review — 28 November 2026
 
 [Review 23](../reviews/2026-11-28-friend-test-and-avatar-review-23.md) reviews main `29c7c1d466f94b5534fce1634f775a4df944a93f`, friend.9 code `977f14944cdb978a0ab456fc9878ddae4e72f78e`, and closes V22-01–03: readiness-aware attachment/cancellation, one local Avatar choice and exact relay-report membership. [Response 24](../reviews/2026-11-27-implementation-response-24.md) and subsequent local owner delivery are credited. [Assignment 25](../reviews/2026-11-28-next-agent-assignment-25.md) is the current handoff.
