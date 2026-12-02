@@ -11,7 +11,7 @@ export const REPO_URL = 'https://github.com/calderwong/hapa-verseUs-prototype';
 
 /** The bundled opponent's identity, in the words RED-05 requires. */
 export const RED_HEURISTIC = Object.freeze({
-  mode: 'red-heuristic', name: 'Red', controller: 'Heuristic bot', location: 'In your browser',
+  mode: 'red-heuristic', name: 'Red', controller: 'Heuristic bot', location: 'In your browser', short: 'Heuristic bot · In your browser',
   title: 'Red · Heuristic bot · Runs in your browser',
   explain: "Red's moves come from programmed tactical rules running in this page. No connection to Calder's agents is needed.",
 });
@@ -19,8 +19,13 @@ export const RED_HEURISTIC = Object.freeze({
 /** The opponent mode chip shown in the match bar for the whole match (never only at setup). */
 export function opponentChip(mode) {
   if (!mode) return null;
+  // compact in the bar (it truncates first, so Ready and the menu always stay on screen); the full
+  // identity is in the tooltip, the accessible name and Details
+  const full = `vs ${mode.name} · ${mode.controller} · ${mode.location}${mode.status ? ` · ${mode.status}` : ''}`;
   const extra = mode.status ? h('span', { class: `opp-status ${mode.statusKind ?? ''}` }, ` · ${mode.status}`) : null;
-  return h('div', { class: `opp-mode ${mode.mode}`, role: 'note', title: mode.explain ?? '' }, 'vs ', h('b', {}, mode.name), ` · ${mode.controller} · ${mode.location}`, extra, mode.details ? h('button', { class: 'linkish', 'aria-label': 'Who is playing: details', onclick: mode.details }, 'Details') : null);
+  return h('div', { class: `opp-mode ${mode.mode}`, role: 'note', 'aria-label': full, title: `${full}${mode.explain ? `\n${mode.explain}` : ''}` },
+    h('span', { class: 'opp-mode-text' }, 'vs ', h('b', {}, mode.name), ` · ${mode.short ?? `${mode.controller} · ${mode.location}`}`, extra),
+    mode.details ? h('button', { class: 'linkish', 'aria-label': 'Who is playing: details', onclick: mode.details }, 'Details') : null);
 }
 
 /** Credits for the three bundled recordings (MUS-02), as a details element. */
@@ -112,7 +117,7 @@ const NEXUS_KIND = { available: 'ok', busy: 'warn', draining: 'warn', 'not-ready
 
 /** The opponent identity for a live Nexus agent (TEL-02: avatar, agent, controller and location kept apart). */
 export function nexusMode(agent, status = 'Connected') {
-  return { mode: 'nexus-agent', name: agent.label, controller: 'Model-assisted', location: 'Local agent on Calder’s Silicon Nexus', status, statusKind: '',
+  return { mode: 'nexus-agent', name: agent.label, controller: 'Model-assisted', location: 'Local agent on Calder’s Silicon Nexus', short: 'Model-assisted · Silicon Nexus', status, statusKind: '',
     explain: `${agent.label} runs on Calder's computer. Its local model chooses among legal destinations and counter/pass; the heuristic bot plays funding, cards, formations and every fallback.` };
 }
 

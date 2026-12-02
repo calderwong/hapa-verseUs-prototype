@@ -586,9 +586,16 @@ export class VersusApp {
       // online: the local music surface without an Avatar; the opponent is the actual remote person
       const humanSeat = this.onlineMatch.seat, remoteSeat = other(humanSeat);
       const songIds = this._tableChoice?.songIds ?? [];
-      this.table = new Table({ world: this.el.world, scene: { root: this.view.root, board: { w: this.view.w, h: this.view.h, S: MEMBER_S } }, sessionId: this.session.manifest.matchId, epoch: gen, avatarSeat: remoteSeat, humanSeat, avatarId: null, opponentLabel: this.onlineMatch.opponentLabel, songIds,
-        controller: { kind: 'remote', revision: 'remote', label: 'a remote player' }, partyLabel: (id) => spokenParty(this.state, id), onLayout: () => this._syncFreeSpace(), onPanel: (which) => this._onePanel(which) });
+      // a Silicon Nexus agent is not a stranger: its avatar (Red) sits across the table, shown by the
+      // bundled renderer; the moves come from the host's model-assisted agent (labelled as such)
+      const agent = IS_DEMO ? this.nexusTelemetry?.agent : null;
+      const figure = agent?.avatarId === 'red-reaper' ? 'red-reaper' : null;
+      this.table = new Table({ world: this.el.world, scene: { root: this.view.root, board: { w: this.view.w, h: this.view.h, S: MEMBER_S } }, sessionId: this.session.manifest.matchId, epoch: gen, avatarSeat: remoteSeat, humanSeat, avatarId: figure, opponentLabel: this.onlineMatch.opponentLabel, songIds,
+        controller: figure ? { kind: 'model-assisted', revision: agent.controller?.adapter ?? 'model-assisted', label: `${agent.label}, a local agent on Calder's Silicon Nexus: its local model chooses legal destinations and counter/pass, and the heuristic bot plays the rest` } : { kind: 'remote', revision: 'remote', label: 'a remote player' },
+        partyLabel: (id) => spokenParty(this.state, id), onLayout: () => this._syncFreeSpace(), onPanel: (which) => this._onePanel(which),
+        ...(figure ? { onRendering: () => { if (gen === this.generation && this.cam?.atHome) this.cam._refit?.(); }, light: () => this.scenery?.practicals?.() ?? null } : {}) });
       this.table.start().catch((err) => console.warn('[versus] music unavailable', err));
+      if (figure && this.cam) { this.cam.homeExtras = () => this.table?.homePoints() ?? []; this.cam.home(); }
       return;
     }
     if (this.session.fixture) return; // diagnostic fixtures start no music

@@ -8,6 +8,12 @@
 .demo-foot { margin-top: 10px; text-align: center; }
 .nexus-panel { margin-top: 10px; }
 .opp-mode { padding: 2px 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .22); font-size: 0.82rem; white-space: nowrap; }
+/* the identity chip gives way first: Ready, Orders and the menu must never be pushed off screen */
+#matchbar .opp-mode { flex: 0 1 auto; min-width: 72px; max-width: 34vw; display: flex; align-items: center; gap: 4px; overflow: hidden; }
+#matchbar .opp-mode .opp-mode-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#matchbar .opp-mode button.linkish { flex: none; }
+body.demo #matchbar .online-opp { display: none; } /* the chip names the opponent and its connection */
+@media (max-width: 1000px) { #matchbar .active { display: none; } #matchbar .opp-mode { max-width: 26vw; } }
 .opp-mode b { font-weight: 700; }
 .opp-mode.nexus-agent { border-color: #6fd29a; }
 .opp-mode .opp-status.warn { color: #f0b35a; }
