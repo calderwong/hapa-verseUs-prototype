@@ -310,13 +310,13 @@ export class VersusApp {
     this._overlayDismiss = false;
     this.el.overlay.replaceChildren(demoSetup(this, { nexus: this.nexusApi() }));
     this.el.overlay.hidden = false;
-    this.el.overlay.querySelector('[data-autofocus]')?.focus();
+    this.el.overlay.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
   }
 
   /** The lobby's Silicon Nexus panel (only when this build pins a Nexus host). */
   nexusApi() {
     if (!NEXUS_CONFIG) return null;
-    return { status: () => nexusStatus(), reserve: (endpoint, agentId) => nexusReserve(endpoint, agentId), saved: () => nexusSaved() };
+    return { status: () => nexusStatus(), reserve: (endpoint, agentId, credit) => nexusReserve(endpoint, agentId, credit), saved: () => nexusSaved() };
   }
 
   /**
@@ -332,6 +332,7 @@ export class VersusApp {
     this.nexusTelemetry = new NexusTelemetry(this, host, res.agent);
     const snap = await this.online.call('match.get');
     this.nexusTelemetry.agent = snap.agent ?? res.agent;
+    this.nexusTelemetry.testerCredit = snap.testerCredit ?? null;
     this.nexusTelemetry.timing = snap.telemetry ?? null;
     this.nexusTelemetry.baseline = snap.counts ?? null; // decisions made before this page joined (a resume)
     if (snap.status === 'complete' && snap.result?.counts) this.nexusTelemetry.hostCounts = snap.result.counts;

@@ -55,8 +55,8 @@ async function readNexusStatus(cfg = NEXUS_CONFIG) {
 }
 
 /** Reserve a game slot for an agent (the host re-checks policy, readiness and capacity atomically). */
-export async function reserve(endpoint, agentId) {
-  const r = await fetch(`${endpoint}/v1/reserve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ agentId, protocol: NEXUS_PROTOCOL, rulesHash: rulesHash() }), signal: timeout(10000) });
+export async function reserve(endpoint, agentId, { testerEmail = null, testerNotice = null } = {}) {
+  const r = await fetch(`${endpoint}/v1/reserve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ agentId, protocol: NEXUS_PROTOCOL, rulesHash: rulesHash(), ...(testerEmail ? { testerEmail, testerNotice } : {}) }), signal: timeout(10000) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(Error(j.error ?? `reservation ${r.status}`), { reason: j.reason ?? null, status: r.status });
   return { ...j, endpoint };

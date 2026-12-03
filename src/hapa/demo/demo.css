@@ -69,3 +69,7 @@ body.demo { --demo-header-height: 78px; }
 .demo-avatar-option img { grid-column: 1 / -1; object-fit: contain; background: #1b2632; border-radius: 6px; }
 .demo-avatar-option:has(input:checked) { border-color: #e8c46a; background: #e8c46a12; }
 .demo-avatar-option b { justify-self: start; }
+
+.tester-credit { margin: .7rem 0; padding: .7rem; border: 1px solid #52606b; border-radius: .4rem; }
+.tester-credit legend { padding: 0 .3rem; font-weight: bold; }
+.tester-credit input[type=email] { display: block; width: 100%; margin: .3rem 0; box-sizing: border-box; }

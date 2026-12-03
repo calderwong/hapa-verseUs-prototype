@@ -24,6 +24,20 @@ Thor and Leo's five runtime images each use WebP renditions at original dimensio
 source digests and transforms are recorded in `demo-media/MANIFEST.json`. Reference art is excluded.
 There is no live voice in this demo. Resuming a Nexus game retains its original avatar.
 
+## Optional tester credit
+
+For a Silicon Nexus game, you may enter an email under **Email capture · optional tester credit**.
+Starting the game attaches that unverified email privately to its Hypercore replay so Calder can
+recognize testing contributions later. Leave it blank to play anonymously. This is not a mailing
+list signup and does not publish your email or grant permission to publish it as your credit name.
+Browser-only heuristic games do not submit this field.
+
+**Remember on this browser** saves a first-party cookie for 180 days, scoped to this prototype.
+Uncheck it to play without remembering the email; **Forget saved email** clears it immediately.
+Previously submitted replay records remain unchanged. Cookies may be blocked or cleared by your
+browser. Resuming a game keeps that game's original credit choice; edits apply to new games.
+Your email is excluded from public game activity, the model and ordinary replay downloads.
+
 ## Shared Nexus activity and response time
 
 The fixed header shows **Nexus · active games / 8 · queued decisions**. Open it to see anonymous

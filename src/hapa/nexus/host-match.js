@@ -345,6 +345,7 @@ export class NexusMatch {
   record() {
     const cur = this.current;
     return { schema: 'hapa.versus.nexus-match/1', matchId: this.matchId, epoch: this.epoch, seed: this.session.manifest.randomStream?.seed ?? null, status: this.status, result: this.result ?? null,
+      replayBase: { schemaVersion: 1, kind: 'hapa-versus-replay', manifest: this.session.manifest, initialFingerprint: this.session.replay.initialFingerprint }, agentInfo: this.agentInfo,
       history: this.history, decisions: this.decisions, calls: this.calls, botRng: this.agent.bot.rng, inflight: this.inflight ?? null, queued: this.queued ?? null,
       current: cur ? { count: cur.count, plans: cur.plans, ready: cur.ready, locked: cur.locked, choices: cur.choices } : null, savedAt: new Date(this.now()).toISOString() };
   }

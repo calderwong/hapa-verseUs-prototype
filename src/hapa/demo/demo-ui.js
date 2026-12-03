@@ -6,6 +6,8 @@
 import { h } from '../presentation/dom.js';
 import { BUILD, assetUrl } from './surface.js';
 import { DEMO_AVATARS, demoAvatar, heuristicMode } from './avatars.js';
+import { normalizeTesterEmail, TESTER_CREDIT_NOTICE } from '../nexus/tester-credit.js';
+import { readTesterCookie, rememberTesterEmail } from './tester-cookie.js';
 import { bundledPlaylist } from './bundled-music.js';
 
 export const REPO_URL = 'https://github.com/calderwong/hapa-verseUs-prototype';
@@ -54,6 +56,15 @@ export function demoSetup(app, { nexus = null } = {}) {
   const start = h('button', { class: 'primary', 'data-autofocus': true, onclick: () => go() }, 'Start match');
   const note = h('p', { class: 'small', role: 'status' });
   const resume = h('span');
+  const email = h('input', { type: 'email', id: 'tester-email', maxlength: 254, autocomplete: 'email', placeholder: 'you@example.com', value: readTesterCookie(), 'aria-describedby': 'tester-credit-notice' });
+  const remember = h('input', { type: 'checkbox', checked: true, 'aria-label': 'Remember my email on this browser', onchange: () => { if (!remember.checked) rememberTesterEmail('', false); } });
+  const cookieStatus = h('span', { class: 'small', role: 'status' });
+  const credit = h('fieldset', { class: 'tester-credit' }, h('legend', {}, 'Email capture · optional tester credit'),
+    h('label', { for: 'tester-email' }, 'Email (optional)'), email,
+    h('p', { id: 'tester-credit-notice', class: 'small dim' }, 'For Silicon Nexus games only. By providing your email and starting a game, you let Calder keep it privately with that game’s replay to recognize your testing contributions later. It is not a verified identity, mailing-list signup or public credit. Leave blank to play anonymously.'),
+    h('div', { class: 'row small' }, h('label', { class: 'inline' }, remember, ' Remember on this browser for 180 days'),
+      h('button', { type: 'button', class: 'linkish', onclick: () => { email.value = ''; rememberTesterEmail('', false); cookieStatus.textContent = 'Forgotten on this browser. Previously submitted game records are unchanged.'; } }, 'Forget saved email')), cookieStatus);
+
   const portraits = DEMO_AVATARS.map((a) => h('label', { class: 'demo-avatar-option' },
     h('input', { type: 'radio', name: 'demo-avatar', value: a.id, checked: a.id === avatarId, 'aria-label': `Play against ${a.name}`, onchange: () => {
       avatarId = a.id; try { localStorage.setItem('hapa-versus.demo.avatar', avatarId); } catch { /* optional */ } draw();
@@ -63,6 +74,7 @@ export function demoSetup(app, { nexus = null } = {}) {
     const available = st?.state === 'available' && !!offered;
     nexusRadio.disabled = !available;
     if (!available && choice === 'nexus') choice = 'stock';
+    email.disabled = choice !== 'nexus'; remember.disabled = choice !== 'nexus';
     nexusRadio.checked = choice === 'nexus'; stockRadio.checked = choice === 'stock';
     stockName.textContent = `${a.name} · Stock bot`; nexusName.textContent = `${a.name} · Silicon Nexus`;
     nexusStatus.textContent = !st ? 'Checking…' : available ? 'Available now' : st.state === 'available' ? `${a.name} is not currently offered` : st.text;
@@ -85,8 +97,13 @@ export function demoSetup(app, { nexus = null } = {}) {
   const go = async () => {
     const a = selected(), opts = { guided: guide.checked, avatarId: a.id };
     if (choice !== 'nexus') return app.startDemoMatch(opts);
+    let testerEmail;
+    try { testerEmail = normalizeTesterEmail(email.value); if (!email.reportValidity()) return; }
+    catch (e) { note.textContent = e.message; email.focus(); return; }
+    try { const saved = rememberTesterEmail(testerEmail, remember.checked); if (testerEmail && remember.checked && !saved) cookieStatus.textContent = 'This browser did not retain the cookie. Your email can still be attached to this game.'; }
+    catch { cookieStatus.textContent = 'Cookie storage is unavailable; your email can still be attached to this game.'; }
     start.disabled = true; note.textContent = `Reserving a game with ${a.name} on Silicon Nexus…`;
-    try { await app.startNexusMatch(await nexus.reserve(st.endpoint, a.agentId), opts); }
+    try { await app.startNexusMatch(await nexus.reserve(st.endpoint, a.agentId, testerEmail ? { testerEmail, testerNotice: TESTER_CREDIT_NOTICE } : {}), opts); }
     catch (err) { app.startDemoMatch({ ...opts, notice: `${a.name} on Silicon Nexus is unavailable (${err.message}). Playing ${a.name}’s stock bot in your browser instead.` }); }
   };
   draw(); refresh();
@@ -102,6 +119,7 @@ export function demoSetup(app, { nexus = null } = {}) {
         h('label', { class: 'choice-row' }, nexusRadio, h('span', {}, nexusName, ' · model-assisted · ', nexusStatus, why)),
         h('label', { class: 'choice-row' }, stockRadio, h('span', {}, stockName, ' · heuristic · runs in your browser · always available', h('span', { class: 'small dim block' }, 'Programmed tactical rules; no connection to Silicon Nexus needed.')))),
       h('p', { class: 'small dim' }, 'On Silicon Nexus, the local model chooses legal movement and counter options. The stock bot handles the rest and any model failure, always labelled. The avatar choice changes the figure and name, not the model or tactical policy.'),
+      credit,
       h('div', { class: 'row' }, start, resume, h('label', { class: 'inline small' }, guide, ' Guide my first turn')), note,
       h('p', { class: 'small dim' }, 'You play seat A (the near side). A match takes 15–30 minutes.')),
     creditsBlock(),
@@ -256,7 +274,7 @@ export class NexusTelemetry {
       h('dl', { class: 'small nexus-details' },
         ...[['Agent', `${a.label} · ${a.id}`], ['Participant', `${a.participant?.id} @ ${a.participant?.revision}`], ['Controller', `${a.controller?.kind ?? 'model-assisted'} · ${a.controller?.adapter ?? ''} + ${a.controller?.heuristic ?? ''}`],
           ['The model chooses', (a.controller?.model ?? []).join('; ')], ['The heuristic plays', (a.controller?.heuristic_controls ?? []).join('; ')], ['Model', a.model ? `${a.model.model ?? ''} (${a.model.kind ?? ''})` : 'not reported'],
-          ['Runs on', 'Calder’s Silicon Nexus (host-attested)'], ['Connection', `${this.status} · last host event ${Math.round((Date.now() - this.lastHeartbeat) / 1000)} s ago`],
+          ['Runs on', 'Calder’s Silicon Nexus (host-attested)'], ['Tester credit', this.testerCredit?.captured ? 'Your optional email is saved privately with this game’s Hypercore replay.' : 'No email attached to this game.'], ['Connection', `${this.status} · last host event ${Math.round((Date.now() - this.lastHeartbeat) / 1000)} s ago`],
           ['Decisions', `model ${c.model} of ${c.eligible} model opportunities · heuristic fallback ${c.fallback} · heuristic (no model choice) ${c.heuristic} · rule-forced ${c.forced}`],
           ['Response latency', latencyText(this.timing?.latency)], ['Queue / model time', latencyParts(this.timing?.latency?.last)],
           ['Fallback reasons', Object.entries(c.reasons).map(([k, n]) => `${k} × ${n}`).join(', ') || 'none'], ['Last decision', last ? `Tick ${last.count}: ${last.producer}${last.elapsedMs != null ? ` in ${(last.elapsedMs / 1000).toFixed(1)} s` : ''}${last.summary ? ` — “${last.summary}”` : ''}` : 'none yet']]

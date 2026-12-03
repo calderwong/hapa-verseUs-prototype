@@ -34,6 +34,8 @@ import { createHash, randomBytes, webcrypto } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, renameSync, chmodSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
+import { testerCredit } from '../../src/hapa/nexus/tester-credit.js';
+import { NexusReplayArchive, directoryBytes, NEXUS_STORAGE_CAP } from '../../src/hapa/nexus/replay-archive.js';
 import { DecisionQueue } from '../../src/hapa/nexus/decision-queue.js';
 import { NexusMatch } from '../../src/hapa/nexus/host-match.js';
 import { bindAgent, NEXUS_AGENTS } from '../../src/hapa/nexus/agent-binding.js';
@@ -51,7 +53,7 @@ const HARNESS_URL = process.env.HAPA_HARNESS_URL ?? 'http://127.0.0.1:61290';
 const HARNESS_STATE = resolve(process.env.HAPA_HARNESS_VERSUS_STATE ?? join(homedir(), '.hapa-harness-versus'));
 const LMSTUDIO = process.env.HAPA_LMSTUDIO_URL ?? 'http://127.0.0.1:1234';
 const ORIGINS = new Set(['https://calderwong.github.io', 'http://127.0.0.1:5201', 'http://localhost:5201', ...(process.env.HAPA_NEXUS_ORIGINS ?? '').split(',').filter(Boolean)]);
-const STORAGE_CAP = 128 * 1024 * 1024, BODY_MAX = 64 * 1024, ABANDON_MS = 15 * 60_000, RESERVE_MS = 60_000;
+const STORAGE_CAP = NEXUS_STORAGE_CAP, BODY_MAX = 64 * 1024, ABANDON_MS = 15 * 60_000, RESERVE_MS = 60_000;
 const DEFAULT_POLICY = { schema: 'hapa.versus.nexus-policy/1', offer: false, state: 'accepting', agents: ['red-local', 'thor-local', 'leo-local'], maxGames: 8, maxModelInFlight: 1, decisionCallsPerGame: 160, ticksPerGame: 80,
   deadlines: { plan: 60000, response: 30000 }, perVisitorReservationsPerHour: 3, windows: null, fallback: 'heuristic per decision (enabled)' };
 
@@ -113,14 +115,17 @@ async function checkReady() {
   } catch (e) { ready = { at: Date.now(), ok: false, reason: 'agent-not-ready', text: `the local model owner is not answering (${e.code ?? e.message})` }; }
 }
 
+const archive = await new NexusReplayArchive(join(DIR, 'replays'), { usedBytes: () => directoryBytes(DIR) }).open();
+let persistenceError = null;
 const reservations = new Map(); // sessionId → { token, visitor, agentId, createdAt, expiresAt, match, lastSeen }
 const visitorLog = new Map(); // visitor key → [timestamps]
 const day = { date: new Date().toISOString().slice(0, 10), games: 0 };
 const activeGames = () => [...reservations.values()].filter((r) => (!r.match && r.expiresAt > Date.now()) || r.match?.status === 'active').length + recoverable.size; // a resumable game keeps its seat
-function storageBytes() { let n = 0; for (const f of readdirSync(join(DIR, 'sessions'))) n += statSync(join(DIR, 'sessions', f)).size; return n; }
+function storageBytes() { return directoryBytes(DIR); }
 
 function decision() {
   const p = policy(), used = storageBytes();
+  if (archive.error || persistenceError) return { accepting: false, state: 'accepting', reason: 'storage', reasonText: 'The replay archive needs attention; new games are held.' };
   if (!p.offer) return { accepting: false, state: 'off', reason: 'host-off', reasonText: 'Calder has not turned on demo games' };
   if (p.state === 'stopped') return { accepting: false, state: 'stopped', reason: 'host-stopped', reasonText: 'demo hosting is stopped' };
   if (p.state === 'paused') return { accepting: false, state: 'paused', reason: 'host-paused', reasonText: 'demo hosting is paused' };
@@ -180,7 +185,7 @@ function recoverMatch(rec, auth) {
   if (!ready.ok) throw Object.assign(Error('the local agent is not ready yet; try resuming again shortly'), { status: 503 });
   const b = bindAgent(NEXUS_AGENTS[rec.agentId], ready.status, p.deadlines);
   if (!b) throw Object.assign(Error('the agent binding changed; this game cannot resume'), { status: 409 });
-  const r = { id: rec.matchId, token: auth, visitor: rec.visitor, agentId: rec.agentId, createdAt: Date.now(), expiresAt: 0, lastSeen: Date.now(), match: null };
+  const r = { id: rec.matchId, token: auth, visitor: rec.visitor, agentId: rec.agentId, tester: rec.tester ?? null, createdAt: Date.now(), expiresAt: 0, lastSeen: Date.now(), match: null };
   r.match = new NexusMatch({ matchId: rec.matchId, seed: rec.seed, profile: profileById(DEMO_PROFILE_ID), catalog: CATALOG, agent: b.agent, harness, slot: slots, agentInfo: b.info,
     deadlines: p.deadlines, limits: { ticks: p.ticksPerGame, decisionCalls: p.decisionCallsPerGame }, save: saver(r), recovered: rec });
   r.match.on((e) => { if (e.kind === 'complete' || e.kind === 'disputed') log(`match ${r.id} ${e.kind}: ${JSON.stringify(e.result?.outcome ?? e.reason)} · ${JSON.stringify(e.result?.counts ?? {})}`); });
@@ -189,7 +194,26 @@ function recoverMatch(rec, auth) {
   log(`match ${r.id} resumed after a host restart at Tick ${r.match.state.tick} (epoch ${r.match.epoch}; nothing re-sent)`);
   return r;
 }
-const saver = (r) => (rec) => writeJson(join(DIR, 'sessions', `${r.id}.json`), { ...rec, lastSeenAt: new Date(r.lastSeen).toISOString(), visitor: r.visitor, agentId: r.agentId, tokenHash: sha(r.token) });
+const saver = (r) => (rec) => {
+  const record = { ...rec, tester: r.tester ?? null, lastSeenAt: new Date(r.lastSeen).toISOString(), visitor: r.visitor, agentId: r.agentId, tokenHash: sha(r.token) };
+  try {
+    const bytes = Buffer.byteLength(JSON.stringify(record));
+    if (bytes > 2 * 1024 * 1024 || storageBytes() + bytes + 1024 * 1024 > STORAGE_CAP) throw Error('Nexus session storage limit reached');
+    writeJson(join(DIR, 'sessions', `${r.id}.json`), record); // durable outbox before any async archive work
+    archive.enqueue(record);
+  } catch (e) { persistenceError = e; throw e; }
+};
+async function flushArchive() {
+  if (persistenceError) throw Object.assign(Error('The game replay could not be saved. Please try again later.'), { status: 503 });
+  try { await archive.flush(); } catch { throw Object.assign(Error('The game replay archive could not be saved. Please try again later.'), { status: 503 }); }
+}
+// Only records produced with replayBase are eligible. Older JSON games stay untouched; a resumed
+// old game supplies its manifest through the normal owner replay path, with no invented email.
+for (const f of readdirSync(join(DIR, 'sessions'))) {
+  const r = readJson(join(DIR, 'sessions', f), null);
+  if (r?.replayBase) { archive.enqueue(r); await flushArchive(); }
+}
+
 
 function startMatch(r) {
   const p = policy();
@@ -219,6 +243,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/v1/reserve') {
       if (req.headers['content-type'] !== 'application/json') return send(req, res, 415, { error: 'json only' });
       const b = await body(req);
+      const credit = testerCredit(b.testerEmail, b.testerNotice);
       const d = decision(), p = policy();
       if (!d.accepting) return send(req, res, 503, { error: d.reasonText, reason: d.reason });
       if (!p.agents.includes(b.agentId) || !NEXUS_AGENTS[b.agentId]) return send(req, res, 400, { error: 'that agent is not offered' });
@@ -227,7 +252,7 @@ const server = createServer(async (req, res) => {
       // atomic: the check and the insert happen in one synchronous turn
       if (activeGames() >= p.maxGames) return send(req, res, 409, { error: 'busy: all game slots are occupied', reason: 'busy' });
       const id = `nx-${randomBytes(12).toString('hex')}`;
-      const r = { id, token: randomBytes(32).toString('base64url'), visitor: vk, agentId: b.agentId, createdAt: Date.now(), expiresAt: Date.now() + RESERVE_MS, lastSeen: Date.now(), match: null };
+      const r = { id, token: randomBytes(32).toString('base64url'), visitor: vk, agentId: b.agentId, tester: credit, createdAt: Date.now(), expiresAt: Date.now() + RESERVE_MS, lastSeen: Date.now(), match: null };
       reservations.set(id, r);
       log(`reservation ${id} for visitor ${vk}`);
       return send(req, res, 200, { sessionId: id, token: r.token, expiresAt: new Date(r.expiresAt).toISOString(), hostEpoch, agent: publicAgent({ ...NEXUS_AGENTS[b.agentId], controller: ready.binding?.controller, model: ready.binding?.model, ready: true }), fallback: p.fallback, graceMs: RECONNECT_GRACE_MS });
@@ -258,6 +283,8 @@ const server = createServer(async (req, res) => {
         const mt = r.match;
         const out = b.op === 'match.get' ? mt.snapshot() : b.op === 'match.draft' ? mt.draft(b.args ?? {}) : b.op === 'match.ready' ? mt.ready(b.args ?? {}) : b.op === 'match.choice' ? mt.choice(b.args ?? {}) : b.op === 'match.leave' ? mt.leave() : null;
         if (out === null) return send(req, res, 400, { error: 'unknown operation' });
+        await flushArchive();
+        if (b.op === 'match.get') out.testerCredit = { captured: !!r.tester, saved: !!archive.reference(r.id) };
         return send(req, res, 200, { result: out });
       }
     }
@@ -321,7 +348,7 @@ function heartbeat() {
 }
 
 let shuttingDown = false;
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { shuttingDown = true; log('stopping'); for (const r of reservations.values()) { r.match?._persist(); if (r.match) r.match.suspending = true; } slots.close(); tunnel.child?.kill(); server.close(); setTimeout(() => process.exit(0), 500); });
+for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, () => { shuttingDown = true; log('stopping'); for (const r of reservations.values()) { r.match?._persist(); if (r.match) r.match.suspending = true; } slots.close(); tunnel.child?.kill(); server.close(); const deadline = setTimeout(() => process.exit(1), 5000); archive.close().then(() => { clearTimeout(deadline); process.exit(0); }, () => process.exit(1)); });
 await checkReady();
 server.listen(PORT, '127.0.0.1', () => { log(`listening on 127.0.0.1:${PORT} (host ${hostId}, epoch ${hostEpoch}, policy offer=${policy().offer} state=${policy().state}, owner ${ready.ok ? 'ready' : ready.reason})`); heartbeat(); startTunnel(); });
 setInterval(heartbeat, HEARTBEAT_MS);
