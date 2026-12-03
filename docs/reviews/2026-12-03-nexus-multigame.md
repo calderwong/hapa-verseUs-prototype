@@ -8,7 +8,7 @@ The fixed public header shows anonymous active games, Tick, queue position and m
 
 ## Recovery and bounds
 
-Source rollback is the pre-change Git revision ae12338. Runtime policy/session rollback must be captured once before replacement. Queued work is saved before waiting; request identity is saved before dispatch. A queued decision resumes with its original wait age and packet, while an already-dispatched decision is looked up by its original request identity and never automatically sent again. Each active match preserves its existing accepted plans/history. A restarted host holds resumable seats for 15 minutes after startup, including games with an older last move. Resuming remains credential-bound.
+Source rollback is the pre-change Git revision ae12338. Runtime policy/session rollback must be captured once before replacement. Queued work is saved before waiting; request identity is saved before dispatch. A queued decision resumes with its original wait age and packet, while an already-dispatched decision is looked up by its original request identity and never automatically sent again. Each active match preserves its existing accepted plans/history. The heartbeat persists observed browser presence separately from last move time. Recently connected games survive a restart even when their last move is old; unresumed expired records cannot repeatedly reclaim slots after later restarts. A restarted host holds eligible resumable seats for up to 15 minutes. Resuming remains credential-bound.
 
 No media copies or new database. Existing session records retain their 128 MiB admission budget, including the existing lack of a strict per-write global quota (not claimed repaired here). The queue holds at most eight existing match packets in memory; projected public status is at most eight fixed-field rows; latency derives from the last 32 retained decision receipts without copying history. Existing browser diagnostic rings stay at 64 entries. Source staging under the task workspace is below 2 MiB; test logs below 2 MiB. One coherent pre-replacement state backup, capped at 16 MiB, is retained locally for this small game owner; no backup of media/weights. No cleanup of historical records is authorized.
 
@@ -17,3 +17,19 @@ Process graph remains one existing host → one cloudflared child, no GUI launch
 ## Qualification and deployment
 
 Focused queue/match/transport tests passed (23). The integrated `npm run check` passed, including the rules suite, bot smoke, peer-agreed match and production build. Public demo build and asset-closure check passed (27.9 MiB, 75 approved media files). The actual preview header and activity panel were visually checked. Pending: public deployment and actual simultaneous browser/host journey. Do not equate a fixture model with local-model evidence. Running-host replacement and policy migration are separate from source publication.
+
+
+## Live delivery evidence
+
+Feature commit `0453b7c` deployed successfully in Pages run `47220589606`. One controlled host replacement stopped old host PID 22070 and its tunnel PID 22134, verified all 11 files in one private rollback generation, retained the existing key and game records, and set eight game slots with the daily policy key removed. The local owner was ready with `qwen/qwen3.8-27b`. The existing public game automatically reconnected and was then refreshed/resumed with the standing user authorization; Tick 1 and Orders A 0 / B 4 remained intact. No moves were submitted in the user's game.
+
+A bounded real-model check started two additional games concurrently, then observed one running decision and one queued decision alongside the user's existing game. Both decisions were admitted as model-produced, one request each, zero fallbacks:
+
+| Verification game | Queue wait | Model service | Total response |
+| --- | ---: | ---: | ---: |
+| First | 1 ms | 5,668 ms | 5,681 ms |
+| Second | 5,665 ms | 5,531 ms | 11,211 ms |
+
+The public Chrome page displayed **3/8 games · 1 queued**, then all three anonymous rows with their measured response totals. The original game's earlier 5.8 s total remained visible with queue/model breakdown explicitly unknown. The activity panel was closed to leave the board playable. Test games use a two-minute maximum display hold and then leave as unfinished; they never commit a human move. These measurements prove FIFO service for two concurrent real requests, not eight-game throughput or a maximum-hardware-capacity benchmark.
+
+After qualification, a narrow recovery follow-up persists actual browser presence so long thinking periods do not make an active game ineligible at restart; historical expired active records retain the original 15-minute exclusion. This is source/host lifecycle only; the already-qualified browser behavior is unchanged. Final source/restart receipt and cleanup outcome are appended below.

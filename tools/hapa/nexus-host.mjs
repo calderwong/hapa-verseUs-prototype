@@ -154,7 +154,7 @@ const sha = (v) => createHash('sha256').update(v).digest('hex');
 // saved active sessions from before a restart: resumable only with their original token (NEX-11)
 const recoverable = new Map();
 const recoveryExpiresAt = Date.now() + ABANDON_MS;
-for (const f of readdirSync(join(DIR, 'sessions'))) { const rec = readJson(join(DIR, 'sessions', f), null); if (rec?.status === 'active' && rec.tokenHash && rec.seed) recoverable.set(rec.matchId, rec); }
+for (const f of readdirSync(join(DIR, 'sessions'))) { const rec = readJson(join(DIR, 'sessions', f), null); if (rec?.status === 'active' && rec.tokenHash && rec.seed && Date.parse(rec.lastSeenAt ?? rec.savedAt) > Date.now() - ABANDON_MS) recoverable.set(rec.matchId, rec); }
 // Aggregate activity is public; credentials, visitor identity, moves and prompts never are.
 function activity() {
   const games = [...reservations.values()].filter((r) => r.match?.status === 'active' || (!r.match && r.expiresAt > Date.now())).map((r) => {
@@ -189,7 +189,7 @@ function recoverMatch(rec, auth) {
   log(`match ${r.id} resumed after a host restart at Tick ${r.match.state.tick} (epoch ${r.match.epoch}; nothing re-sent)`);
   return r;
 }
-const saver = (r) => (rec) => writeJson(join(DIR, 'sessions', `${r.id}.json`), { ...rec, visitor: r.visitor, agentId: r.agentId, tokenHash: sha(r.token) });
+const saver = (r) => (rec) => writeJson(join(DIR, 'sessions', `${r.id}.json`), { ...rec, lastSeenAt: new Date(r.lastSeen).toISOString(), visitor: r.visitor, agentId: r.agentId, tokenHash: sha(r.token) });
 
 function startMatch(r) {
   const p = policy();
@@ -302,6 +302,8 @@ function heartbeat() {
     const mt = r.match;
     if (!mt) continue;
     if (mt.status !== 'active') { if (now - r.lastSeen > ABANDON_MS) reservations.delete(id); continue; }
+    // Persist observed presence separately from last move time: active thinking games survive a restart.
+    mt._persist();
     const idle = now - r.lastSeen;
     if (idle > ABANDON_MS) { mt.leave(); log(`match ${id}: no visitor for 15 min; unfinished (abandoned, not a concession)`); }
     else {

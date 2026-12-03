@@ -21,6 +21,23 @@ and camera gestures have no touch equivalents).
   Any heuristic fallback is shown with its reason. When nothing is offered, Red in your browser is
   always available.
 
+## Shared Nexus activity and response time
+
+The fixed header shows **Nexus · active games / 8 · queued decisions**. Open it to see anonymous
+simultaneous games, their Tick, and whether Red is thinking or waiting in the queue. This panel is
+available in the lobby and during both local and Nexus games; it does not expose other players' moves.
+
+Up to eight Nexus games share one model worker. Decisions wait in arrival order instead of falling
+back merely because another game is using the model. There is no daily game cap. A queue wait is
+bounded at ten minutes; model timeouts and failures still produce an explicitly labelled fallback.
+
+During your Nexus game, the header shows your last response's total time, queue wait and model-service
+time. **Details** and the shared activity panel include median and p95 over up to 32 recent model
+requests. These are observed timings, not estimated completion times. Older decisions can have a
+known total with unknown queue/model components. **Details → Connection diagnostics** separately
+shows HTTP and connection failures. Refreshing the page and choosing **Resume my Silicon Nexus game**
+retains the same host game.
+
 ## Controls
 
 | Input | Action |
@@ -82,15 +99,15 @@ This section is for Calder only. Visitors cannot turn hosting on.
 3. **Offer games:** `npm run nexus:host -- offer on`. The lobby shows "Available" within about 10 seconds.
 4. **Control hosting:**
    - `npm run nexus:host -- pause` or `resume`;
-   - `drain`, to finish the current game and take no new one;
+   - `drain`, to finish current games and take no new ones;
    - `stop`;
    - `offer off`.
 
    These settings persist across restarts. `status` shows the live state.
 
 Limits (in `~/.hapa-versus-nexus/policy.json`):
-- one game at a time and one model request in flight;
-- 160 model requests per game, 80 Ticks and 12 games a day;
+- up to eight games at a time, with one model request in flight and a FIFO decision queue;
+- 160 model requests per game, 80 Ticks, and no daily game cap;
 - 3 reservations per visitor connection per hour;
 - session records capped at 128 MiB. At the cap the host stops accepting; nothing is deleted automatically.
 
