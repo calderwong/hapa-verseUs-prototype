@@ -16,7 +16,7 @@ Process graph remains one existing host → one cloudflared child, no GUI launch
 
 ## Qualification and deployment
 
-Focused queue/match/transport tests passed (23). The integrated `npm run check` passed, including the rules suite, bot smoke, peer-agreed match and production build. Public demo build and asset-closure check passed (27.9 MiB, 75 approved media files). The actual preview header and activity panel were visually checked. Pending: public deployment and actual simultaneous browser/host journey. Do not equate a fixture model with local-model evidence. Running-host replacement and policy migration are separate from source publication.
+Focused queue/match/transport tests passed (23). The integrated `npm run check` passed, including the rules suite, bot smoke, peer-agreed match and production build. Public demo build and asset-closure check passed (27.9 MiB, 75 approved media files). The actual preview header and activity panel were visually checked. Public deployment and the actual simultaneous browser/host journey are recorded below. Do not equate a fixture model with local-model evidence. Running-host replacement and policy migration are separate from source publication.
 
 
 ## Live delivery evidence
@@ -33,3 +33,12 @@ A bounded real-model check started two additional games concurrently, then obser
 The public Chrome page displayed **3/8 games · 1 queued**, then all three anonymous rows with their measured response totals. The original game's earlier 5.8 s total remained visible with queue/model breakdown explicitly unknown. The activity panel was closed to leave the board playable. Test games use a two-minute maximum display hold and then leave as unfinished; they never commit a human move. These measurements prove FIFO service for two concurrent real requests, not eight-game throughput or a maximum-hardware-capacity benchmark.
 
 After qualification, a narrow recovery follow-up persists actual browser presence so long thinking periods do not make an active game ineligible at restart; historical expired active records retain the original 15-minute exclusion. This is source/host lifecycle only; the already-qualified browser behavior is unchanged. Final source/restart receipt and cleanup outcome are appended below.
+
+
+## Final operating state
+
+The recovery follow-up is committed at `984270a` and loaded in the existing host service (epoch 9). The same verified pre-change rollback generation was retained. Presence readback showed `lastSeenAt` persisted independently of the last move; the public page returned to **Connected**, **1/8 games**, **0 queued**, Tick 1 and Orders A 0 / B 4. The two verification games exited as unfinished, with no user-game mutation. The runtime policy has `maxGames: 8`, `maxModelInFlight: 1`, and no `gamesPerDay` key.
+
+Qualification: 302/302 integrated tests passed; bot and peer smoke and production build passed. The focused host/queue tests passed again after retained response-packet recovery was tightened. The final presence-only host change passed syntax and diff checks and actual restart/resume plus persisted-presence readback; unrelated browser/game checks were reused. Browser build `0453b7c` remains the current Pages artifact because the follow-up changes only host source and documentation.
+
+No performance claim beyond the measured two-request FIFO sample is made. Eight is the configured game admission limit; inference remains serial. The documented Overwatch checkout `~/Desktop/hapa-overwatch-kanban` was unavailable, so no board update is claimed. Human acceptance remains Calder's.
