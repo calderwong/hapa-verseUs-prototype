@@ -19,5 +19,15 @@ Validation: targeted avatar-package and durable resume tests passed for all thre
 Full `npm run check` passed (306 tests, deterministic/peer smokes and local build). Public demo
 build and distribution check passed: 93 media files, 32.2 MiB site; Thor/Leo closure 4.31 MiB.
 Browser preview: Thor and Leo both render at the table, produce heuristic orders, show correct
-caption/package identity, and have no renderer console errors. Public model play and deployment
-activation remain pending until the live host offers the new agents.
+caption/package identity, and have no renderer console errors. GitHub Pages deployed source `866a696` successfully. Public browser journeys verified Thor and Leo
+with their animated figure and admitted local-model orders: each one model opportunity, one accepted
+model decision, zero fallback, approximately 6.0 seconds response latency. Shared activity showed
+Red, Thor and Leo simultaneously. Leo resumed with its original avatar and committed plan even after
+Red was selected in the lobby. Both temporary tests were left and recorded as unfinished; the
+existing Red game remains active and reconnected automatically at Tick 1 after the host replacement.
+
+The existing host now offers red-local, thor-local and leo-local; capacity remains eight games,
+one FIFO model worker, no daily cap. The verified complete pre-avatar runtime generation is the
+single retained private rollback; source rollback is `8d9e57c`. No credentials are in this repo.
+No separate model/personality was invented. Human acceptance of the new presentation remains with
+Calder. The configured local review-board checkout remains unavailable, so no board write is claimed.
