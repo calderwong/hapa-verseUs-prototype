@@ -41,6 +41,7 @@ import { rulesHash, DEMO_PROFILE_ID } from '../../src/hapa/nexus/compat.js';
 import { HarnessClient } from '../../src/hapa/competition/harness.js';
 import { profileById } from '../../fixtures/hapa/profiles.js';
 import { CATALOG } from '../../fixtures/hapa/content.js';
+import { EVENT_WAIT_MS, MAX_EVENT_WAIT_MS, connectionState, waitForEvents, ConnectionDiagnostics } from '../../src/hapa/nexus/transport.js';
 
 const REPO = resolve(import.meta.dirname, '../..');
 const DIR = resolve(process.env.HAPA_NEXUS_STATE ?? join(homedir(), '.hapa-versus-nexus'));
@@ -60,6 +61,7 @@ const writeJson = (f, v, mode = 0o600) => { const tmp = `${f}.tmp`; writeFileSyn
 const policyFile = join(DIR, 'policy.json');
 const policy = () => ({ ...DEFAULT_POLICY, ...readJson(policyFile, {}) });
 const setPolicy = (patch) => { const p = { ...policy(), ...patch, updatedAt: new Date().toISOString() }; writeJson(policyFile, p); return p; };
+const transportDiagnostics = new ConnectionDiagnostics();
 const log = (...a) => console.error(`[nexus ${new Date().toISOString().slice(11, 19)}]`, ...a);
 
 // --- control commands (write the persisted policy; a running service applies it at its next heartbeat) ---
@@ -140,6 +142,8 @@ async function offer() {
 const visitorKey = (req) => createHash('sha256').update(`${req.headers['cf-connecting-ip'] ?? req.socket.remoteAddress}|${hostEpoch}`).digest('hex').slice(0, 16);
 function rate(key, limit, windowMs) { const now = Date.now(), xs = (visitorLog.get(key) ?? []).filter((t) => now - t < windowMs); if (xs.length >= limit) return false; xs.push(now); visitorLog.set(key, xs); if (visitorLog.size > 5000) visitorLog.delete(visitorLog.keys().next().value); return true; }
 function send(req, res, code, body) {
+  if (res.destroyed || res.writableEnded) return;
+  if (code >= 400) transportDiagnostics.record('http-error', { status: code });
   const origin = req.headers.origin;
   if (origin && ORIGINS.has(origin)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
@@ -218,15 +222,21 @@ const server = createServer(async (req, res) => {
     if (m) {
       const r = session(req, m[1]);
       r.lastSeen = Date.now();
-      if (r.match?.connection === 'reconnecting' || r.match?.connection === 'lost') r.match.setConnection('connected');
+      res.once('finish', () => { r.lastSeen = Date.now(); });
+      if (r.match?.connection === 'reconnecting' || r.match?.connection === 'lost') {
+        transportDiagnostics.record('host-connection', { state: 'connected', source: 'host', cause: 'request-received' });
+        r.match.setConnection('connected');
+      }
       if (m[2] === 'events' && req.method === 'GET') {
         if (!r.match) return send(req, res, 200, { events: [], boot: null, seq: 0 });
-        const after = Number(url.searchParams.get('after') ?? 0), wait = Math.min(25_000, Number(url.searchParams.get('wait') ?? 20_000));
-        let evs = r.match.eventsAfter(after);
-        if (!evs.length && wait > 0) {
-          evs = await new Promise((resolveWait) => { const off = r.match.on(() => { off(); clearTimeout(t); resolveWait(r.match.eventsAfter(after)); }); const t = setTimeout(() => { off(); resolveWait([]); }, wait); req.on('close', () => { off(); clearTimeout(t); }); });
-        }
-        return send(req, res, 200, { events: evs, boot: r.match.boot, seq: r.match.seq });
+        const after = Number(url.searchParams.get('after') ?? 0), requestedWait = Number(url.searchParams.get('wait') ?? EVENT_WAIT_MS);
+        if (!Number.isSafeInteger(after) || after < 0 || !Number.isFinite(requestedWait) || requestedWait < 0) return send(req, res, 400, { error: 'invalid event cursor or wait' });
+        const wait = Math.min(MAX_EVENT_WAIT_MS, requestedWait), started = Date.now();
+        const { events, completion } = await waitForEvents(r.match, after, wait, res);
+        const elapsedMs = Date.now() - started;
+        transportDiagnostics.record('poll', { elapsedMs, events: events.length, after, seq: r.match.seq, completion });
+        if (completion === 'aborted') return;
+        return send(req, res, 200, { events, boot: r.match.boot, seq: r.match.seq, transport: { elapsedMs, completion } });
       }
       if (m[2] === 'call' && req.method === 'POST') {
         const b = await body(req);
@@ -252,7 +262,11 @@ function startTunnel() {
   tunnel.state = 'starting';
   const child = tunnel.child = spawn('cloudflared', ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${PORT}`], { stdio: ['ignore', 'ignore', 'pipe'] });
   child.stderr.setEncoding('utf8');
-  child.stderr.on('data', (s) => { const u = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(s)?.[0]; if (u && u !== tunnel.url) { tunnel.url = u; tunnel.state = 'up'; log(`tunnel up at ${u}`); publishPointer(true); } });
+  child.stderr.on('data', (s) => {
+    // Classify tunnel evidence without retaining raw stderr (may contain addresses/request URLs).
+    const cause = /Registered tunnel connection/i.test(s) ? 'registered' : /connection.*closed|reconnect|retrying connection/i.test(s) ? 'reconnecting' : /timeout|timed out/i.test(s) ? 'timeout' : /ERR|error/i.test(s) ? 'error' : null;
+    if (cause) transportDiagnostics.record('tunnel-signal', { cause });
+    const u = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(s)?.[0]; if (u && u !== tunnel.url) { tunnel.url = u; tunnel.state = 'up'; log(`tunnel up at ${u}`); publishPointer(true); } });
   child.on('exit', (code) => { tunnel.child = null; tunnel.url = null; tunnel.state = 'down'; if (shuttingDown) return; const wait = Math.min(60_000, 5000 * 2 ** (tunnel.restarts.length - 1)); log(`tunnel exited (${code}); restarting in ${wait / 1000} s`); setTimeout(startTunnel, wait); });
 }
 let lastPointer = { url: null, at: 0 };
@@ -276,12 +290,17 @@ function heartbeat() {
     if (mt.status !== 'active') { if (now - r.lastSeen > ABANDON_MS) reservations.delete(id); continue; }
     const idle = now - r.lastSeen;
     if (idle > ABANDON_MS) { mt.leave(); log(`match ${id}: no visitor for 15 min; unfinished (abandoned, not a concession)`); }
-    else if (idle > RECONNECT_GRACE_MS) mt.setConnection('lost');
-    else if (idle > 15_000) mt.setConnection('reconnecting');
+    else {
+      const state = connectionState(r.lastSeen, now, RECONNECT_GRACE_MS);
+      if (state !== mt.connection) {
+        transportDiagnostics.record('host-connection', { state, source: 'host', cause: 'request-idle', elapsedMs: idle });
+        mt.setConnection(state);
+      }
+    }
   }
   if (policy().state === 'stopped' && activeGames() === 0 && tunnel.child) { log('policy is stopped and no game is active: closing the tunnel'); tunnel.child.kill(); }
   publishPointer();
-  writeJson(join(DIR, 'live.json'), { hostEpoch, hostId, pid: process.pid, at: new Date().toISOString(), tunnel: { state: tunnel.state, url: tunnel.url }, ready: { ok: ready.ok, reason: ready.reason, model: ready.model ?? null }, decision: decision(), games: activeGames(), today: day.games, storageBytes: storageBytes() });
+  writeJson(join(DIR, 'live.json'), { hostEpoch, hostId, pid: process.pid, at: new Date().toISOString(), tunnel: { state: tunnel.state, url: tunnel.url }, ready: { ok: ready.ok, reason: ready.reason, model: ready.model ?? null }, decision: decision(), games: activeGames(), today: day.games, storageBytes: storageBytes(), transport: transportDiagnostics.report() });
 }
 
 let shuttingDown = false;

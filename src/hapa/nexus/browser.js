@@ -10,6 +10,7 @@
  */
 import { classify, verifyRecord, NEXUS_PROTOCOL, POINTER_SCHEMA, HEARTBEAT_MS } from './protocol.js';
 import { rulesHash } from './compat.js';
+import { EVENT_WAIT_MS, EVENT_TIMEOUT_MS, ConnectionDiagnostics } from './transport.js';
 
 const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
 /** The pinned public configuration (demo-nexus.json), or null when the build has none. */
@@ -64,51 +65,117 @@ const saveSession = (s) => { try { if (s) sessionStorage.setItem(RESUME_KEY, JSO
 export class NexusHost {
   constructor(res) {
     Object.assign(this, { kind: 'nexus', endpoint: res.endpoint, sessionId: res.sessionId, token: res.token, agent: res.agent, fallback: res.fallback, graceMs: res.graceMs ?? 60_000 });
+    this.diagnostics = new ConnectionDiagnostics(); this._readyForEvents = false;
     this.listeners = new Set(); this.after = 0; this.failures = 0; this.closed = false; this.connection = 'connected'; this.lastOk = Date.now(); this.lastEventAt = Date.now();
     saveSession({ endpoint: this.endpoint, sessionId: this.sessionId, token: this.token, agent: this.agent, fallback: this.fallback });
   }
-  onEvent(fn) { this.listeners.add(fn); if (!this._reading) this._read(); return () => this.listeners.delete(fn); }
+  onEvent(fn) { this.listeners.add(fn); if (this._readyForEvents && !this._reading && !this.closed) this._read(); return () => this.listeners.delete(fn); }
   _emit(e) { for (const fn of this.listeners) { try { fn(e); } catch (err) { console.error(err); } } }
   _setConnection(state) {
     if (state === this.connection) return;
+    this.diagnostics.record('browser-connection', { state, source: 'browser' });
     this.connection = state;
     this._emit({ type: 'match', matchId: this.sessionId, kind: 'connection', state: state === 'connected' ? 'connected' : 'reconnecting', local: state });
     this._emit({ type: 'nexus', kind: 'connection', state });
   }
-  async call(op, args = {}) {
-    const r = await fetch(`${this.endpoint}/v1/session/${this.sessionId}/call`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.token}` }, body: JSON.stringify({ op, args }), signal: timeout(op === 'match.get' ? 20000 : 15000) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) { if (r.status === 404 || r.status === 410) saveSession(null); throw Object.assign(Error(j.error ?? `${op} ${r.status}`), { code: j.code ?? `http_${r.status}` }); }
-    this.lastOk = Date.now();
-    if (op === 'match.leave') saveSession(null);
-    return j.result;
+  connectionReport() {
+    return { ...this.diagnostics.report(), connection: this.connection, pollWaitMs: EVENT_WAIT_MS, pollTimeoutMs: EVENT_TIMEOUT_MS, lastSuccessAt: new Date(this.lastOk).toISOString() };
   }
-  async _read() {
-    this._reading = true;
-    let delay = 1000;
-    while (!this.closed) {
-      try {
-        const r = await fetch(`${this.endpoint}/v1/session/${this.sessionId}/events?after=${this.after}&wait=20000`, { headers: { Authorization: `Bearer ${this.token}` }, signal: timeout(30000), cache: 'no-store' });
-        if (r.status === 404 || r.status === 410) { this._setConnection('ended'); saveSession(null); return; }
-        if (!r.ok) throw Error(`events ${r.status}`);
-        const { events, boot, seq } = await r.json();
-        this.lastOk = Date.now(); delay = 1000; this.failures = 0;
-        // a restarted host resumes the same match under a new boot with its own sequence: read it from the start
-        if (boot && this.boot && boot !== this.boot) { this.boot = boot; this.after = 0; this._emit({ type: 'nexus', kind: 'resumed', boot }); continue; }
-        if (boot) this.boot = boot;
-        if (seq != null && seq < this.after) { this.after = 0; continue; }
-        this._setConnection('connected');
-        for (const e of events) { this.after = Math.max(this.after, e.seq); this.lastEventAt = Date.now(); this._emit(e); if (e.kind === 'complete' || e.kind === 'disputed') saveSession(null); }
-      } catch {
-        this._setConnection(Date.now() - this.lastOk > this.graceMs ? 'lost' : 'reconnecting');
-        // the host's public address changes when it restarts: look it up again through the signed pointer
-        if (++this.failures % 3 === 0) { try { const p = await discover(); if (p?.endpoint && p.endpoint !== this.endpoint) { this.endpoint = p.endpoint; saveSession({ endpoint: this.endpoint, sessionId: this.sessionId, token: this.token, agent: this.agent, fallback: this.fallback }); continue; } } catch { /* keep trying */ } }
-        await new Promise((res) => setTimeout(res, delay));
-        delay = Math.min(15000, delay * 2);
+  async call(op, args = {}) {
+    const started = Date.now(); let status = 0;
+    try {
+      const r = await fetch(`${this.endpoint}/v1/session/${this.sessionId}/call`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.token}` }, body: JSON.stringify({ op, args }), signal: timeout(op === 'match.get' ? 20000 : 15000) });
+      status = r.status;
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { if (r.status === 404 || r.status === 410) saveSession(null); throw Object.assign(Error(j.error ?? `${op} ${r.status}`), { code: j.code ?? `http_${r.status}` }); }
+      this.lastOk = Date.now();
+      this.diagnostics.record('call-ok', { op, status, elapsedMs: Date.now() - started });
+      // No pre-match empty-poll spin or replay of historical connection warnings on Resume.
+      // The snapshot supplies prior game state; the reader starts at that exact cursor.
+      if (op === 'match.get' && !this._readyForEvents && j.result) {
+        this.after = j.result.seq ?? 0; this.boot = j.result.boot;
+        this._readyForEvents = true;
+        if (this.listeners.size && !this.closed) this._read();
       }
+      if (op === 'match.leave') saveSession(null);
+      return j.result;
+    } catch (e) {
+      this.diagnostics.record('call-failed', { op, status, elapsedMs: Date.now() - started, cause: status >= 400 ? 'http' : e.name === 'TimeoutError' ? 'timeout' : 'network' });
+      throw e; // never automatically replay a mutation with an ambiguous reply
     }
   }
-  close() { this.closed = true; }
+  async _poll() {
+    const started = Date.now(), controller = new AbortController();
+    this._pollController = controller;
+    let status = 0, timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, EVENT_TIMEOUT_MS);
+    try {
+      const r = await fetch(`${this.endpoint}/v1/session/${this.sessionId}/events?after=${this.after}&wait=${EVENT_WAIT_MS}`, { headers: { Authorization: `Bearer ${this.token}` }, signal: controller.signal, cache: 'no-store' });
+      status = r.status;
+      if (!r.ok) throw Object.assign(Error(`events ${r.status}`), { status });
+      const result = await r.json();
+      if (!Array.isArray(result.events)) throw new SyntaxError('Invalid event response');
+      if (!this.closed) this.diagnostics.record('poll-ok', { status, elapsedMs: Date.now() - started, events: result.events.length, after: this.after, seq: result.seq, completion: result.transport?.completion });
+      return result;
+    } catch (e) {
+      if (!this.closed) this.diagnostics.record('poll-failed', { status, elapsedMs: Date.now() - started, cause: timedOut ? 'timeout' : status >= 400 ? 'http' : e instanceof SyntaxError ? 'invalid-response' : 'network', visibility: typeof document === 'undefined' ? 'unknown' : document.visibilityState });
+      throw e;
+    } finally {
+      clearTimeout(timer);
+      if (this._pollController === controller) this._pollController = null;
+    }
+  }
+  async _read() {
+    if (this._reading || this.closed || !this._readyForEvents) return;
+    this._reading = true;
+    let delay = 1000;
+    try {
+      while (!this.closed) {
+        try {
+          const { events, boot, seq } = await this._poll();
+          if (this.closed) return;
+          this.lastOk = Date.now(); delay = 1000; this.failures = 0;
+          if (boot && this.boot && boot !== this.boot) { this.boot = boot; this.after = 0; this.diagnostics.record('host-restarted'); this._emit({ type: 'nexus', kind: 'resumed', boot }); continue; }
+          if (boot) this.boot = boot;
+          if (seq != null && seq < this.after) { this.after = 0; this.diagnostics.record('cursor-reset'); continue; }
+          this._setConnection('connected');
+          for (const e of events) {
+            if (this.closed) return;
+            this.after = Math.max(this.after, e.seq); this.lastEventAt = Date.now();
+            if (e.kind === 'connection') this.diagnostics.record('host-connection', { state: e.state, source: 'host', seq: e.seq });
+            this._emit(e);
+            if (e.kind === 'complete' || e.kind === 'disputed') saveSession(null);
+          }
+        } catch (e) {
+          if (this.closed) return;
+          if (e.status === 404 || e.status === 410) { this._setConnection('ended'); saveSession(null); return; }
+          this._setConnection(Date.now() - this.lastOk > this.graceMs ? 'lost' : 'reconnecting');
+          if (++this.failures % 3 === 0) {
+            try {
+              const p = await discover();
+              if (this.closed) return;
+              if (p?.endpoint && p.endpoint !== this.endpoint) {
+                this.endpoint = p.endpoint; this.diagnostics.record('endpoint-changed');
+                saveSession({ endpoint: this.endpoint, sessionId: this.sessionId, token: this.token, agent: this.agent, fallback: this.fallback });
+                continue;
+              }
+            } catch { if (!this.closed) this.diagnostics.record('discovery-failed'); }
+          }
+          if (this.closed) return;
+          this.diagnostics.record('retry', { retryMs: delay });
+          await new Promise((resolve) => {
+            this._wake = resolve; this._retryTimer = setTimeout(resolve, delay);
+          });
+          this._wake = null; this._retryTimer = null;
+          delay = Math.min(15000, delay * 2);
+        }
+      }
+    } finally { this._reading = false; }
+  }
+  close() {
+    this.closed = true; this._pollController?.abort();
+    clearTimeout(this._retryTimer); this._wake?.(); this.listeners.clear();
+  }
 }
 
 export { HEARTBEAT_MS };

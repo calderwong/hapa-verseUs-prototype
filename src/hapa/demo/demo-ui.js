@@ -215,7 +215,7 @@ export class NexusTelemetry {
     this.decisions = []; this.status = 'Connected'; this.lastHeartbeat = Date.now();
     this.off = host.onEvent((e) => this._on(e));
   }
-  _set(status, kind = '') { this.status = status; if (this.app.opponentMode?.mode === 'nexus-agent') { this.app.opponentMode.status = status; this.app.opponentMode.statusKind = kind; this.app._renderMatchBar?.(); } }
+  _set(status, kind = '') { this.status = status; if (this.app.opponentMode?.mode === 'nexus-agent') { this.app.opponentMode.status = status; this.app.opponentMode.statusKind = kind; if (this.app.session && this.app.onlineMatch) this.app._renderMatchBar?.(); } }
   _on(e) {
     if (e.type === 'nexus' && e.kind === 'connection') {
       if (e.state === 'connected') this._set('Connected');
@@ -225,6 +225,10 @@ export class NexusTelemetry {
       return;
     }
     if (e.type !== 'match') return;
+    if (e.kind === 'connection') {
+      this._set(e.state === 'connected' ? 'Connected' : e.state === 'lost' ? 'Host has not heard from this browser' : 'Host checking browser connection', e.state === 'connected' ? '' : 'warn');
+      return;
+    }
     this.lastHeartbeat = Date.now();
     if (e.kind === 'agent') {
       if (e.phase === 'thinking' || e.phase === 'requesting') this._set('Thinking');
@@ -259,7 +263,21 @@ export class NexusTelemetry {
           ['Decisions', `model ${c.model} of ${c.eligible} model opportunities · heuristic fallback ${c.fallback} · heuristic (no model choice) ${c.heuristic} · rule-forced ${c.forced}`],
           ['Fallback reasons', Object.entries(c.reasons).map(([k, n]) => `${k} × ${n}`).join(', ') || 'none'], ['Last decision', last ? `Tick ${last.count}: ${last.producer}${last.elapsedMs != null ? ` in ${(last.elapsedMs / 1000).toFixed(1)} s` : ''}${last.summary ? ` — “${last.summary}”` : ''}` : 'none yet']]
           .flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v ?? ''))])),
+      this.connectionDetails(),
       h('div', { class: 'row' }, h('button', { 'data-autofocus': true, onclick: () => this.app._closeSheet() }, 'Close')));
+  }
+  connectionDetails() {
+    const report = h('pre', { class: 'small', style: 'white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto;' });
+    const refresh = () => { report.textContent = JSON.stringify(this.host.connectionReport?.() ?? { status: 'not available in this build' }, null, 2); };
+    refresh();
+    return h('details', {}, h('summary', {}, 'Connection diagnostics'),
+      h('p', { class: 'small dim' }, 'Request timings, HTTP failures, timeouts, and browser versus host connection changes. Last 64 entries in this tab only; no credentials, network addresses, moves or prompts. Refresh to capture current evidence.'),
+      h('div', { class: 'row' }, h('button', { onclick: refresh }, 'Refresh diagnostics'),
+        h('button', { onclick: async (e) => {
+          refresh(); const button = e.currentTarget;
+          try { await navigator.clipboard.writeText(report.textContent); button.textContent = 'Copied'; }
+          catch { button.textContent = 'Select the report below to copy'; }
+        } }, 'Copy diagnostics')), report);
   }
   dispose() { this.off?.(); }
 }
