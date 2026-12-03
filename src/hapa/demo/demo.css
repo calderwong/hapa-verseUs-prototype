@@ -38,7 +38,15 @@ body.demo #matchbar .online-opp { display: none; } /* the chip names the opponen
 
 /* Keep the source badge beside Help, with an icon bundled in the page. */
 .demo-links { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
-.demo-links .github-badge { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid #647483; border-radius: 7px; background: #151d26; color: #f1ece2; font: 600 0.85rem/1.2 system-ui, sans-serif; text-decoration: none; white-space: nowrap; }
-.demo-links .github-badge img { flex: none; }
-.demo-links .github-badge:hover { border-color: #e8c46a; background: #263341; }
-.demo-links .github-badge:focus-visible { outline: 2px solid #e8c46a; outline-offset: 3px; }
+body.demo .github-badge { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid #647483; border-radius: 7px; background: #151d26; color: #f1ece2; font: 600 0.85rem/1.2 system-ui, sans-serif; text-decoration: none; white-space: nowrap; }
+body.demo .github-badge img { flex: none; }
+body.demo .github-badge:hover { border-color: #e8c46a; background: #263341; }
+body.demo .github-badge:focus-visible { outline: 2px solid #e8c46a; outline-offset: 3px; }
+
+/* A page header remains visible in the lobby, matches, and overlay dialogs. */
+body.demo { --demo-header-height: 48px; }
+.demo-header { position: fixed; inset: 0 0 auto; height: var(--demo-header-height); z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; background: var(--slate2); border-bottom: 1px solid var(--line); }
+.demo-brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1rem var(--display); color: var(--ivory); }
+.demo-header .github-badge { flex: none; }
+body.demo #app, body.demo #overlay { top: var(--demo-header-height); }
+body.demo #overlay .card-sheet { max-height: calc(100dvh - var(--demo-header-height) - 32px); }
