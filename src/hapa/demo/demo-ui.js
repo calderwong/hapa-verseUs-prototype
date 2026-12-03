@@ -87,7 +87,7 @@ export function demoSetup(app, { nexus = null } = {}) {
     try { await app.startNexusMatch(await nexus.reserve(st.endpoint, st.agents.find((a) => a.ready).id), opts); }
     catch (err) {
       // never a silent switch: say why, then play Red with the stock bot
-      app.startDemoMatch({ ...opts, notice: `Red on Silicon Nexus is not available (${err.reason === 'busy' ? 'someone just took its one seat' : err.message}). Playing Red’s stock bot in your browser instead.` });
+      app.startDemoMatch({ ...opts, notice: `Red on Silicon Nexus is not available (${err.reason === 'busy' ? 'all game slots are now occupied' : err.message}). Playing Red’s stock bot in your browser instead.` });
     }
   };
   draw(); refresh();
@@ -186,7 +186,7 @@ export function nexusLobbyPanel(app, api) {
     h('h2', { class: 'local-heading' }, 'Play Calder’s local agent'),
     line, why, actions,
     h('details', { class: 'small' }, h('summary', {}, 'What this is'),
-      h('p', {}, 'Calder’s Silicon Nexus can offer one local agent at a time to visitors. It plays on Calder’s computer through a narrow game service; only public agent identity, availability and the game’s moves cross the connection.'),
+      h('p', {}, 'Calder’s Silicon Nexus shares its local agent across simultaneous visitor games, with model decisions queued in order. It plays on Calder’s computer through a narrow game service; only public agent identity, availability and the game’s moves cross the connection.'),
       h('p', {}, 'The agent is model-assisted: its local model chooses among legal movement destinations and counter/pass in response windows; the heuristic bot plays funding, cards, formations and any decision the model does not answer in time. Each heuristic fallback is shown with its reason during the game.'),
       h('label', { class: 'inline' }, fallback, ' Heuristic fallback per decision: always on, always shown')));
   let gen = 0, timer = null;
@@ -217,6 +217,7 @@ export class NexusTelemetry {
   }
   _set(status, kind = '') { this.status = status; if (this.app.opponentMode?.mode === 'nexus-agent') { this.app.opponentMode.status = status; this.app.opponentMode.statusKind = kind; if (this.app.session && this.app.onlineMatch) this.app._renderMatchBar?.(); } }
   _on(e) {
+    if (e.type === 'nexus' && e.kind === 'telemetry') { this.timing = e.telemetry; this.app.nexusActivity?.renderOwn(); return; }
     if (e.type === 'nexus' && e.kind === 'connection') {
       if (e.state === 'connected') this._set('Connected');
       else if (e.state === 'reconnecting') this._set('Reconnecting…', 'warn');
@@ -231,6 +232,8 @@ export class NexusTelemetry {
     }
     this.lastHeartbeat = Date.now();
     if (e.kind === 'agent') {
+      if (e.phase === 'queued') this._set(`Queued · #${e.position}`);
+      if (e.phase === 'queued' || e.phase === 'requesting') { this.timing ??= {}; this.timing.pending = { ...e }; this.app.nexusActivity?.renderOwn(); }
       if (e.phase === 'thinking' || e.phase === 'requesting') this._set('Thinking');
       if (e.phase === 'decided') {
         this.decisions.push({ ...e.decision, count: e.count, kind: e.decisionKind });
@@ -261,6 +264,7 @@ export class NexusTelemetry {
           ['The model chooses', (a.controller?.model ?? []).join('; ')], ['The heuristic plays', (a.controller?.heuristic_controls ?? []).join('; ')], ['Model', a.model ? `${a.model.model ?? ''} (${a.model.kind ?? ''})` : 'not reported'],
           ['Runs on', 'Calder’s Silicon Nexus (host-attested)'], ['Connection', `${this.status} · last host event ${Math.round((Date.now() - this.lastHeartbeat) / 1000)} s ago`],
           ['Decisions', `model ${c.model} of ${c.eligible} model opportunities · heuristic fallback ${c.fallback} · heuristic (no model choice) ${c.heuristic} · rule-forced ${c.forced}`],
+          ['Response latency', latencyText(this.timing?.latency)], ['Queue / model time', latencyParts(this.timing?.latency?.last)],
           ['Fallback reasons', Object.entries(c.reasons).map(([k, n]) => `${k} × ${n}`).join(', ') || 'none'], ['Last decision', last ? `Tick ${last.count}: ${last.producer}${last.elapsedMs != null ? ` in ${(last.elapsedMs / 1000).toFixed(1)} s` : ''}${last.summary ? ` — “${last.summary}”` : ''}` : 'none yet']]
           .flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v ?? ''))])),
       this.connectionDetails(),
@@ -280,4 +284,69 @@ export class NexusTelemetry {
         } }, 'Copy diagnostics')), report);
   }
   dispose() { this.off?.(); }
+}
+
+
+const seconds = (ms) => Number.isFinite(ms) ? `${(ms / 1000).toFixed(1)} s` : 'unknown';
+export function latencyText(latency) {
+  if (!latency?.last) return 'No measured model response yet';
+  return `Last ${seconds(latency.last.totalMs)} · median ${seconds(latency.p50Ms)} · p95 ${seconds(latency.p95Ms)} (${latency.samples} recent decisions)`;
+}
+function latencyParts(last) { return last ? `Queue ${seconds(last.queueMs)} · model service ${seconds(last.modelMs)}` : 'Not measured yet'; }
+function pendingText(pending, now = Date.now()) {
+  if (pending?.phase === 'queued') return `Queued #${pending.position} · waiting ${seconds(Math.max(0, now - pending.queuedAt))}`;
+  if (pending?.phase === 'requesting') return `Red is thinking · ${seconds(Math.max(0, now - pending.startedAt))}`;
+  return null;
+}
+
+/** Public, anonymous activity in the fixed page header, including stock-bot games and the lobby.
+ * One bounded read at a time; hidden pages pause reads, pagehide owns cleanup. No model calls.
+ */
+export function mountNexusActivity(app, api, header) {
+  if (!api || !header) return null;
+  const summary = h('summary', {}, 'Silicon Nexus · checking…');
+  const list = h('div', { class: 'nexus-games-list' });
+  const stamp = h('p', { class: 'small dim' });
+  const own = h('span', { class: 'nexus-own-latency', role: 'status' });
+  const panel = h('details', { class: 'nexus-activity' }, summary,
+    h('section', { class: 'nexus-activity-panel', 'aria-label': 'Simultaneous Silicon Nexus games' },
+      h('h2', {}, 'Games on Silicon Nexus'),
+      h('p', { class: 'small dim' }, 'Red shares one model worker across games. Decisions wait in arrival order. No daily game cap. Game labels are anonymous; moves and player identities stay private.'),
+      list, stamp));
+  header.append(panel, own);
+  let stopped = false, nextRead = 0, reading = false, activity = null, status = null;
+  const renderOwn = () => {
+    const telemetry = app.nexusTelemetry;
+    if (!telemetry || app.opponentMode?.mode !== 'nexus-agent') { own.textContent = ''; return; }
+    const t = telemetry.timing;
+    const progress = pendingText(t?.pending);
+    own.textContent = progress ?? (t?.latency?.last ? `Your Red response: ${seconds(t.latency.last.totalMs)} · ${latencyParts(t.latency.last)}` : 'Your Red response: not measured yet');
+    own.title = latencyText(t?.latency);
+  };
+  const render = () => {
+    renderOwn();
+    if (!activity) { summary.textContent = `Silicon Nexus · ${status?.text ?? 'checking…'}`; list.textContent = status ? 'Live game activity is not available from the host.' : 'Loading live games…'; return; }
+    const age = Math.max(0, Date.now() - Date.parse(activity.at));
+    const stale = age > 30000;
+    summary.textContent = `Nexus · ${activity.activeGames}/${activity.capacity} games · ${activity.queued} queued${stale ? ' · stale' : ''}`;
+    stamp.textContent = `${stale ? 'Last known activity — host has not refreshed. ' : ''}Updated ${Math.floor(age / 1000)} s ago · ${activity.running} model request running. Latency includes queue wait; model service includes the local owner round trip.`;
+    list.replaceChildren(...activity.games.map((g) => h('article', { class: 'nexus-game-row' },
+      h('b', {}, `${g.label}${g.tick != null ? ` · Tick ${g.tick}` : ''}`),
+      h('span', {}, pendingText({ phase: g.phase === 'thinking' ? 'requesting' : g.phase, position: g.position, queuedAt: g.queuedAt, startedAt: g.startedAt }) ?? g.phase),
+      h('small', { class: 'dim' }, latencyText(g.latency)))));
+    if (!activity.games.length) list.textContent = 'No active games. Red is ready when the host is accepting games.';
+  };
+  const tick = async () => {
+    if (stopped || document.hidden) return;
+    render();
+    if (reading || Date.now() < nextRead) return;
+    reading = true;
+    try { status = await api.status(); if (stopped) return; if (status.offer?.activity) activity = status.offer.activity; render(); }
+    finally { reading = false; nextRead = Date.now() + 10000; }
+  };
+  const timer = setInterval(tick, 1000);
+  const dispose = () => { stopped = true; clearInterval(timer); window.removeEventListener('pagehide', dispose); };
+  window.addEventListener('pagehide', dispose, { once: true });
+  tick();
+  return { renderOwn, dispose };
 }

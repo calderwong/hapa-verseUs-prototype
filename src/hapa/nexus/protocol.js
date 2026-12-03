@@ -28,7 +28,7 @@ export const STATUS = Object.freeze({
   incompatible: 'Online — this page is a different version',
   busy: 'Busy',
   available: 'Available',
-  draining: 'Draining — finishing its current game',
+  draining: 'Draining — finishing its current games',
   error: 'Error',
 });
 
@@ -79,7 +79,7 @@ export function classify({ offer = null, verified = false, fetched = null, now =
   if (expect && (offer.protocol !== expect.protocol || (expect.rulesHash && offer.rulesHash !== expect.rulesHash))) return out('incompatible', 'the host plays a different protocol or rules version');
   if (offer.state === 'draining') return out('draining', offer.reason);
   if (!offer.accepting) return out(offer.reason === 'agent-not-ready' || offer.reason === 'model-not-ready' ? 'not-ready' : 'not-accepting', offer.reasonText ?? offer.reason);
-  if (!(offer.freeSlots > 0)) return out('busy', 'its one demo seat is taken right now');
+  if (!(offer.freeSlots > 0)) return out('busy', 'all game slots are occupied right now');
   if (!offer.agents?.some((a) => a.ready)) return out('not-ready', 'no admitted agent is ready');
   return out('available');
 }

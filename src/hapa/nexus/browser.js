@@ -32,7 +32,15 @@ export async function discover(cfg = NEXUS_CONFIG) {
 }
 
 /** One status check: pointer → fresh signed offer → classification (never throws). */
-export async function nexusStatus(cfg = NEXUS_CONFIG) {
+const statusCache = new Map();
+export function nexusStatus(cfg = NEXUS_CONFIG) {
+  const key = JSON.stringify(cfg), entry = statusCache.get(key);
+  if (entry && (entry.pending || Date.now() - entry.at < 5000)) return entry.promise;
+  const next = { at: Date.now(), pending: true };
+  next.promise = readNexusStatus(cfg).finally(() => { next.pending = false; next.at = Date.now(); });
+  statusCache.set(key, next); return next.promise;
+}
+async function readNexusStatus(cfg = NEXUS_CONFIG) {
   if (!cfg) return { ...classify({}), endpoint: null };
   let pointer = null;
   try { pointer = await discover(cfg); } catch (e) { return { ...classify({}), why: `the rendezvous could not be read (${e.message})`, endpoint: null }; }
@@ -42,11 +50,11 @@ export async function nexusStatus(cfg = NEXUS_CONFIG) {
     if (!r.ok) throw Error(`offer ${r.status}`);
     const offer = await r.json();
     const verified = offer.hostId === cfg.hostId && await verifyRecord(offer, cfg.publicKey);
-    return { ...classify({ offer, verified, fetched: 'ok', pointer, expect: { protocol: NEXUS_PROTOCOL, rulesHash: rulesHash() } }), offer, endpoint: pointer.endpoint, checkedAt: Date.now() };
+    return { ...classify({ offer, verified, fetched: 'ok', pointer, expect: { protocol: NEXUS_PROTOCOL, rulesHash: rulesHash() } }), offer: verified && Date.parse(offer.expiresAt) > Date.now() ? offer : null, endpoint: pointer.endpoint, checkedAt: Date.now() };
   } catch (e) { return { ...classify({ pointer, fetched: 'failed' }), endpoint: pointer.endpoint, error: e.message }; }
 }
 
-/** Reserve the one seat for an agent (the host re-checks policy, readiness and capacity atomically). */
+/** Reserve a game slot for an agent (the host re-checks policy, readiness and capacity atomically). */
 export async function reserve(endpoint, agentId) {
   const r = await fetch(`${endpoint}/v1/reserve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ agentId, protocol: NEXUS_PROTOCOL, rulesHash: rulesHash() }), signal: timeout(10000) });
   const j = await r.json().catch(() => ({}));
@@ -133,7 +141,7 @@ export class NexusHost {
     try {
       while (!this.closed) {
         try {
-          const { events, boot, seq } = await this._poll();
+          const { events, boot, seq, telemetry } = await this._poll();
           if (this.closed) return;
           this.lastOk = Date.now(); delay = 1000; this.failures = 0;
           if (boot && this.boot && boot !== this.boot) { this.boot = boot; this.after = 0; this.diagnostics.record('host-restarted'); this._emit({ type: 'nexus', kind: 'resumed', boot }); continue; }
@@ -147,6 +155,7 @@ export class NexusHost {
             this._emit(e);
             if (e.kind === 'complete' || e.kind === 'disputed') saveSession(null);
           }
+          if (telemetry) this._emit({ type: 'nexus', kind: 'telemetry', telemetry });
         } catch (e) {
           if (this.closed) return;
           if (e.status === 404 || e.status === 410) { this._setConnection('ended'); saveSession(null); return; }

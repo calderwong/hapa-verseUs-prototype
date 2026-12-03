@@ -50,3 +50,16 @@ body.demo { --demo-header-height: 48px; }
 .demo-header .github-badge { flex: none; }
 body.demo #app, body.demo #overlay { top: var(--demo-header-height); }
 body.demo #overlay .card-sheet { max-height: calc(100dvh - var(--demo-header-height) - 32px); }
+
+/* Two stable rows preserve the source badge and game controls at supported desktop widths. */
+body.demo { --demo-header-height: 78px; }
+.demo-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 32px 24px; gap: 4px 16px; }
+.demo-header .demo-brand { grid-column: 1; grid-row: 1; }
+.demo-header .github-badge { grid-column: 3; grid-row: 1; }
+.nexus-activity { grid-column: 2; grid-row: 1; min-width: 0; justify-self: end; }
+.nexus-activity > summary { cursor: pointer; color: #8fe0b2; font: 500 .85rem system-ui, sans-serif; }
+.nexus-own-latency { grid-column: 1 / -1; grid-row: 2; color: #d5e4eb; font: .8rem system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nexus-activity-panel { position: absolute; right: 12px; top: 46px; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 100px); overflow: auto; padding: 16px; border: 1px solid #6fd29a; border-radius: 10px; background: #151d26; color: #f1ece2; box-shadow: 0 10px 32px #0009; }
+.nexus-activity-panel h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.nexus-game-row { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid #64748366; }
+.nexus-game-row span { color: #8fe0b2; }

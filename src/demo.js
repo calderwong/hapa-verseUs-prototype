@@ -25,6 +25,8 @@ else {
   // no saved development preset on the public page: the lobby always opens on the demo defaults
   const launch = resolveLaunch('', null);
   const app = new VersusApp(root, { launch });
+  const { mountNexusActivity } = await import('./hapa/demo/demo-ui.js');
+  app.nexusActivity = mountNexusActivity(app, app.nexusApi(), document.querySelector('.demo-header'));
   if (new URLSearchParams(location.search).has('debug')) window.__versus = app;
   document.documentElement.dataset.build = BUILD.revision;
 }

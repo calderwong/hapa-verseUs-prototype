@@ -21,7 +21,7 @@
  *    filesystem, memory or authoring API is reachable; the Harness token never leaves this process.
  *  - Admission needs: policy accepting, a fresh owner check (Harness admits the participant and the
  *    model is already loaded — never loaded here), a compatible build, storage headroom and a free
- *    slot reserved atomically. One active game and one model request in flight by default.
+ *    slot reserved atomically. Eight active games share one FIFO model worker by default.
  *  - Availability is a signed offer with a 30 s expiry; the rendezvous pointer (ntfy.sh topic) only
  *    says where the host can be asked. Heartbeats, requests and retries reuse this one process and its
  *    one tunnel child (bounded restarts); nothing opens a window or a process per poll.
@@ -34,6 +34,7 @@ import { createHash, randomBytes, webcrypto } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, renameSync, chmodSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
+import { DecisionQueue } from '../../src/hapa/nexus/decision-queue.js';
 import { NexusMatch } from '../../src/hapa/nexus/host-match.js';
 import { bindAgent, NEXUS_AGENTS } from '../../src/hapa/nexus/agent-binding.js';
 import { signRecord, keyId, publicAgent, NEXUS_PROTOCOL, OFFER_SCHEMA, POINTER_SCHEMA, OFFER_TTL_MS, HEARTBEAT_MS, RECONNECT_GRACE_MS } from '../../src/hapa/nexus/protocol.js';
@@ -51,15 +52,15 @@ const HARNESS_STATE = resolve(process.env.HAPA_HARNESS_VERSUS_STATE ?? join(home
 const LMSTUDIO = process.env.HAPA_LMSTUDIO_URL ?? 'http://127.0.0.1:1234';
 const ORIGINS = new Set(['https://calderwong.github.io', 'http://127.0.0.1:5201', 'http://localhost:5201', ...(process.env.HAPA_NEXUS_ORIGINS ?? '').split(',').filter(Boolean)]);
 const STORAGE_CAP = 128 * 1024 * 1024, BODY_MAX = 64 * 1024, ABANDON_MS = 15 * 60_000, RESERVE_MS = 60_000;
-const DEFAULT_POLICY = { schema: 'hapa.versus.nexus-policy/1', offer: false, state: 'accepting', agents: ['red-local'], maxGames: 1, maxModelInFlight: 1, decisionCallsPerGame: 160, ticksPerGame: 80,
-  deadlines: { plan: 60000, response: 30000 }, perVisitorReservationsPerHour: 3, gamesPerDay: 12, windows: null, fallback: 'heuristic per decision (enabled)' };
+const DEFAULT_POLICY = { schema: 'hapa.versus.nexus-policy/1', offer: false, state: 'accepting', agents: ['red-local'], maxGames: 8, maxModelInFlight: 1, decisionCallsPerGame: 160, ticksPerGame: 80,
+  deadlines: { plan: 60000, response: 30000 }, perVisitorReservationsPerHour: 3, windows: null, fallback: 'heuristic per decision (enabled)' };
 
 const [cmd, arg] = process.argv.slice(2);
 mkdirSync(join(DIR, 'sessions'), { recursive: true, mode: 0o700 });
 const readJson = (f, d) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return d; } };
 const writeJson = (f, v, mode = 0o600) => { const tmp = `${f}.tmp`; writeFileSync(tmp, `${JSON.stringify(v, null, 1)}\n`, { mode }); renameSync(tmp, f); };
 const policyFile = join(DIR, 'policy.json');
-const policy = () => ({ ...DEFAULT_POLICY, ...readJson(policyFile, {}) });
+const policy = () => { const p = { ...DEFAULT_POLICY, ...readJson(policyFile, {}) }; p.maxGames = Number.isSafeInteger(p.maxGames) ? Math.max(1, Math.min(8, p.maxGames)) : 8; delete p.gamesPerDay; return p; };
 const setPolicy = (patch) => { const p = { ...policy(), ...patch, updatedAt: new Date().toISOString() }; writeJson(policyFile, p); return p; };
 const transportDiagnostics = new ConnectionDiagnostics();
 const log = (...a) => console.error(`[nexus ${new Date().toISOString().slice(11, 19)}]`, ...a);
@@ -95,7 +96,7 @@ const hostEpoch = (live.hostEpoch ?? 0) + 1;
 const RULES = rulesHash();
 const token = () => { try { return readFileSync(join(HARNESS_STATE, 'operator.token'), 'utf8').trim(); } catch { return ''; } };
 const harness = new HarnessClient({ url: HARNESS_URL, token: token() });
-const slots = { inflight: 0, acquire() { if (this.inflight >= policy().maxModelInFlight) return false; this.inflight++; return true; }, release() { this.inflight = Math.max(0, this.inflight - 1); } };
+const slots = new DecisionQueue({ concurrency: 1, maxQueued: 8, maxWaitMs: 600_000 });
 
 /** Owner readiness (NEX-02): connectivity to Harness, the participant admitted, the model already loaded. */
 let ready = { at: 0, ok: false, reason: 'checking', status: null, model: null };
@@ -125,7 +126,6 @@ function decision() {
   if (p.state === 'paused') return { accepting: false, state: 'paused', reason: 'host-paused', reasonText: 'demo hosting is paused' };
   if (p.state === 'draining') return { accepting: false, state: 'draining', reason: 'draining', reasonText: 'finishing the current game; no new games' };
   if (used > STORAGE_CAP * 0.9) return { accepting: false, state: 'accepting', reason: 'storage', reasonText: 'the host has reached its session storage limit' };
-  if (day.games >= p.gamesPerDay) return { accepting: false, state: 'accepting', reason: 'daily-limit', reasonText: `today's ${p.gamesPerDay} demo games are used` };
   if (!ready.ok || Date.now() - ready.at > 90_000) return { accepting: false, state: 'accepting', reason: ready.reason ?? 'agent-not-ready', reasonText: ready.text ?? 'checking the local agent' };
   return { accepting: true, state: 'accepting', reason: null, reasonText: null };
 }
@@ -134,7 +134,7 @@ async function offer() {
   const p = policy(), d = decision(), now = Date.now();
   const agents = p.agents.map((id) => NEXUS_AGENTS[id]).filter(Boolean).map((a) => publicAgent({ ...a, controller: ready.binding?.controller ?? { kind: 'model-assisted' }, model: ready.binding?.model ?? null, ready: ready.ok }));
   return signRecord({ schema: OFFER_SCHEMA, protocol: NEXUS_PROTOCOL, hostId, hostEpoch, receivedAt: new Date(now).toISOString(), expiresAt: new Date(now + OFFER_TTL_MS).toISOString(), ...d,
-    freeSlots: d.accepting ? Math.max(0, p.maxGames - activeGames()) : 0, capacity: p.maxGames, rulesHash: RULES, profileId: DEMO_PROFILE_ID, agents,
+    freeSlots: d.accepting ? Math.max(0, p.maxGames - activeGames()) : 0, capacity: p.maxGames, activity: activity(), rulesHash: RULES, profileId: DEMO_PROFILE_ID, agents,
     limits: { decisionCallsPerGame: p.decisionCallsPerGame, ticksPerGame: p.ticksPerGame, planDeadlineMs: p.deadlines.plan }, fallback: p.fallback }, privateKey);
 }
 
@@ -153,7 +153,21 @@ async function body(req) { let b = ''; for await (const c of req) { b += c; if (
 const sha = (v) => createHash('sha256').update(v).digest('hex');
 // saved active sessions from before a restart: resumable only with their original token (NEX-11)
 const recoverable = new Map();
-for (const f of readdirSync(join(DIR, 'sessions'))) { const rec = readJson(join(DIR, 'sessions', f), null); if (rec?.status === 'active' && rec.tokenHash && rec.seed && Date.parse(rec.savedAt) > Date.now() - ABANDON_MS) recoverable.set(rec.matchId, rec); }
+const recoveryExpiresAt = Date.now() + ABANDON_MS;
+for (const f of readdirSync(join(DIR, 'sessions'))) { const rec = readJson(join(DIR, 'sessions', f), null); if (rec?.status === 'active' && rec.tokenHash && rec.seed) recoverable.set(rec.matchId, rec); }
+// Aggregate activity is public; credentials, visitor identity, moves and prompts never are.
+function activity() {
+  const games = [...reservations.values()].filter((r) => r.match?.status === 'active' || (!r.match && r.expiresAt > Date.now())).map((r) => {
+    const mt = r.match, pending = mt?.decisionState;
+    return { label: `Game ${sha(r.id).slice(0, 6)}`, tick: mt?.state.tick ?? null,
+      phase: !mt ? 'reserved' : pending?.phase === 'queued' ? 'queued' : pending?.phase === 'requesting' ? 'thinking' : mt.current?.pendingChoice ? 'waiting for player response' : 'planning',
+      position: pending?.phase === 'queued' ? pending.position : null,
+      queuedAt: pending?.queuedAt ?? null, startedAt: pending?.startedAt ?? null,
+      latency: mt?.telemetry().latency ?? null };
+  });
+  for (const rec of recoverable.values()) games.push({ label: `Game ${sha(rec.matchId).slice(0, 6)}`, tick: rec.current?.count ?? null, phase: 'awaiting resume', position: null, latency: null });
+  return { at: new Date().toISOString(), capacity: policy().maxGames, activeGames: games.length, ...slots.snapshot(), games };
+}
 function session(req, id) {
   const auth = String(req.headers.authorization ?? '').replace(/^Bearer /, '');
   let r = reservations.get(id);
@@ -211,7 +225,7 @@ const server = createServer(async (req, res) => {
       if (b.protocol !== NEXUS_PROTOCOL || b.rulesHash !== RULES) return send(req, res, 409, { error: 'this page plays a different version than the host', reason: 'incompatible' });
       if (!rate(`reserve:${vk}`, p.perVisitorReservationsPerHour, 3_600_000)) return send(req, res, 429, { error: 'too many games from this connection in the last hour' });
       // atomic: the check and the insert happen in one synchronous turn
-      if (activeGames() >= p.maxGames) return send(req, res, 409, { error: 'busy: the one demo seat is taken', reason: 'busy' });
+      if (activeGames() >= p.maxGames) return send(req, res, 409, { error: 'busy: all game slots are occupied', reason: 'busy' });
       const id = `nx-${randomBytes(12).toString('hex')}`;
       const r = { id, token: randomBytes(32).toString('base64url'), visitor: vk, agentId: b.agentId, createdAt: Date.now(), expiresAt: Date.now() + RESERVE_MS, lastSeen: Date.now(), match: null };
       reservations.set(id, r);
@@ -236,7 +250,7 @@ const server = createServer(async (req, res) => {
         const elapsedMs = Date.now() - started;
         transportDiagnostics.record('poll', { elapsedMs, events: events.length, after, seq: r.match.seq, completion });
         if (completion === 'aborted') return;
-        return send(req, res, 200, { events, boot: r.match.boot, seq: r.match.seq, transport: { elapsedMs, completion } });
+        return send(req, res, 200, { events, boot: r.match.boot, seq: r.match.seq, transport: { elapsedMs, completion }, telemetry: r.match.telemetry() });
       }
       if (m[2] === 'call' && req.method === 'POST') {
         const b = await body(req);
@@ -298,13 +312,14 @@ function heartbeat() {
       }
     }
   }
+  if (now > recoveryExpiresAt) recoverable.clear();
   if (policy().state === 'stopped' && activeGames() === 0 && tunnel.child) { log('policy is stopped and no game is active: closing the tunnel'); tunnel.child.kill(); }
   publishPointer();
-  writeJson(join(DIR, 'live.json'), { hostEpoch, hostId, pid: process.pid, at: new Date().toISOString(), tunnel: { state: tunnel.state, url: tunnel.url }, ready: { ok: ready.ok, reason: ready.reason, model: ready.model ?? null }, decision: decision(), games: activeGames(), today: day.games, storageBytes: storageBytes(), transport: transportDiagnostics.report() });
+  writeJson(join(DIR, 'live.json'), { hostEpoch, hostId, pid: process.pid, at: new Date().toISOString(), tunnel: { state: tunnel.state, url: tunnel.url }, ready: { ok: ready.ok, reason: ready.reason, model: ready.model ?? null }, decision: decision(), games: activeGames(), activity: activity(), today: day.games, storageBytes: storageBytes(), transport: transportDiagnostics.report() });
 }
 
 let shuttingDown = false;
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { shuttingDown = true; log('stopping'); tunnel.child?.kill(); server.close(); setTimeout(() => process.exit(0), 500); });
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { shuttingDown = true; log('stopping'); for (const r of reservations.values()) { r.match?._persist(); if (r.match) r.match.suspending = true; } slots.close(); tunnel.child?.kill(); server.close(); setTimeout(() => process.exit(0), 500); });
 await checkReady();
 server.listen(PORT, '127.0.0.1', () => { log(`listening on 127.0.0.1:${PORT} (host ${hostId}, epoch ${hostEpoch}, policy offer=${policy().offer} state=${policy().state}, owner ${ready.ok ? 'ready' : ready.reason})`); heartbeat(); startTunnel(); });
 setInterval(heartbeat, HEARTBEAT_MS);
