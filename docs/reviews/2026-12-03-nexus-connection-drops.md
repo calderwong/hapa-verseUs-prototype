@@ -34,3 +34,18 @@ Verification: eight initial targeted regressions passed, then the repository int
 Pages publication is intended as the immediate compatibility repair. Verify its workflow and built page. An already-open visitor tab continues its old code until refreshed. To preserve an active game, refresh in the same tab and choose **Resume my Silicon Nexus game**; do not start a new reservation. Human confirmation that the repeated warnings stopped is separate from the regression proof.
 
 The running host remains the old loaded code until a safe owner-managed replacement. Its new local transport snapshot is therefore **prepared, not live**, while the newly loaded browser report can diagnose request failures against either host version. If failures persist after refreshing, capture Details → Connection diagnostics after a warning; HTTP failures, timeouts, and host-originated transitions now remain distinguishable.
+
+## Published and verified in the existing game
+
+The initial no-reload observation above was superseded by explicit user authorization: “Refresh and resume my game to verify the fix.” Pages workflows for `21833c2` and `f30acd1` completed successfully. The existing public Chrome tab was refreshed, showed build `f30acd1`, and resumed its saved Silicon Nexus game. No new reservation or move was submitted. Tick 1, Orders A 0 / B 4, and Red's one model decision were retained; the Details dialog was closed afterward to leave the game playable.
+
+The final resume fix removes a client-only 15-minute saved-session cutoff: the host remains responsible for deciding whether a saved credential is valid. All ten focused regressions passed after this change.
+
+Live browser diagnostics from 2026-12-03 22:22:50–22:23:42 UTC (14:22:50–14:23:42 Pacific) showed:
+
+- Initial `match.get`: HTTP 200, 186 ms.
+- Five consecutive quiet event polls: HTTP 200, 10,284 / 10,200 / 10,180 / 10,140 / 10,160 ms.
+- No failed polls or host/browser connection transitions; final connection state `connected`.
+- Event cursor remained 106 throughout, with zero returned events, demonstrating that the old host did not generate recurring idle-disconnect events during this quiet sample.
+
+This approximately 52-second live sample verifies the browser compatibility repair against the still-running host. It does not promise that future network failures cannot occur; the new in-match diagnostics preserve evidence if one does. No host or tunnel restart was needed or performed. Host-side safeguards remain committed but not loaded, pending a safe owner-managed restart after the active game.
