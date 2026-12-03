@@ -54,7 +54,8 @@ export async function reserve(endpoint, agentId) {
   return { ...j, endpoint };
 }
 
-export const savedSession = () => { try { const s = JSON.parse(sessionStorage.getItem(RESUME_KEY) ?? 'null'); return s && Date.parse(s.savedAt) > Date.now() - 15 * 60_000 ? s : null; } catch { return null; } };
+// The host owns expiry. An actively polled game may be older than the original save timestamp.
+export const savedSession = () => { try { const s = JSON.parse(sessionStorage.getItem(RESUME_KEY) ?? 'null'); return s && typeof s.endpoint === 'string' && typeof s.sessionId === 'string' && typeof s.token === 'string' ? s : null; } catch { return null; } };
 const saveSession = (s) => { try { if (s) sessionStorage.setItem(RESUME_KEY, JSON.stringify({ ...s, savedAt: new Date().toISOString() })); else sessionStorage.removeItem(RESUME_KEY); } catch { /* storage unavailable */ } };
 
 /**

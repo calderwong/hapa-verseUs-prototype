@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { createServer } from 'node:http';
-import { NexusHost } from '../../src/hapa/nexus/browser.js';
+import { NexusHost, savedSession } from '../../src/hapa/nexus/browser.js';
 import { NexusTelemetry } from '../../src/hapa/demo/demo-ui.js';
 import { connectionState, waitForEvents, ConnectionDiagnostics } from '../../src/hapa/nexus/transport.js';
 
@@ -140,4 +140,15 @@ test('a stalled request is recorded as a timeout, while malformed HTTP 200 is a 
   await assert.rejects(malformed._poll(), /Invalid event response/);
   assert.equal(malformed.connectionReport().recent.at(-1).cause, 'invalid-response');
   malformed.close();
+});
+
+
+test('an active match older than 15 minutes remains resumable; the host decides expiry', (t) => {
+  const value = JSON.stringify({ ...reservation, savedAt: '2026-01-01T00:00:00Z' });
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: { getItem: () => value } });
+  t.after(() => { if (previous) Object.defineProperty(globalThis, 'sessionStorage', previous); else delete globalThis.sessionStorage; });
+  assert.equal(savedSession().sessionId, reservation.sessionId);
+  globalThis.sessionStorage.getItem = () => '{}';
+  assert.equal(savedSession(), null);
 });
