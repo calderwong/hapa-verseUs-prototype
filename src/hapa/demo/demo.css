@@ -35,3 +35,10 @@ body.demo #matchbar .online-opp { display: none; } /* the chip names the opponen
 .choice-row:has(input:disabled) { cursor: default; opacity: .8; }
 .choice-row input { margin-top: 3px; }
 .block { display: block; margin-top: 2px; }
+
+/* Keep the source badge beside Help, with an icon bundled in the page. */
+.demo-links { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.demo-links .github-badge { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid #647483; border-radius: 7px; background: #151d26; color: #f1ece2; font: 600 0.85rem/1.2 system-ui, sans-serif; text-decoration: none; white-space: nowrap; }
+.demo-links .github-badge img { flex: none; }
+.demo-links .github-badge:hover { border-color: #e8c46a; background: #263341; }
+.demo-links .github-badge:focus-visible { outline: 2px solid #e8c46a; outline-offset: 3px; }
