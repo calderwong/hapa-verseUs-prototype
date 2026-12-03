@@ -1,0 +1,126 @@
+{
+ "version": "hapa.avatar-performance-package.v1",
+ "id": "thor-feline-assisted",
+ "revision": "2026-11-17.1",
+ "avatarId": "avatar-39",
+ "displayName": "Thor / The Oranginal",
+ "renderer": "feline-forward-mesh-r1",
+ "species": "cat",
+ "status": "candidate",
+ "canvas": [
+  760,
+  912
+ ],
+ "controls": {
+  "headPoses": [
+   "left",
+   "front",
+   "right"
+  ],
+  "expressions": [
+   "neutral",
+   "content",
+   "alert",
+   "meow"
+  ],
+  "winks": [
+   "none"
+  ],
+  "gestures": [
+   "rest",
+   "ear-swivel",
+   "tail-curl",
+   "breath"
+  ],
+  "armPoses": [
+   "rest"
+  ],
+  "mouthStates": [
+   "closed",
+   "meow"
+  ],
+  "agentTurnRange": [
+   -0.7,
+   0.7
+  ],
+  "previewTurnRange": [
+   -1,
+   1
+  ],
+  "speechMode": "manual",
+  "blink": "fixed",
+  "idleBreathing": true,
+  "movingArm": "Not applicable: cat; seated paws remain planted",
+  "eyeCoordinates": "Named feline anchors, image relative; no human face indices",
+  "feedback": {
+   "persistence": "localStorage",
+   "export": true,
+   "maximumMarks": 80
+  }
+ },
+ "voice": {
+  "owner": "unassigned",
+  "liveChat": "unsupported",
+  "preparedDemos": "none; visual meow only",
+  "cmsSelection": false
+ },
+ "authorship": {
+  "prompts": "Qwen; Codex derived right-angle instruction from Qwen left request",
+  "imageGenerator": "GPT Image",
+  "rigGeometry": "Codex named feline landmarks and forward mesh",
+  "compositorAndUI": "Codex",
+  "visualReviewer": "Codex plus bounded Qwen still-image review; human pending"
+ },
+ "assets": [
+  {
+   "path": "assets/002-turns.webp",
+   "bytes": 502348,
+   "sha256": "98d867dfc28a2d80fa0b497d50b7fee1a277dbe982507d5b1853ac33c6f25f17"
+  },
+  {
+   "path": "assets/001-base.webp",
+   "bytes": 413432,
+   "sha256": "d6325030cbb6c847c455862eb32945a67fc7468798d239d42a53a12151f32142"
+  },
+  {
+   "path": "assets/003-front-expressions.webp",
+   "bytes": 497386,
+   "sha256": "002b791f2c343e5b434c13c16a340a723cdddb5fd7c7a3b54c1e45c542ed7ca9"
+  },
+  {
+   "path": "assets/004-left-expressions.webp",
+   "bytes": 484618,
+   "sha256": "caa1d34a01601057840138766bb4b9ad2595efc87884206dc0c729fd0a25e414"
+  },
+  {
+   "path": "assets/005-right-expressions.webp",
+   "bytes": 492192,
+   "sha256": "9fd964378ef43c327e49b6a657b6e97d59816d063139fb87a3434514d4a65fcf"
+  },
+  {
+   "path": "rig.json",
+   "bytes": 253430,
+   "sha256": "f42e660c1b5e5960c78ad8850d16c349f2ada31f6fcec87d8c264f9db1a76490"
+  },
+  {
+   "path": "expressions.json",
+   "bytes": 3234,
+   "sha256": "ff8c68d80444e660a5d3908518fa695649257e5ccbf105a38fcb8ccfc44ce63e"
+  },
+  {
+   "path": "renderer.mjs",
+   "bytes": 8422,
+   "sha256": "8feee4ad8b8d57d19849876536ea8bd900c3e0f244663c1763d73e2ff4951046"
+  }
+ ],
+ "webRendition": {
+  "schema": "hapa.versus.avatar-web-rendition/1",
+  "id": "thor-feline-assisted@2026-11-17.1+web-q92",
+  "sourcePackage": {
+   "owner": "hapa-mesh-avatar",
+   "file": "thor-package.json",
+   "sha256": "098b39842406db74641775132b26b28c1554c7f4d8e47e80a203f4e8ea5cec30"
+  },
+  "note": "Owner renderer byte-identical. Only five runtime images and two rig documents exported; reference/source art and owner tools are excluded. Images use WebP q92 at original dimensions."
+ }
+}

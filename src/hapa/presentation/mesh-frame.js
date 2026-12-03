@@ -1,3 +1,4 @@
+import { IS_DEMO, assetUrl } from '../demo/surface.js';
 /**
  * The frame half of a Mesh Avatar opponent's renderer (Falka, Leo, Thor): same bridge as Red's
  * (red-frame.js / red-bridge.js), with Mesh Avatar's own player as the owner.
@@ -57,9 +58,9 @@ function frame(now) {
 
 async function boot() {
   try {
-    if (!AVATARS[dir]) throw Error(`no Mesh Avatar player "${dir}"`);
+    if (!AVATARS[dir] || (IS_DEMO && !['leo', 'thor'].includes(dir))) throw Error(`no Mesh Avatar player "${dir}"`);
     const base = document.createElement('base');
-    base.href = `/mesh/apps/player/${dir}/`;
+    base.href = IS_DEMO ? assetUrl(`mesh/${dir}/`) : `/mesh/apps/player/${dir}/`;
     document.head.prepend(base);
     // the owner's files resolve against this base; say exactly which one is missing if the owner refuses
     let rig = null;
@@ -68,7 +69,7 @@ async function boot() {
       if (!r.ok) throw Error(`${u.pathname} answered ${r.status}${r.status >= 500 ? ` (${(await r.text().catch(() => '')).slice(0, 120)})` : ''}`);
       if (f === 'rig.json') rig = await r.json();
     }
-    const url = ['', 'mesh', 'apps', 'player', dir, 'renderer.mjs'].join('/'); // the owner's module, never bundled here
+    const url = IS_DEMO ? assetUrl(`mesh/${dir}/renderer.mjs`) : ['', 'mesh', 'apps', 'player', dir, 'renderer.mjs'].join('/'); // the owner's module, never bundled here
     const mod = await import(/* @vite-ignore */ url);
     // the owner's players draw 760 px wide at the rig's aspect; some size the canvas themselves (Falka,
     // Leo), others rely on their page's <canvas width/height> (Thor) — size it the same way here

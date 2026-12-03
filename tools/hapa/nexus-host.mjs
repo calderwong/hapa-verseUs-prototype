@@ -52,7 +52,7 @@ const HARNESS_STATE = resolve(process.env.HAPA_HARNESS_VERSUS_STATE ?? join(home
 const LMSTUDIO = process.env.HAPA_LMSTUDIO_URL ?? 'http://127.0.0.1:1234';
 const ORIGINS = new Set(['https://calderwong.github.io', 'http://127.0.0.1:5201', 'http://localhost:5201', ...(process.env.HAPA_NEXUS_ORIGINS ?? '').split(',').filter(Boolean)]);
 const STORAGE_CAP = 128 * 1024 * 1024, BODY_MAX = 64 * 1024, ABANDON_MS = 15 * 60_000, RESERVE_MS = 60_000;
-const DEFAULT_POLICY = { schema: 'hapa.versus.nexus-policy/1', offer: false, state: 'accepting', agents: ['red-local'], maxGames: 8, maxModelInFlight: 1, decisionCallsPerGame: 160, ticksPerGame: 80,
+const DEFAULT_POLICY = { schema: 'hapa.versus.nexus-policy/1', offer: false, state: 'accepting', agents: ['red-local', 'thor-local', 'leo-local'], maxGames: 8, maxModelInFlight: 1, decisionCallsPerGame: 160, ticksPerGame: 80,
   deadlines: { plan: 60000, response: 30000 }, perVisitorReservationsPerHour: 3, windows: null, fallback: 'heuristic per decision (enabled)' };
 
 const [cmd, arg] = process.argv.slice(2);
@@ -159,13 +159,13 @@ for (const f of readdirSync(join(DIR, 'sessions'))) { const rec = readJson(join(
 function activity() {
   const games = [...reservations.values()].filter((r) => r.match?.status === 'active' || (!r.match && r.expiresAt > Date.now())).map((r) => {
     const mt = r.match, pending = mt?.decisionState;
-    return { label: `Game ${sha(r.id).slice(0, 6)}`, tick: mt?.state.tick ?? null,
+    return { label: `Game ${sha(r.id).slice(0, 6)}`, agent: NEXUS_AGENTS[r.agentId]?.label ?? 'Local agent', avatarId: NEXUS_AGENTS[r.agentId]?.avatarId ?? null, tick: mt?.state.tick ?? null,
       phase: !mt ? 'reserved' : pending?.phase === 'queued' ? 'queued' : pending?.phase === 'requesting' ? 'thinking' : mt.current?.pendingChoice ? 'waiting for player response' : 'planning',
       position: pending?.phase === 'queued' ? pending.position : null,
       queuedAt: pending?.queuedAt ?? null, startedAt: pending?.startedAt ?? null,
       latency: mt?.telemetry().latency ?? null };
   });
-  for (const rec of recoverable.values()) games.push({ label: `Game ${sha(rec.matchId).slice(0, 6)}`, tick: rec.current?.count ?? null, phase: 'awaiting resume', position: null, latency: null });
+  for (const rec of recoverable.values()) games.push({ label: `Game ${sha(rec.matchId).slice(0, 6)}`, agent: NEXUS_AGENTS[rec.agentId]?.label ?? 'Local agent', avatarId: NEXUS_AGENTS[rec.agentId]?.avatarId ?? null, tick: rec.current?.count ?? null, phase: 'awaiting resume', position: null, latency: null });
   return { at: new Date().toISOString(), capacity: policy().maxGames, activeGames: games.length, ...slots.snapshot(), games };
 }
 function session(req, id) {

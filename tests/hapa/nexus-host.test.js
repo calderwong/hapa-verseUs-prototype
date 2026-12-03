@@ -27,7 +27,7 @@ class RecordingHarness extends FixtureHarness {
 
 const slot = () => { let busy = 0; return { acquire: () => (busy ? false : (busy = 1, true)), release: () => { busy = 0; }, get busy() { return busy; } }; };
 async function makeMatch(harness, o = {}) {
-  const b = bindAgent(NEXUS_AGENTS['red-local'], await harness.status(), { plan: 5000, response: 5000 });
+  const b = bindAgent(NEXUS_AGENTS[o.agentId ?? 'red-local'], await harness.status(), { plan: 5000, response: 5000 });
   assert.ok(b, 'the fixture owner admits the demo participant');
   const saved = [];
   const m = new NexusMatch({ matchId: o.matchId ?? 'nexus-test-1', seed: o.seed ?? 3, profile: profileById(DEFAULT_PROFILE_ID), catalog: CATALOG, agent: b.agent, harness, slot: o.slot ?? slot(), agentInfo: b.info, limits: o.limits ?? { ticks: 80, decisionCalls: 400 }, save: (r) => saved.push(JSON.parse(JSON.stringify(r))), recovered: o.recovered });
@@ -144,3 +144,22 @@ test('NEX-02/03: availability is fresh, signed and separated by cause; a pointer
   assert.equal(v({ ...base, protocol: 'other/1' }, { expect: { protocol: NEXUS_PROTOCOL } }), 'incompatible');
   assert.equal(classify({ offer, verified: false, fetched: 'ok', now, pointer: {} }).state, 'error');
 });
+
+// One fixture decision per avatar, followed by durable recovery: identity must never become Red.
+for (const id of ['red-local', 'thor-local', 'leo-local']) {
+  test(`Nexus avatar ${id} survives a durable match resume with the same controller`, async () => {
+    const h = new RecordingHarness();
+    const { m, saved, binding } = await makeMatch(h, { agentId: id, matchId: `identity-${id}` });
+    await untilOpen(m, m.current.count);
+    assert.equal(m.snapshot().agent.id, id);
+    assert.equal(m.snapshot().agent.avatarId, NEXUS_AGENTS[id].avatarId);
+    assert.equal(binding.info.participant.id, 'versus-competitor');
+    const record = saved.at(-1), calls = h.calls;
+    const recovered = await makeMatch(h, { agentId: id, matchId: `identity-${id}`, recovered: record });
+    assert.equal(recovered.m.snapshot().agent.id, id);
+    assert.equal(recovered.m.snapshot().agent.avatarId, NEXUS_AGENTS[id].avatarId);
+    assert.equal(recovered.m.snapshot().agent.configHash, binding.info.configHash);
+    assert.equal(h.calls, calls, 'already committed bot plan must not request another inference');
+    m.leave(); recovered.m.leave();
+  });
+}

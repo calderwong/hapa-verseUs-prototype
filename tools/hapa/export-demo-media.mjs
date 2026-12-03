@@ -21,6 +21,7 @@
  *   node tools/hapa/export-demo-media.mjs           export
  *   node tools/hapa/export-demo-media.mjs --check   verify demo-media/ against its manifest (no owners needed)
  */
+import { exportDemoMesh } from './export-demo-mesh.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs';
@@ -37,6 +38,8 @@ if (process.argv.includes('--check')) {
   const m = JSON.parse(readFileSync(join(OUT, 'MANIFEST.json'), 'utf8'));
   const bad = [];
   for (const f of m.files) { const p = join(OUT, f.path); if (!existsSync(p)) { bad.push(`missing ${f.path}`); continue; } const b = readFileSync(p); if (b.length !== f.bytes || sha(b) !== f.sha256) bad.push(`changed ${f.path}`); }
+  if (!m.avatars || !['avatar-39', 'avatar-46'].every((id) => m.avatars.some((a) => a.avatarId === id))) bad.push('Thor or Leo rendition missing');
+  if ((m.totals.meshAvatars ?? Infinity) > 12 * MIB) bad.push('Thor/Leo exceeds its declared budget');
   if (m.music.tracks.length !== 3) bad.push(`expected 3 tracks, found ${m.music.tracks.length}`);
   if (m.totals.red > BUDGET.red || m.totals.music > BUDGET.music) bad.push('media exceeds its declared budget');
   if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
@@ -155,3 +158,5 @@ const manifest = {
 };
 writeFileSync(join(OUT, 'MANIFEST.json'), `${JSON.stringify(manifest, null, 1)}\n`);
 console.log(JSON.stringify({ files: files.length, red: totals.red, music: totals.music, encoder }));
+
+exportDemoMesh();

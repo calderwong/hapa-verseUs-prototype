@@ -63,3 +63,9 @@ body.demo { --demo-header-height: 78px; }
 .nexus-activity-panel h2 { margin: 0 0 8px; font-size: 1.1rem; }
 .nexus-game-row { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid #64748366; }
 .nexus-game-row span { color: #8fe0b2; }
+
+.demo-avatar-choices { display: flex; gap: 10px; margin: 10px 0; }
+.demo-avatar-option { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; justify-items: center; gap: 4px; padding: 6px 12px; border: 1px solid #647483; border-radius: 8px; cursor: pointer; }
+.demo-avatar-option img { grid-column: 1 / -1; object-fit: contain; background: #1b2632; border-radius: 6px; }
+.demo-avatar-option:has(input:checked) { border-color: #e8c46a; background: #e8c46a12; }
+.demo-avatar-option b { justify-self: start; }

@@ -26,8 +26,9 @@ import { h } from './dom.js';
 import { answer, MODES } from './reactions.js';
 import { FramedRedPlayer, FRAME_ORIGIN } from './red-bridge.js';
 import { entryOf, shortName } from './roster.js';
-import { IS_DEMO } from '../demo/surface.js';
-import { bundledRedPackage, makeBundledRedPlayer } from '../demo/bundled-red.js';
+import { demoAvatar } from '../demo/avatars.js';
+import { IS_DEMO, assetUrl } from '../demo/surface.js';
+import { makeBundledRedPlayer } from '../demo/bundled-red.js';
 
 const STALE_MS = 35000; // a prepared line older than this is not played
 const PREPARE_MS = 30000; // the voice preparation deadline (the owner takes ~9–10 s per line)
@@ -104,7 +105,7 @@ export class AvatarOpponent extends EventTarget {
       // Mesh Avatar's renderer always runs in its frame page (it resolves its files against the document)
       const dir = encodeURIComponent(entryOf(this.avatarId).player);
       const desktop = location.protocol === 'app:';
-      return new FramedRedPlayer(this.canvas, { name: shortName(this.avatarId), origin: desktop ? FRAME_ORIGIN : location.origin, src: `${desktop ? FRAME_ORIGIN : location.origin}/mesh-frame.html?avatar=${dir}` });
+      return new FramedRedPlayer(this.canvas, { name: shortName(this.avatarId), origin: desktop ? FRAME_ORIGIN : location.origin, src: IS_DEMO ? new URL(assetUrl(`mesh-frame.html?avatar=${dir}`), location.href).href : `${desktop ? FRAME_ORIGIN : location.origin}/mesh-frame.html?avatar=${dir}` });
     }
     if (IS_DEMO) return makeBundledRedPlayer(this.canvas); // the browser demo: bundled owner renderer (RED-02)
     if (location.protocol === 'app:') return new FramedRedPlayer(this.canvas);
@@ -126,12 +127,14 @@ export class AvatarOpponent extends EventTarget {
     try {
       if (IS_DEMO) {
         // the browser demo: Red's exact package ships with the page; no owner is asked (RED-02/03)
-        if (this.avatarId !== 'red-reaper') throw Error(`${this.binding.avatar.label} is not part of the browser demo`);
-        const pkg = await step(bundledRedPackage(signal));
+        const choice = demoAvatar(this.avatarId);
+        if (!choice) throw Error(`${this.binding.avatar.label} is not part of the browser demo`);
+        const pkg = await step(this._get(assetUrl(choice.packagePath), signal));
+        if (pkg.id !== choice.package || pkg.revision !== choice.revision) throw Error('The bundled avatar package does not match its selected identity');
         if (pkg.avatarId !== this.avatarId) throw Error(`the bundled package is for ${pkg.avatarId}, not ${this.avatarId}`);
         this.binding.avatar.identityRevision = `${pkg.id}@${pkg.revision}`;
         this.binding.renderer = { owner: 'bundled', packageId: pkg.id, revision: pkg.revision, renderer: pkg.renderer, rendition: pkg.webRendition?.id ?? null, integrity: 'bundled with the page; owner digests in demo-media/MANIFEST.json' };
-        this.binding.voice = null; this.voiceError = 'Voice is not part of the browser demo; Red speaks in captions';
+        this.binding.voice = null; this.voiceError = `Voice is not part of the browser demo; ${this.binding.avatar.label} speaks in captions`;
       } else if (isMesh(this.avatarId)) {
         // Mesh Avatar serves the figure (read-only): bind exactly the package the roster names
         const e = entryOf(this.avatarId);

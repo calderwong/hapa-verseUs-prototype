@@ -1,0 +1,126 @@
+{
+ "version": "hapa.avatar-performance-package.v1",
+ "id": "leo-canine-assisted",
+ "revision": "2026-11-17.1",
+ "avatarId": "avatar-46",
+ "displayName": "Leo / The Dig-Lamp",
+ "renderer": "canine-forward-mesh-r1",
+ "species": "dog",
+ "status": "candidate",
+ "canvas": [
+  760,
+  832
+ ],
+ "controls": {
+  "headPoses": [
+   "left",
+   "front",
+   "right"
+  ],
+  "expressions": [
+   "neutral",
+   "relaxed",
+   "alert",
+   "pant"
+  ],
+  "winks": [
+   "none"
+  ],
+  "gestures": [
+   "rest",
+   "ear-swivel",
+   "tail-sway",
+   "breath"
+  ],
+  "armPoses": [
+   "rest"
+  ],
+  "mouthStates": [
+   "closed",
+   "pant"
+  ],
+  "agentTurnRange": [
+   -0.7,
+   0.7
+  ],
+  "previewTurnRange": [
+   -1,
+   1
+  ],
+  "speechMode": "manual",
+  "blink": "fixed",
+  "idleBreathing": true,
+  "movingArm": "Not applicable: dog; seated paws remain planted",
+  "eyeCoordinates": "Named canine anchors, image relative; no human face indices",
+  "feedback": {
+   "persistence": "localStorage",
+   "export": true,
+   "maximumMarks": 80
+  }
+ },
+ "voice": {
+  "owner": "unassigned",
+  "liveChat": "unsupported",
+  "preparedDemos": "none; visual pant only",
+  "cmsSelection": false
+ },
+ "authorship": {
+  "prompts": "Qwen drafted all five requests from Codex task packets",
+  "imageGenerator": "GPT Image",
+  "rigGeometry": "Codex named canine landmarks and forward mesh",
+  "compositorAndUI": "Codex",
+  "visualReviewer": "Codex plus Qwen midpoint contact-sheet review; human pending"
+ },
+ "assets": [
+  {
+   "path": "assets/leo-turns.webp",
+   "bytes": 235770,
+   "sha256": "82f2d4d271012e2f12b7e1df6c7f0ded619e44e00087498e0d572bbbb433a26e"
+  },
+  {
+   "path": "assets/leo-base.webp",
+   "bytes": 291258,
+   "sha256": "d2e284d9ebb8781dd5869e07f17e2cbdc0b8a9d3b54f3876d503cfbd2ec489a2"
+  },
+  {
+   "path": "assets/003-front-expressions.webp",
+   "bytes": 350782,
+   "sha256": "5e95eea502050289dd69dfef863acb8a8e087819ec2d11e901446d45331a5a75"
+  },
+  {
+   "path": "assets/004-left-expressions.webp",
+   "bytes": 371304,
+   "sha256": "1a0e8c516b699977e72712d0dec90ef21ae4e0f760bd9ec34242c5addb4766f6"
+  },
+  {
+   "path": "assets/005-right-expressions.webp",
+   "bytes": 336972,
+   "sha256": "1b4d84ab3b1d2f7df2e59944202951832eb03fe4c39bb63aa8766f606f5c3067"
+  },
+  {
+   "path": "rig.json",
+   "bytes": 254574,
+   "sha256": "22d5b7ded7c3e1782bc2388e46c21d72ab8a90d4a9905abefb6838748ffcae07"
+  },
+  {
+   "path": "expressions.json",
+   "bytes": 3205,
+   "sha256": "09e15c8964dca8ed434f6a72045eb253a0e14dd3433cac81bf632510b42c75d1"
+  },
+  {
+   "path": "renderer.mjs",
+   "bytes": 9634,
+   "sha256": "3c0b5fea8f4d7f65bf28a3add47fb40bb113098f93075df56224f31798bfe467"
+  }
+ ],
+ "webRendition": {
+  "schema": "hapa.versus.avatar-web-rendition/1",
+  "id": "leo-canine-assisted@2026-11-17.1+web-q92",
+  "sourcePackage": {
+   "owner": "hapa-mesh-avatar",
+   "file": "leo-package.json",
+   "sha256": "16fff911ae49dc0c3e5503022c5e986d8e9bb54d7b2de657d3006e7a4ccf6a33"
+  },
+  "note": "Owner renderer byte-identical. Only five runtime images and two rig documents exported; reference/source art and owner tools are excluded. Images use WebP q92 at original dimensions."
+ }
+}

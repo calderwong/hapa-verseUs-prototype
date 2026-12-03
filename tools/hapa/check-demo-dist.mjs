@@ -27,6 +27,8 @@ for (const f of m.files) {
   const b = readFileSync(p);
   if (b.length !== f.bytes || createHash('sha256').update(b).digest('hex') !== f.sha256) bad.push(`changed ${f.path}`);
 }
+if (!existsSync(join(OUT, 'mesh-frame.html'))) bad.push('missing bundled Mesh Avatar frame');
+for (const who of ['thor', 'leo']) if (!existsSync(join(OUT, `mesh/${who}/${who}-package.json`))) bad.push(`missing ${who} package`);
 let total = 0;
 const PRIVATE = /\/Users\/[a-z]|\/private\/(tmp|var)\/|operator\.token|api-token|Bearer [A-Za-z0-9._-]{16}|BEGIN [A-Z ]*PRIVATE KEY/;
 const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) walk(p); else { total += statSync(p).size; if (/\.(js|html|css|json|mjs|map)$/.test(e.name) && PRIVATE.test(readFileSync(p, 'utf8'))) bad.push(`private path or credential pattern in ${p.slice(OUT.length + 1)}`); } } };

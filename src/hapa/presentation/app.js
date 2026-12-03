@@ -59,7 +59,8 @@ import { PhaseAgreement, agreementPolicy } from '../protocol/agreement.js';
 import { readPreset, savePreset, clearPreset, resolveLaunch, launchURL, describeConfig, ROLE_NAME as CONTROLLER_NAME } from './dev-preset.js';
 import { desktopHost, OnlineClient, onlinePanel, sessionFromManifest, replayHistory } from './online.js';
 import { IS_DEMO } from '../demo/surface.js';
-import { demoSetup, GuidedTurn, opponentChip, RED_HEURISTIC, nexusMode, NexusTelemetry } from '../demo/demo-ui.js';
+import { demoAvatar, heuristicMode } from '../demo/avatars.js';
+import { demoSetup, GuidedTurn, opponentChip, nexusMode, NexusTelemetry } from '../demo/demo-ui.js';
 import { NEXUS_CONFIG, nexusStatus, reserve as nexusReserve, savedSession as nexusSaved, NexusHost } from '../nexus/browser.js';
 
 const U = 1e6;
@@ -330,10 +331,11 @@ export class VersusApp {
     this.online = new OnlineClient(host);
     this.nexusTelemetry = new NexusTelemetry(this, host, res.agent);
     const snap = await this.online.call('match.get');
+    this.nexusTelemetry.agent = snap.agent ?? res.agent;
     this.nexusTelemetry.timing = snap.telemetry ?? null;
     this.nexusTelemetry.baseline = snap.counts ?? null; // decisions made before this page joined (a resume)
     if (snap.status === 'complete' && snap.result?.counts) this.nexusTelemetry.hostCounts = snap.result.counts;
-    this.opponentMode = { ...nexusMode(res.agent), details: () => this._sheet(this.nexusTelemetry.details(), this.el.menuBtn) };
+    this.opponentMode = { ...nexusMode(this.nexusTelemetry.agent), details: () => this._sheet(this.nexusTelemetry.details(), this.el.menuBtn) };
     this.decisionTally = () => this.nexusTelemetry?.tally() ?? '';
     this._demoGuided = guided && !snap.history?.length;
     await this.startMatch({ online: snap });
@@ -341,13 +343,14 @@ export class VersusApp {
   }
 
   /** Start a demo match: human (A) against Red's heuristic bot (B), a fresh recorded seed. */
-  startDemoMatch({ guided = true, seed = null, notice = null } = {}) {
+  startDemoMatch({ guided = true, seed = null, notice = null, avatarId = this._demoAvatarId ?? 'red-reaper' } = {}) {
     const s = seed ?? 1 + Math.floor(Math.random() * 99999);
     this._demoGuided = guided;
-    this.opponentMode = { ...RED_HEURISTIC };
+    this.opponentMode = heuristicMode(avatarId);
+    this._demoAvatarId = avatarId;
     this.decisionTally = null; this.nexusTelemetry?.dispose(); this.nexusTelemetry = null;
     if (notice) this._pendingNotice = notice;
-    return this.startMatch({ seats: { A: 'human', B: 'bot' }, seed: s, table: { avatarId: 'red-reaper', songIds: [], controller: 'heuristic' } });
+    return this.startMatch({ seats: { A: 'human', B: 'bot' }, seed: s, table: { avatarId, songIds: [], controller: 'heuristic' } });
   }
 
   /**
@@ -462,7 +465,7 @@ export class VersusApp {
   async startMatch({ profileId = DEFAULT_PROFILE_ID, profile: profileObj = null, seats = { A: 'human', B: 'bot' }, seed = 1, watch = false, policies = { A: 'slot_order', B: 'slot_order' }, fixture = null, table = this._tableChoice ?? { avatarId: 'red-reaper', songIds: [] }, online = null }) {
     // the figure choice is re-checked against the roster at Start (V22-02 / N24-02): an ineligible
     // choice plays without a figure and says why — it is never swapped for another figure
-    if (table?.avatarId) { const rc = resolveChoice(table, loadRoster()); if (rc.changed) { table = { ...table, avatarId: null }; this._pendingNotice = `Playing without a figure — ${rc.why}.`; } }
+    if (!IS_DEMO && table?.avatarId) { const rc = resolveChoice(table, loadRoster()); if (rc.changed) { table = { ...table, avatarId: null }; this._pendingNotice = `Playing without a figure — ${rc.why}.`; } }
     // the new match owns everything from here: the previous match's pending response, playback and
     // continuation are detached so a late answer cannot write into this session (review 03, R3-02)
     const gen = this.generation = (this.generation ?? 0) + 1;
@@ -592,7 +595,7 @@ export class VersusApp {
       // a Silicon Nexus agent is not a stranger: its avatar (Red) sits across the table, shown by the
       // bundled renderer; the moves come from the host's model-assisted agent (labelled as such)
       const agent = IS_DEMO ? this.nexusTelemetry?.agent : null;
-      const figure = agent?.avatarId === 'red-reaper' ? 'red-reaper' : null;
+      const figure = agent ? demoAvatar(agent.avatarId)?.id ?? null : null;
       this.table = new Table({ world: this.el.world, scene: { root: this.view.root, board: { w: this.view.w, h: this.view.h, S: MEMBER_S } }, sessionId: this.session.manifest.matchId, epoch: gen, avatarSeat: remoteSeat, humanSeat, avatarId: figure, opponentLabel: this.onlineMatch.opponentLabel, songIds,
         controller: figure ? { kind: 'model-assisted', revision: agent.controller?.adapter ?? 'model-assisted', label: `${agent.label}, a local agent on Calder's Silicon Nexus: its local model chooses legal destinations and counter/pass, and the heuristic bot plays the rest` } : { kind: 'remote', revision: 'remote', label: 'a remote player' },
         partyLabel: (id) => spokenParty(this.state, id), onLayout: () => this._syncFreeSpace(), onPanel: (which) => this._onePanel(which),

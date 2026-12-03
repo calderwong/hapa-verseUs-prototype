@@ -9,6 +9,8 @@ import { ADAPTER_REVISION, HEURISTIC_REVISION, ACTION_SCOPE } from '../competiti
 
 /** The demo's agent descriptors (host policy chooses which are offered). */
 export const NEXUS_AGENTS = Object.freeze({
+  'thor-local': { id: 'thor-local', label: 'Thor (local agent)', avatarId: 'avatar-39', participant: { id: 'versus-competitor', revision: 'nexus-demo-1' } },
+  'leo-local': { id: 'leo-local', label: 'Leo (local agent)', avatarId: 'avatar-46', participant: { id: 'versus-competitor', revision: 'nexus-demo-1' } },
   'red-local': { id: 'red-local', label: 'Red (local agent)', avatarId: 'red-reaper', participant: { id: 'versus-competitor', revision: 'nexus-demo-1' } },
 });
 

@@ -5,16 +5,13 @@
  */
 import { h } from '../presentation/dom.js';
 import { BUILD, assetUrl } from './surface.js';
+import { DEMO_AVATARS, demoAvatar, heuristicMode } from './avatars.js';
 import { bundledPlaylist } from './bundled-music.js';
 
 export const REPO_URL = 'https://github.com/calderwong/hapa-verseUs-prototype';
 
 /** The bundled opponent's identity, in the words RED-05 requires. */
-export const RED_HEURISTIC = Object.freeze({
-  mode: 'red-heuristic', name: 'Red', controller: 'Stock bot (heuristic)', location: 'In your browser', short: 'Stock bot · In your browser',
-  title: 'Red · Heuristic bot · Runs in your browser',
-  explain: "Red's moves come from programmed tactical rules running in this page. No connection to Calder's agents is needed.",
-});
+export const RED_HEURISTIC = Object.freeze(heuristicMode('red-reaper'));
 
 /** The opponent mode chip shown in the match bar for the whole match (never only at setup). */
 export function opponentChip(mode) {
@@ -38,82 +35,79 @@ function creditsBlock() {
 }
 
 /**
- * The demo lobby. Red is always the opponent: the visitor plays against Red, the actual Hapa Mesh
- * Avatar shown by the bundled renderer, in every game. The only choice is who moves for Red:
- *  - Red's local agent on Calder's Silicon Nexus (model-assisted), when the host is offering it now;
- *  - the stock bot (the game's heuristic) running in this page — always available.
- * Start plays the chosen controller; if the Nexus agent is chosen but no longer available at Start,
- * the game starts with the stock bot and says so (never a silent switch).
+ * The demo lobby offers Red, Thor and Leo with browser heuristic or the same hosted controller.
+ * An unavailable reservation falls back explicitly to the selected avatar's browser bot.
  * `nexus` is { status, reserve, saved } (or null when this build pins no Nexus host).
  */
 export function demoSetup(app, { nexus = null } = {}) {
-  let guided = true;
-  try { guided = localStorage.getItem('hapa-versus.demo.guided') !== 'off'; } catch { /* storage unavailable */ }
-  const guide = h('input', { type: 'checkbox', checked: guided, 'aria-label': 'Show the guided first turn', onchange: (e) => { try { localStorage.setItem('hapa-versus.demo.guided', e.target.checked ? 'on' : 'off'); } catch { /* ignore */ } } });
+  let guided = true, avatarId = 'red-reaper';
+  try { guided = localStorage.getItem('hapa-versus.demo.guided') !== 'off'; avatarId = localStorage.getItem('hapa-versus.demo.avatar') ?? avatarId; } catch { /* optional preferences */ }
+  if (!demoAvatar(avatarId)) avatarId = 'red-reaper';
+  const selected = () => demoAvatar(avatarId);
+  const guide = h('input', { type: 'checkbox', checked: guided, 'aria-label': 'Show the guided first turn', onchange: (e) => { try { localStorage.setItem('hapa-versus.demo.guided', e.target.checked ? 'on' : 'off'); } catch { /* optional */ } } });
   let choice = 'stock', st = null, gen = 0, timer = null;
-  const radio = (value, label) => h('input', { type: 'radio', name: 'red-controller', value, 'aria-label': label, checked: value === choice, onchange: () => { choice = value; draw(); } });
-  const nexusStatus = h('span', { class: 'small nexus-dim', role: 'status' }, nexus ? 'checking whether Calder’s computer is offering it…' : 'not part of this build');
-  const nexusWhy = h('div', { class: 'small dim' });
-  const nexusRadio = radio('nexus', 'Red’s local agent on Silicon Nexus');
-  const stockRadio = radio('stock', 'Red’s stock bot in your browser');
-  const startBtn = h('button', { class: 'primary', 'data-autofocus': true, onclick: () => go() }, 'Start match');
+  const nexusStatus = h('span', { class: 'small nexus-dim', role: 'status' }, 'Checking Silicon Nexus…');
+  const why = h('p', { class: 'small dim' });
+  const stockName = h('b'), nexusName = h('b');
+  const stockRadio = h('input', { type: 'radio', name: 'demo-controller', 'aria-label': 'Stock bot in your browser', checked: true, onchange: () => { choice = 'stock'; draw(); } });
+  const nexusRadio = h('input', { type: 'radio', name: 'demo-controller', 'aria-label': 'Local agent on Silicon Nexus', onchange: () => { choice = 'nexus'; draw(); } });
+  const start = h('button', { class: 'primary', 'data-autofocus': true, onclick: () => go() }, 'Start match');
   const note = h('p', { class: 'small', role: 'status' });
   const resume = h('span');
+  const portraits = DEMO_AVATARS.map((a) => h('label', { class: 'demo-avatar-option' },
+    h('input', { type: 'radio', name: 'demo-avatar', value: a.id, checked: a.id === avatarId, 'aria-label': `Play against ${a.name}`, onchange: () => {
+      avatarId = a.id; try { localStorage.setItem('hapa-versus.demo.avatar', avatarId); } catch { /* optional */ } draw();
+    } }), h('img', { src: assetUrl(a.portrait), alt: '', width: 76, height: 86 }), h('b', {}, a.name)));
   const draw = () => {
-    const avail = st?.state === 'available' && st.agents?.some((a) => a.ready);
-    nexusRadio.disabled = !avail;
-    if (!avail && choice === 'nexus') choice = 'stock';
+    const a = selected(), offered = st?.agents?.find((x) => x.id === a.agentId && x.avatarId === a.id && x.ready);
+    const available = st?.state === 'available' && !!offered;
+    nexusRadio.disabled = !available;
+    if (!available && choice === 'nexus') choice = 'stock';
     nexusRadio.checked = choice === 'nexus'; stockRadio.checked = choice === 'stock';
-    startBtn.textContent = choice === 'nexus' ? 'Start match · Red on Silicon Nexus' : 'Start match · Red’s stock bot';
-    resume.replaceChildren(...(nexus?.saved() ? [h('button', { onclick: async () => { try { await app.startNexusMatch({ ...nexus.saved(), endpoint: st?.endpoint ?? nexus.saved().endpoint }); } catch (err) { note.textContent = `Could not resume: ${err.message}`; } } }, 'Resume my Silicon Nexus game')] : []));
+    stockName.textContent = `${a.name} · Stock bot`; nexusName.textContent = `${a.name} · Silicon Nexus`;
+    nexusStatus.textContent = !st ? 'Checking…' : available ? 'Available now' : st.state === 'available' ? `${a.name} is not currently offered` : st.text;
+    nexusStatus.className = `small nexus-${available ? 'ok' : NEXUS_KIND[st?.state] ?? 'dim'}`;
+    why.textContent = available ? 'Uses the same local model and shared decision queue as the other avatars.' : st?.why ?? `${a.name} can always play using the stock bot in your browser.`;
+    start.textContent = choice === 'nexus' ? `Start match · ${a.name} on Silicon Nexus` : `Start match · ${a.name}’s stock bot`;
+    resume.replaceChildren(...(nexus?.saved() ? [h('button', { onclick: async () => {
+      const saved = nexus.saved(); if (!saved) return;
+      try { await app.startNexusMatch({ ...saved, endpoint: st?.endpoint ?? saved.endpoint }); } catch (err) { note.textContent = `Could not resume: ${err.message}`; }
+    } }, 'Resume my Silicon Nexus game')] : []));
   };
   const refresh = async () => {
     if (!nexus) return;
-    const g = ++gen;
-    const s2 = await nexus.status();
-    if (g !== gen || !startBtn.isConnected) return;
-    const first = !st; st = s2;
-    nexusStatus.textContent = st.state === 'available' ? 'Available now' : st.text;
-    nexusStatus.className = `small nexus-${NEXUS_KIND[st.state] ?? 'dim'}`;
-    nexusWhy.textContent = st.state === 'available' ? '' : st.why ? `${st.why[0].toUpperCase()}${st.why.slice(1)}. The stock bot plays Red instead.` : 'The stock bot plays Red instead.';
-    if (first && st.state === 'available') choice = 'nexus'; // offer the live agent first when it is there
-    draw();
-    clearTimeout(timer); timer = setTimeout(refresh, st.state === 'available' || st.state === 'busy' ? 10_000 : 20_000);
+    const g = ++gen, result = await nexus.status();
+    if (g !== gen || !start.isConnected) return;
+    const first = !st; st = result;
+    if (first && st.state === 'available') choice = 'nexus';
+    draw(); clearTimeout(timer); timer = setTimeout(refresh, 10000);
   };
   const go = async () => {
-    const opts = { guided: guide.checked };
+    const a = selected(), opts = { guided: guide.checked, avatarId: a.id };
     if (choice !== 'nexus') return app.startDemoMatch(opts);
-    startBtn.disabled = true; note.textContent = 'Reserving Red’s seat on Silicon Nexus…';
-    try { await app.startNexusMatch(await nexus.reserve(st.endpoint, st.agents.find((a) => a.ready).id), opts); }
-    catch (err) {
-      // never a silent switch: say why, then play Red with the stock bot
-      app.startDemoMatch({ ...opts, notice: `Red on Silicon Nexus is not available (${err.reason === 'busy' ? 'all game slots are now occupied' : err.message}). Playing Red’s stock bot in your browser instead.` });
-    }
+    start.disabled = true; note.textContent = `Reserving a game with ${a.name} on Silicon Nexus…`;
+    try { await app.startNexusMatch(await nexus.reserve(st.endpoint, a.agentId), opts); }
+    catch (err) { app.startDemoMatch({ ...opts, notice: `${a.name} on Silicon Nexus is unavailable (${err.message}). Playing ${a.name}’s stock bot in your browser instead.` }); }
   };
   draw(); refresh();
   return h('div', { class: 'card-sheet setup demo-setup' },
     h('h1', {}, 'Hapa Versus'),
     h('p', { class: 'lede' }, 'Two armies, one table. Hold territory to mint public Cards, then spend each Card on movement, Mana or its ability. Take the enemy Capital or defeat its Commander.'),
-    h('p', { class: 'small center demo-links' }, h('button', { class: 'linkish', onclick: () => app._help() }, 'How to play'), ' · ', h('a', { class: 'github-badge', href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'View Hapa Versus on GitHub (opens in a new tab)' },
-      h('img', { width: 18, height: 18, alt: '', 'aria-hidden': 'true', src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#f1ece2" d="M12 .297C5.37.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.043-1.61-4.043-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.087-.744.083-.729.083-.729 1.205.084 1.838 1.237 1.838 1.237 1.07 1.835 2.809 1.305 3.495.998.108-.776.418-1.305.762-1.605-2.665-.305-5.466-1.334-5.466-5.931 0-1.31.469-2.381 1.236-3.221-.124-.303-.536-1.524.117-3.176 0 0 1.008-.322 3.301 1.23a11.52 11.52 0 0 1 3.003-.404c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.655 1.652.243 2.873.12 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.805 5.624-5.478 5.921.43.372.823 1.102.823 2.222 0 1.606-.015 2.898-.015 3.293 0 .322.216.694.825.576C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>') }), 'View on GitHub')),
-    h('section', { class: 'local-panel demo-play', 'aria-label': 'Play Red' },
-      h('h2', { class: 'local-heading' }, 'Play Red'),
-      h('div', { class: 'opp-card' },
-        h('img', { class: 'opp-card-face', src: assetUrl('red/projects/red-motion-20261015-v8/source.png'), alt: 'Red, a Hapa Avatar', width: 84, height: 105, loading: 'eager' }),
-        h('div', {}, h('b', { class: 'opp-card-title' }, 'Red · Hapa Avatar'),
-          h('p', { class: 'small dim' }, 'Red sits across the table in every game, shown by the actual Hapa Mesh Avatar renderer bundled with this page, and reacts in captions (no live voice in the demo). Choose who moves for Red:'),
-          h('div', { class: 'controller-choice', role: 'radiogroup', 'aria-label': 'Who moves for Red' },
-            h('label', { class: 'choice-row' }, nexusRadio, h('span', {}, h('b', {}, 'Red’s local agent on Calder’s Silicon Nexus'), ' · model-assisted · ', nexusStatus, nexusWhy,
-              h('span', { class: 'small dim block' }, 'A local model on Calder’s computer chooses Red’s moves among the legal options; the stock bot plays the rest and any turn the model does not answer, always shown.'))),
-            h('label', { class: 'choice-row' }, stockRadio, h('span', {}, h('b', {}, 'Red’s stock bot'), ' · heuristic · runs in your browser · always available',
-              h('span', { class: 'small dim block' }, RED_HEURISTIC.explain)))))),
-      h('div', { class: 'row' }, startBtn, resume, h('label', { class: 'inline small' }, guide, ' Guide my first turn')),
-      note,
-      h('p', { class: 'small dim' }, 'You play seat A (the near side). A match takes 15–30 minutes; you can start another at any time.')),
+    h('p', { class: 'small center demo-links' }, h('button', { class: 'linkish', onclick: () => app._help() }, 'How to play'), ' · ', h('a', { class: 'github-badge', href: REPO_URL, target: '_blank', rel: 'noopener noreferrer' }, 'View on GitHub')),
+    h('section', { class: 'local-panel demo-play', 'aria-label': 'Choose your opponent' },
+      h('h2', { class: 'local-heading' }, 'Choose your opponent'),
+      h('div', { class: 'demo-avatar-choices', role: 'radiogroup', 'aria-label': 'Opponent avatar' }, ...portraits),
+      h('p', { class: 'small dim' }, 'Red, Thor and Leo each bring their own animated avatar and captions. Choose who makes their moves:'),
+      h('div', { class: 'controller-choice', role: 'radiogroup', 'aria-label': 'Opponent controller' },
+        h('label', { class: 'choice-row' }, nexusRadio, h('span', {}, nexusName, ' · model-assisted · ', nexusStatus, why)),
+        h('label', { class: 'choice-row' }, stockRadio, h('span', {}, stockName, ' · heuristic · runs in your browser · always available', h('span', { class: 'small dim block' }, 'Programmed tactical rules; no connection to Silicon Nexus needed.')))),
+      h('p', { class: 'small dim' }, 'On Silicon Nexus, the local model chooses legal movement and counter options. The stock bot handles the rest and any model failure, always labelled. The avatar choice changes the figure and name, not the model or tactical policy.'),
+      h('div', { class: 'row' }, start, resume, h('label', { class: 'inline small' }, guide, ' Guide my first turn')), note,
+      h('p', { class: 'small dim' }, 'You play seat A (the near side). A match takes 15–30 minutes.')),
     creditsBlock(),
     h('details', {}, h('summary', {}, 'Controls'), h('div', { class: 'keys' },
-      ...[['Left click', 'select a party, member, territory or Card'], ['Right click', 'set the selected party’s destination'], ['M', 'show the selected party’s legal destinations'], ['1–9', 'your Card in that home column'], ['U / B / C', 'Supply, Burn or Ability with the selected Card'], ['Ctrl/⌘ + Enter', 'Ready'], ['Left-drag · Right-drag', 'pan · orbit'], ['Wheel', 'zoom'], ['Esc', 'cancel / close'], ['?', 'help in a match']].map(([k, v]) => h('div', {}, h('kbd', {}, k), ' ', v)))),
-    h('p', { class: 'small dim demo-foot' }, `Laptop or desktop browser with WebGL 2 (current Chrome, Edge, Firefox or Safari). Phones are not supported yet. Build ${String(BUILD.revision).slice(0, 7)}${BUILD.builtAt ? ` · ${BUILD.builtAt.slice(0, 10)}` : ''}.`));
+      ...[['Left click', 'select a party, member, territory or Card'], ['Right click', 'set the selected party’s destination'], ['M', 'show legal destinations'], ['1–9', 'your Card in that home column'], ['U / B / C', 'Supply, Burn or Ability'], ['Ctrl/⌘ + Enter', 'Ready'], ['Left-drag · Right-drag', 'pan · orbit'], ['Wheel', 'zoom'], ['?', 'help in a match']].map(([k, v]) => h('div', {}, h('kbd', {}, k), ' ', v)))),
+    h('p', { class: 'small dim demo-foot' }, `Laptop or desktop browser with WebGL 2. Phones are not supported yet. Build ${String(BUILD.revision).slice(0, 7)}${BUILD.builtAt ? ` · ${BUILD.builtAt.slice(0, 10)}` : ''}.`));
 }
 
 const STEPS = [
@@ -121,7 +115,7 @@ const STEPS = [
   { id: 'mint', title: 'Territory mints Cards', text: 'Each Tick, the active columns you hold mint public Cards into the banks along the edge. Hover a Card to read it.', next: 'Next' },
   { id: 'use', title: 'Give one Card one use', text: 'A Card has three uses, and you choose one: Supply (fuel a party’s move), Burn (Mana in your Fire Pit) or its Ability. Select a Card (1–9 or click it), then press U for Supply. A refused choice says why.', done: (p) => p.some((c) => ['load_supply', 'burn_card', 'play_ability'].includes(c.type)) },
   { id: 'move', title: 'Move a party', text: 'Click one of your parties, then right-click a highlighted territory (or press M to show where its Supply can reach). One destination per party.', done: (p) => p.some((c) => c.type === 'set_destination') },
-  { id: 'ready', title: 'Press Ready', text: 'Ready (top bar, or Ctrl/⌘ + Enter) commits your plan. Red plans at the same time; when both are Ready the Tick resolves and plays back.', done: (_p, app) => !!app.agreement?.current(app.viewSeat) || app.state.tick > 1 },
+  { id: 'ready', title: 'Press Ready', text: 'Ready (top bar, or Ctrl/⌘ + Enter) commits your plan. Your opponent plans at the same time; when both are Ready the Tick resolves and plays back.', done: (_p, app) => !!app.agreement?.current(app.viewSeat) || app.state.tick > 1 },
 ];
 
 /** A short, dismissible guided first turn that advances on the player's actual plan (WEB-03). */
@@ -169,7 +163,7 @@ const NEXUS_KIND = { available: 'ok', busy: 'warn', draining: 'warn', 'not-ready
 
 /** The opponent identity for a live Nexus agent (TEL-02: avatar, agent, controller and location kept apart). */
 export function nexusMode(agent, status = 'Connected') {
-  return { mode: 'nexus-agent', name: 'Red', controller: 'Local agent (model-assisted)', location: 'Local agent on Calder’s Silicon Nexus', short: 'Local agent · Silicon Nexus', status, statusKind: '',
+  return { mode: 'nexus-agent', name: demoAvatar(agent.avatarId)?.name ?? agent.label, avatarId: agent.avatarId, controller: 'Local agent (model-assisted)', location: 'Local agent on Calder’s Silicon Nexus', short: 'Local agent · Silicon Nexus', status, statusKind: '',
     explain: `${agent.label} runs on Calder's computer. Its local model chooses among legal destinations and counter/pass; the heuristic bot plays funding, cards, formations and every fallback.` };
 }
 
@@ -295,7 +289,7 @@ export function latencyText(latency) {
 function latencyParts(last) { return last ? `Queue ${seconds(last.queueMs)} · model service ${seconds(last.modelMs)}` : 'Not measured yet'; }
 function pendingText(pending, now = Date.now()) {
   if (pending?.phase === 'queued') return `Queued #${pending.position} · waiting ${seconds(Math.max(0, now - pending.queuedAt))}`;
-  if (pending?.phase === 'requesting') return `Red is thinking · ${seconds(Math.max(0, now - pending.startedAt))}`;
+  if (pending?.phase === 'requesting') return `Model is thinking · ${seconds(Math.max(0, now - pending.startedAt))}`;
   return null;
 }
 
@@ -311,7 +305,7 @@ export function mountNexusActivity(app, api, header) {
   const panel = h('details', { class: 'nexus-activity' }, summary,
     h('section', { class: 'nexus-activity-panel', 'aria-label': 'Simultaneous Silicon Nexus games' },
       h('h2', {}, 'Games on Silicon Nexus'),
-      h('p', { class: 'small dim' }, 'Red shares one model worker across games. Decisions wait in arrival order. No daily game cap. Game labels are anonymous; moves and player identities stay private.'),
+      h('p', { class: 'small dim' }, 'All three opponents share one model worker across games. Decisions wait in arrival order. No daily game cap. Game labels are anonymous; moves and player identities stay private.'),
       list, stamp));
   header.append(panel, own);
   let stopped = false, nextRead = 0, reading = false, activity = null, status = null;
@@ -320,7 +314,7 @@ export function mountNexusActivity(app, api, header) {
     if (!telemetry || app.opponentMode?.mode !== 'nexus-agent') { own.textContent = ''; return; }
     const t = telemetry.timing;
     const progress = pendingText(t?.pending);
-    own.textContent = progress ?? (t?.latency?.last ? `Your Red response: ${seconds(t.latency.last.totalMs)} · ${latencyParts(t.latency.last)}` : 'Your Red response: not measured yet');
+    own.textContent = progress ?? (t?.latency?.last ? `Your ${telemetry.agent.label.replace(/ \(local agent\)$/, '')} response: ${seconds(t.latency.last.totalMs)} · ${latencyParts(t.latency.last)}` : `Your ${telemetry.agent.label.replace(/ \(local agent\)$/, '')} response: not measured yet`);
     own.title = latencyText(t?.latency);
   };
   const render = () => {
@@ -331,10 +325,10 @@ export function mountNexusActivity(app, api, header) {
     summary.textContent = `Nexus · ${activity.activeGames}/${activity.capacity} games · ${activity.queued} queued${stale ? ' · stale' : ''}`;
     stamp.textContent = `${stale ? 'Last known activity — host has not refreshed. ' : ''}Updated ${Math.floor(age / 1000)} s ago · ${activity.running} model request running. Latency includes queue wait; model service includes the local owner round trip.`;
     list.replaceChildren(...activity.games.map((g) => h('article', { class: 'nexus-game-row' },
-      h('b', {}, `${g.label}${g.tick != null ? ` · Tick ${g.tick}` : ''}`),
+      h('b', {}, `${g.agent ? `${g.agent} · ` : ''}${g.label}${g.tick != null ? ` · Tick ${g.tick}` : ''}`),
       h('span', {}, pendingText({ phase: g.phase === 'thinking' ? 'requesting' : g.phase, position: g.position, queuedAt: g.queuedAt, startedAt: g.startedAt }) ?? g.phase),
       h('small', { class: 'dim' }, latencyText(g.latency)))));
-    if (!activity.games.length) list.textContent = 'No active games. Red is ready when the host is accepting games.';
+    if (!activity.games.length) list.textContent = 'No active games. Choose an opponent when the host is accepting games.';
   };
   const tick = async () => {
     if (stopped || document.hidden) return;

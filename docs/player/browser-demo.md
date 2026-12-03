@@ -8,23 +8,26 @@ and camera gestures have no touch equivalents).
 
 ## What you play
 
-- **Red · Heuristic bot · Runs in your browser.** Red is a Hapa Avatar shown by the actual Hapa Mesh
-  Avatar renderer (package `red-pose-art@2026-11-02.1`, renderer `red-pose-art-speech-v2-idle-v2`),
-  bundled with the page. Red's moves come from the game's programmed tactical rules
-  (`heuristic-bot/0.2.0`), the same legal heuristic the desktop app uses, running in your page. It
-  is not a language model and needs no connection to Calder's computers. Red reacts to the game in
-  captions; there is no live voice in the demo.
-- **Calder's local agents on Silicon Nexus** (when offered). The lobby shows whether Calder's
-  computer is offering a local agent right now, and why not when it is not: not connected, not
-  accepting games, not ready, busy or draining. An agent game is *model-assisted*: the local model
-  chooses among legal movement and counter options, and the heuristic bot plays everything else.
-  Any heuristic fallback is shown with its reason. When nothing is offered, Red in your browser is
-  always available.
+Choose **Red**, **Thor** or **Leo** in the lobby, then choose who makes their moves:
+
+- **Stock bot · Runs in your browser.** Programmed tactical rules; always available without a
+  Nexus connection. All three have their own bundled animated Mesh Avatar and captions.
+- **Silicon Nexus · Model-assisted.** The local model chooses legal movement and counter options;
+  the heuristic bot handles the rest. All three share the same admitted model, tactical policy
+  and decision queue. Avatar choice changes the figure and name, not the model's personality.
+  Availability and any fallback are shown explicitly. A failed reservation keeps your selected
+  avatar with the browser bot and explains the change.
+
+Red uses `red-pose-art@2026-11-02.1`; Thor uses `thor-feline-assisted@2026-11-17.1`;
+Leo uses `leo-canine-assisted@2026-11-17.1`. Their owner renderer modules are bundled unchanged.
+Thor and Leo's five runtime images each use WebP renditions at original dimensions with alpha;
+source digests and transforms are recorded in `demo-media/MANIFEST.json`. Reference art is excluded.
+There is no live voice in this demo. Resuming a Nexus game retains its original avatar.
 
 ## Shared Nexus activity and response time
 
 The fixed header shows **Nexus · active games / 8 · queued decisions**. Open it to see anonymous
-simultaneous games, their Tick, and whether Red is thinking or waiting in the queue. This panel is
+simultaneous games, their Tick, and which avatar is thinking or waiting in the queue. This panel is
 available in the lobby and during both local and Nexus games; it does not expose other players' moves.
 
 Up to eight Nexus games share one model worker. Decisions wait in arrival order instead of falling

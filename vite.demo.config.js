@@ -67,6 +67,6 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: false,
     chunkSizeWarningLimit: 4000,
-    rollupOptions: { input: { demo: resolve(ROOT, 'demo.html') } },
+    rollupOptions: { input: { demo: resolve(ROOT, 'demo.html'), meshFrame: resolve(ROOT, 'mesh-frame.html') } },
   },
 });
