@@ -1,3 +1,4 @@
+import { NexusReplies } from './nexus-replies.js';
 import { h } from '../presentation/dom.js';
 import { replayBoard, pieceMentions, CREDIT_REMINDER } from '../nexus/playtest.js';
 import { normalizeTesterEmail, TESTER_CREDIT_NOTICE } from '../nexus/tester-credit.js';
@@ -30,6 +31,7 @@ export function replayReview(app, replay) {
 export class PlaytestUI {
  constructor(app, host, snap) {
   Object.assign(this,{app,host,closed:false,data:snap.playtest??{anchors:[],messages:[]},credit:snap.testerCredit??{},mentions:[],anchor:null,picking:false});
+  if(app.table?.opponent)this.replies=new NexusReplies(app.table.opponent);
   this.seen=new Set(this.data.messages.map(m=>m.id));
   this.indicator=h('button',{class:'chat-credit','aria-label':'Tester email status',onclick:()=>this.emailPanel()},'');
   this.history=h('div',{class:'chat-history','aria-label':'Recent chat history',role:'log'});
@@ -44,16 +46,17 @@ export class PlaytestUI {
   for(const e of ['pointerdown','wheel','contextmenu','keydown'])this.el.addEventListener(e,event=>event.stopPropagation());
   this.off=host.onEvent(e=>{if(this.closed)return;if(e.kind==='playtest')this.update(e.playtest);if(e.kind==='testerCredit'){this.credit=e.testerCredit;app.nexusTelemetry.testerCredit=this.credit;this.drawCredit();}});
   this.drawCredit();this.update(this.data);
-  host.call('playtest.get').then(data=>{if(!this.closed){this.update(data);const reminder=data.messages.find(m=>m.id==='credit-reminder');if(reminder&&!this.credit.captured){this.speak(reminder.text);this.indicator.classList.add('credit-highlight');}}}).catch(e=>this.note.textContent=e.message);
+  const last=this.data.messages.filter(m=>m.role==='avatar').at(-1);if(last)this.replies?.show(last);
+  host.call('playtest.get').then(data=>{if(!this.closed){this.update(data);const reminder=data.messages.find(m=>m.id==='credit-reminder');if(reminder&&!this.credit.captured){if(!this.replies?.message)this.replies?.show(reminder);this.indicator.classList.add('credit-highlight');}}}).catch(e=>this.note.textContent=e.message);
   if(app.table?.opponent){const opponent=app.table.opponent, say=opponent.say.bind(opponent);opponent.say=line=>{if(line?.kind==='greeting'&&!this.credit.captured){const text=`${line.text} ${CREDIT_REMINDER}`;line={...line,text,plan:{...line.plan,text}};}return say(line);};}
   if(app.table?.opponent)app.table.opponent.ask=(text)=>{this.body.hidden=false;this.input.value=text;this.input.focus();this.send();};
  }
  drawCredit(){this.indicator.textContent=this.credit.captured?'✓ Email attached · tester credit':'○ No email · Add email';this.indicator.setAttribute('aria-label',this.indicator.textContent);this.indicator.classList.toggle('attached',!!this.credit.captured);if(this.credit.captured)this.indicator.classList.remove('credit-highlight');}
- speak(text){this.app.table?.opponent?.say({kind:'question',priority:5,text,plan:{version:'hapa.avatar-drive.v1',text,expression:'smile',turn:0,gesture:'rest',wink:'none'},source:{events:[]}});}
- update(data){if(this.closed)return;this.data=data;this.app.session.replay.playtest={schema:data.schema,anchors:data.anchors,messages:data.messages};this.sendButton.disabled=!!data.pending;this.note.textContent=data.pending?'Saved · waiting for the avatar’s reply…':'';
-  this.history.replaceChildren(...data.messages.slice(-30).map(m=>h('article',{class:`chat-line ${m.role}`},h('b',{},m.role==='user'?'You':this.app.table?.name??'Avatar'),h('span',{class:'small dim'},` · ${m.producer==='model'?'model reply':m.producer==='host-notice'?'notice':'player'}${m.latencyMs?` · ${(m.latencyMs/1000).toFixed(1)}s`:''}`),h('p',{},m.text),
+
+ update(data){if(this.closed)return;this.data=data;this.app.session.replay.playtest={schema:data.schema,anchors:data.anchors,messages:data.messages};this.sendButton.disabled=!!data.pending;this.note.textContent=data.pending?'Saved · waiting for the avatar’s reply…':'';this.replies?.setPending(data.pending);
+  this.history.replaceChildren(...data.messages.slice(-30).map(m=>h('article',{class:`chat-line ${m.role}`},h('b',{},m.role==='user'?'You':this.app.table?.name??'Avatar'),h('span',{class:'small dim'},` · ${m.producer==='model'?'model reply':m.producer==='host-notice'?'notice':'player'}${m.latencyMs?` · ${(m.latencyMs/1000).toFixed(1)}s`:''}`),h('p',{},m.text),m.role==='avatar'?h('button',{class:'linkish small',onclick:()=>this.replies?.show(m)},'Read answer'):null,
    h('button',{class:'linkish small',onclick:()=>{try{boardReview(this.app,this.app.session.replay,m,this.input);}catch(e){this.note.textContent=e.message;}}},`View board · Tick ${data.anchors.find(a=>a.id===m.anchorId)?.tick??'?'}`))));this.history.scrollTop=this.history.scrollHeight;
-  for(const m of data.messages){if(!this.seen.has(m.id)&&m.role==='avatar')this.speak(m.text);this.seen.add(m.id);}
+  for(const m of data.messages){if(!this.seen.has(m.id)&&m.role==='avatar')this.replies?.show(m,{fresh:true});this.seen.add(m.id);}
  }
  async capture(){if(this.anchor||this.capturing||this.closed)return this.capturing;if(this.app.playback||this.app.resolving){this.note.textContent='Let this move finish playing, then write your comment.';return;}
   this.capturing=this.host.call('playtest.anchor').then(r=>{if(!this.closed){this.anchor=r.anchor;this.pieces=r.pieces;this.note.textContent=`Commenting on Tick ${r.anchor.tick}.`;}}).catch(e=>{this.note.textContent=e.message;}).finally(()=>{this.capturing=null;});return this.capturing;}
@@ -71,5 +74,5 @@ export class PlaytestUI {
   const save=h('button',{type:'submit',class:'primary'},'Attach email');
   this.app._sheet(h('form',{class:'card-sheet',onsubmit:async e=>{e.preventDefault();if(!email.reportValidity())return;save.disabled=true;note.textContent='Saving email with this game…';try{const value=normalizeTesterEmail(email.value);this.credit=await this.host.call('playtest.email',{email:value,notice:TESTER_CREDIT_NOTICE});rememberTesterEmail(value,remember.checked);this.app.nexusTelemetry.testerCredit=this.credit;this.drawCredit();this.app._closeSheet();this.note.textContent='Email saved for credit on this whole game and its chat.';}catch(e){note.textContent=e.message;}finally{save.disabled=false;}}},h('h2',{},'Add email for tester credit'),h('p',{},'Optional: let Calder keep your email privately with this game and all its playtesting comments, including earlier messages, to recognize your help later. This is not a mailing-list signup or verified identity.'),email,h('label',{},remember,' Remember for 180 days'),note,save,h('button',{type:'button',onclick:()=>this.app._closeSheet()},'Keep playing anonymously')),this.indicator);
  }
- dispose(){this.closed=true;this.off?.();this.el.remove();}
+ dispose(){this.closed=true;this.replies?.dispose();this.off?.();this.el.remove();}
 }

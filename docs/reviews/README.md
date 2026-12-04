@@ -155,3 +155,5 @@ Update the current-review/current-response links above as work advances. Maintai
 - [Optional tester email and private Nexus Hypercore replays](2026-12-03-tester-email.md) — December 3 follow-up, source/verification status in the report.
 
 - [Playtesting chat and in-game credit](2026-12-03-playtesting-chat.md) — six requested extensions, bounded persistence and live integration evidence.
+
+- [Nexus answer reader and optional device speech](2026-12-03-nexus-speech.md) — persistent full answers and opt-in device read-aloud.

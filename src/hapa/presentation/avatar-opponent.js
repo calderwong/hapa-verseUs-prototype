@@ -304,6 +304,7 @@ export class AvatarOpponent extends EventTarget {
 
   /** Stop speaking now: cancel the Harbor request, stop the audio, drop the waiting line. */
   stop({ keepCaption = true } = {}) {
+    this.nexusReplies?.speech.stop();
     const cur = this.current;
     this.pending = null;
     if (cur) {
@@ -338,6 +339,7 @@ export class AvatarOpponent extends EventTarget {
   setVoiceVolume(v) { this.voiceVolume = v; if (this.player?.audio) this.player.audio.volume = v; }
 
   dispose() {
+    this.nexusReplies?.dispose();
     this.stop({ keepCaption: false });
     this.disposed = true;
     this.epoch = -1;
@@ -355,6 +357,7 @@ export class AvatarOpponent extends EventTarget {
    * leaves keyboard focus where the player put it.
    */
   toggleConversation(open = !this.expanded, { quiet = false } = {}) {
+    if (this.nexusReplies) return this.nexusReplies.setExpanded(open, { quiet });
     if (!!open === !!this.expanded) return;
     if (!open && this.ui) this._logScroll = this.ui.log.scrollTop;
     this.expanded = open;
@@ -403,14 +406,14 @@ export class AvatarOpponent extends EventTarget {
     u.name.setAttribute('aria-expanded', String(!!this.expanded));
     u.name.querySelector('.opp-label').textContent = `${b.avatar.label}${this.current?.state === 'preparing-voice' ? ' …' : ''}`;
     u.caption.textContent = s.captions ? this.caption || '' : '';
-    u.caption.hidden = !s.captions || !this.caption;
-    u.sound.hidden = s.sound;
-    u.mute.hidden = !s.sound;
+    u.caption.hidden = !!this.nexusReplies?.message || !s.captions || !this.caption;
+    u.sound.hidden = !!this.nexusReplies || s.sound;
+    u.mute.hidden = !!this.nexusReplies || !s.sound;
     u.mute.textContent = s.voice ? 'Mute voice' : 'Voice muted';
     u.mute.setAttribute('aria-pressed', String(!s.voice));
-    u.stop.hidden = !this.current;
-    u.panel.hidden = !this.expanded;
-    if (!this.expanded) return;
+    u.stop.hidden = !!this.nexusReplies || !this.current;
+    u.panel.hidden = !!this.nexusReplies || !this.expanded;
+    if (this.nexusReplies || !this.expanded) return;
     // only the history and labels change; the input element and its draft are never replaced
     const shown = this.log.slice(-8);
     const key = shown.map((m) => m.at ?? m.text).join('|') + shown.length;

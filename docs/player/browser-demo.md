@@ -22,7 +22,7 @@ Red uses `red-pose-art@2026-11-02.1`; Thor uses `thor-feline-assisted@2026-11-17
 Leo uses `leo-canine-assisted@2026-11-17.1`. Their owner renderer modules are bundled unchanged.
 Thor and Leo's five runtime images each use WebP renditions at original dimensions with alpha;
 source digests and transforms are recorded in `demo-media/MANIFEST.json`. Reference art is excluded.
-There is no live voice in this demo. Resuming a Nexus game retains its original avatar.
+Nexus chat offers optional device read-aloud; the avatar’s own voice is not bundled. Resuming a Nexus game retains its original avatar.
 
 ## Optional tester credit
 
@@ -153,8 +153,22 @@ Chat messages, avatar replies, board anchors and mid-game credit events are appe
 to the private Hypercore replay. Download replay includes the conversation and saved
 positions but excludes email. In the lobby, **Open playtest replay** opens a downloaded
 JSON replay for later comment/board review. Chat is private to that game and its
-operator, not the public simultaneous-games list. There is no live synthesized voice.
+operator, not the public simultaneous-games list. Optional read-aloud uses an available voice on your device.
 
 Each game permits 128 player comments (2,000 characters each), up to eight tags per
 comment and one pending reply. Already saved feedback survives refresh/restart; an
 interrupted reply is labelled instead of silently sent to the model twice.
+
+## Reading and hearing Nexus answers
+
+Nexus answers open beside the avatar in a persistent, scrollable **Nexus reply** panel.
+The full answer stays available through game reactions and new turns. Collapse it with
+**−**, reopen through the avatar name or **+**, and choose **Read answer** on any chat
+message to revisit it. Resuming restores the latest answer without speaking automatically.
+
+**Read aloud** uses a local voice supplied by your browser/device, not Red/Thor/Leo’s
+identity voice or a Nexus voice service. **Read-aloud options** lets you select a device
+voice and opt into reading new model replies automatically for this match. It defaults
+to off. **Stop reading**, switching answers, leaving the game or closing the page cancels
+playback. Text remains available when speech is unsupported or fails. Only voices the
+browser identifies as local are offered; no generated audio is saved.
