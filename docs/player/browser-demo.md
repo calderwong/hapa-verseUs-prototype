@@ -14,7 +14,7 @@ Choose **Red**, **Thor** or **Leo** in the lobby, then choose who makes their mo
   Nexus connection. All three have their own bundled animated Mesh Avatar and captions.
 - **Silicon Nexus · Model-assisted.** The local model chooses legal movement and counter options;
   the heuristic bot handles the rest. All three share the same admitted model, tactical policy
-  and decision queue. Avatar choice changes the figure and name, not the model's personality.
+  and decision queue. Avatar choice selects the figure and its Nexus chat identity/voice. The local model and move-selection controller are shared; chat personality does not change game rules or heuristic tactics.
   Availability and any fallback are shown explicitly. A failed reservation keeps your selected
   avatar with the browser bot and explains the change.
 
@@ -172,3 +172,24 @@ voice and opt into reading new model replies automatically for this match. It de
 to off. **Stop reading**, switching answers, leaving the game or closing the page cancels
 playback. Text remains available when speech is unsupported or fails. Only voices the
 browser identifies as local are offered; no generated audio is saved.
+
+
+### Avatar identities and rules help
+
+Nexus chat has distinct, grounded prompts: Red is a direct tactical partner from
+HSS Red Forge; Thor is The Oranginal, a curious orange British Shorthair with a
+wry voice; Leo is The Dig-Lamp/Archivist, a patient white Pomeranian who explains
+step by step. Registered identity facts are adapted into authored game dialogue,
+without accessing private memories or changing owner canon.
+
+All three receive the current public-demo rules: victory, one Ready per Tick,
+active columns, Supply versus Speed, Card uses, Mana and formations. They answer
+the latest question and can explain tagging, saved-board comments and optional
+email credit. They see the comment's limited board snapshot, not full legal-move
+or resource data, and should say when a specific tactical answer needs the
+piece/Card inspector. Their explanations can still be mistaken.
+
+The server-owned prompts live in Hapa Harness's `src/game-chat-prompts.mjs`,
+revision `hapa.versus.avatar-chat/2`. Harness receipts retain the selected avatar
+and prompt digest. These instructions guide conversation; the rules engine
+continues to validate every move. Local device read-aloud remains optional.

@@ -1,4 +1,4 @@
-/** Public demo choices. These are presentation identities, not separate model personalities. */
+/** Public demo choices. Nexus chat uses matching Harness persona profiles; move controllers remain separate. */
 export const DEMO_AVATARS = Object.freeze([
   { id: 'red-reaper', name: 'Red', agentId: 'red-local', portrait: 'red/projects/red-motion-20261015-v8/source.png', package: 'red-pose-art', revision: '2026-11-02.1', packagePath: 'red/v1/avatar-package.json' },
   { id: 'avatar-39', name: 'Thor', agentId: 'thor-local', player: 'thor', portrait: 'mesh/thor/assets/001-base.webp', package: 'thor-feline-assisted', revision: '2026-11-17.1', packagePath: 'mesh/thor/thor-package.json' },
