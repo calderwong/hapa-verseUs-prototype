@@ -35,7 +35,7 @@ Browser-only heuristic games do not submit this field.
 **Remember on this browser** saves a first-party cookie for 180 days, scoped to this prototype.
 Uncheck it to play without remembering the email; **Forget saved email** clears it immediately.
 Previously submitted replay records remain unchanged. Cookies may be blocked or cleared by your
-browser. Resuming a game keeps that game's original credit choice; edits apply to new games.
+browser. Resuming a game keeps its saved credit. An anonymous game can also attach an email mid-game using the indicator above Chat.
 Your email is excluded from public game activity, the model and ordinary replay downloads.
 
 ## Shared Nexus activity and response time
@@ -129,3 +129,32 @@ Limits (in `~/.hapa-versus-nexus/policy.json`):
 - session records capped at 128 MiB. At the cap the host stops accepting; nothing is deleted automatically.
 
 The quick tunnel's address changes when it restarts; the page finds the new address through the signed pointer.
+
+## Playtesting chat and saved positions
+
+Silicon Nexus games have a compact **Chat** panel on the left. Its indicator says
+**No email · Add email** or **Email attached · tester credit**. You can attach an email
+at any time; that credit covers the whole game, including comments already made.
+Anonymous players receive an avatar-caption reminder and highlighted Add email button.
+
+Write a comment and press **Send** (or Enter; Shift+Enter adds a line). The selected
+Red, Thor or Leo responds through Silicon Nexus. Its reply shows elapsed time. Chat
+shares the move queue, so it may wait behind another player's decision. The model sees
+the latest 12 conversation messages plus the saved board and tagged pieces; it has no
+tools or authority to change the game. Replies can be mistaken.
+
+Type **@**, choose **@ Piece**, or arm **Pick on board** and click a piece. Tags refer
+to stable piece IDs in the position captured when you begin the comment. Esc cancels
+picking. Each message's **View board · Tick …** opens its saved tactical board, with
+tagged pieces highlighted and inspectable. This is a read-only historical view;
+returning to the live game preserves its current position.
+
+Chat messages, avatar replies, board anchors and mid-game credit events are appended
+to the private Hypercore replay. Download replay includes the conversation and saved
+positions but excludes email. In the lobby, **Open playtest replay** opens a downloaded
+JSON replay for later comment/board review. Chat is private to that game and its
+operator, not the public simultaneous-games list. There is no live synthesized voice.
+
+Each game permits 128 player comments (2,000 characters each), up to eight tags per
+comment and one pending reply. Already saved feedback survives refresh/restart; an
+interrupted reply is labelled instead of silently sent to the model twice.

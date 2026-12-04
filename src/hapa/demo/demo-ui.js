@@ -3,6 +3,7 @@
  * (WEB-02/03/07, RED-05, TEL-02/04/05). Everything here presents the existing game; the match runs
  * through the same rules, controllers and replay as the local app.
  */
+import { replayReview } from './playtest-ui.js';
 import { h } from '../presentation/dom.js';
 import { BUILD, assetUrl } from './surface.js';
 import { DEMO_AVATARS, demoAvatar, heuristicMode } from './avatars.js';
@@ -122,6 +123,7 @@ export function demoSetup(app, { nexus = null } = {}) {
       credit,
       h('div', { class: 'row' }, start, resume, h('label', { class: 'inline small' }, guide, ' Guide my first turn')), note,
       h('p', { class: 'small dim' }, 'You play seat A (the near side). A match takes 15–30 minutes.')),
+    h('label', {class:'small'}, 'Review a downloaded playtest replay ', h('input', {type:'file',accept:'.json', 'aria-label':'Open playtest replay',onchange:async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>4*1024*1024)throw Error('Replay file is too large.');replayReview(app,JSON.parse(await file.text()));}catch(err){note.textContent=err.message;}}})),
     creditsBlock(),
     h('details', {}, h('summary', {}, 'Controls'), h('div', { class: 'keys' },
       ...[['Left click', 'select a party, member, territory or Card'], ['Right click', 'set the selected party’s destination'], ['M', 'show legal destinations'], ['1–9', 'your Card in that home column'], ['U / B / C', 'Supply, Burn or Ability'], ['Ctrl/⌘ + Enter', 'Ready'], ['Left-drag · Right-drag', 'pan · orbit'], ['Wheel', 'zoom'], ['?', 'help in a match']].map(([k, v]) => h('div', {}, h('kbd', {}, k), ' ', v)))),

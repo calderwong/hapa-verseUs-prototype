@@ -18,15 +18,18 @@ export const NEXUS_CONFIG = (() => { try { return env.VITE_HAPA_NEXUS ? JSON.par
 const RESUME_KEY = 'hapa-versus.nexus-session.v1';
 const timeout = (ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
 
-/** The newest valid signed pointer on the rendezvous topic, or null. */
+const pointerCache = new Map();
+const pointerKey = cfg => JSON.stringify([cfg?.rendezvous,cfg?.topic,cfg?.hostId,cfg?.publicKey]);
+/** A cached authenticated host locator, or the newest valid signed rendezvous pointer. */
 export async function discover(cfg = NEXUS_CONFIG) {
   if (!cfg) return null;
+  const cached = pointerCache.get(pointerKey(cfg)); if (cached && Date.now()-cached.at < 600000) return cached.pointer;
   const r = await fetch(`${cfg.rendezvous}/${cfg.topic}/json?poll=1&since=12h`, { signal: timeout(8000), cache: 'no-store' });
   if (!r.ok) throw Error(`rendezvous ${r.status}`);
   const lines = (await r.text()).split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((x) => x?.event === 'message');
   for (const m of lines.reverse()) {
     let p; try { p = JSON.parse(m.message); } catch { continue; }
-    if (p?.schema === POINTER_SCHEMA && p.hostId === cfg.hostId && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(p.endpoint) && await verifyRecord(p, cfg.publicKey)) return p;
+    if (p?.schema === POINTER_SCHEMA && p.hostId === cfg.hostId && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(p.endpoint) && await verifyRecord(p, cfg.publicKey)) { pointerCache.set(pointerKey(cfg), { at: Date.now(), pointer: p }); return p; }
   }
   return null;
 }
@@ -43,15 +46,18 @@ export function nexusStatus(cfg = NEXUS_CONFIG) {
 async function readNexusStatus(cfg = NEXUS_CONFIG) {
   if (!cfg) return { ...classify({}), endpoint: null };
   let pointer = null;
-  try { pointer = await discover(cfg); } catch (e) { return { ...classify({}), why: `the rendezvous could not be read (${e.message})`, endpoint: null }; }
+  try { pointer = await discover(cfg); } catch (e) { if (!cfg.bootstrapEndpoint) return { ...classify({}), why: `the rendezvous could not be read (${e.message})`, endpoint: null }; }
+  // A public last-known endpoint is only a locator: its offer must still verify against the pinned key.
+  if (!pointer && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(cfg.bootstrapEndpoint ?? '')) pointer = { endpoint: cfg.bootstrapEndpoint };
   if (!pointer) return { ...classify({}), endpoint: null };
   try {
     const r = await fetch(`${pointer.endpoint}/v1/offer`, { signal: timeout(6000), cache: 'no-store' });
     if (!r.ok) throw Error(`offer ${r.status}`);
     const offer = await r.json();
     const verified = offer.hostId === cfg.hostId && await verifyRecord(offer, cfg.publicKey);
+    if (verified && Date.parse(offer.expiresAt) > Date.now()) pointerCache.set(pointerKey(cfg), { at: Date.now(), pointer });
     return { ...classify({ offer, verified, fetched: 'ok', pointer, expect: { protocol: NEXUS_PROTOCOL, rulesHash: rulesHash() } }), offer: verified && Date.parse(offer.expiresAt) > Date.now() ? offer : null, endpoint: pointer.endpoint, checkedAt: Date.now() };
-  } catch (e) { return { ...classify({ pointer, fetched: 'failed' }), endpoint: pointer.endpoint, error: e.message }; }
+  } catch (e) { pointerCache.delete(pointerKey(cfg)); return { ...classify({ pointer, fetched: 'failed' }), endpoint: pointer.endpoint, error: e.message }; }
 }
 
 /** Reserve a game slot for an agent (the host re-checks policy, readiness and capacity atomically). */
@@ -162,6 +168,7 @@ export class NexusHost {
           this._setConnection(Date.now() - this.lastOk > this.graceMs ? 'lost' : 'reconnecting');
           if (++this.failures % 3 === 0) {
             try {
+              pointerCache.delete(pointerKey(NEXUS_CONFIG));
               const p = await discover();
               if (this.closed) return;
               if (p?.endpoint && p.endpoint !== this.endpoint) {

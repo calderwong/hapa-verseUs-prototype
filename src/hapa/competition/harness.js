@@ -56,6 +56,7 @@ export class HarnessClient {
    */
   async decide(request, deadlineMs) { return this._call('game-decision', { request, deadline_ms: deadlineMs }, deadlineMs, 'proposal'); }
   async review(request, deadlineMs) { return this._call('game-review', { request, deadline_ms: deadlineMs }, deadlineMs, 'review'); }
+  chat(request, deadlineMs = 60000) { return this._post('game-chat', { request, deadline_ms: deadlineMs }, deadlineMs + 5000); }
   cancel(requestId) { return this._post('game-decision-cancel', { request_id: requestId }, 5000).catch(() => null); }
   /**
    * The owner's durable record of one request (Harness `game-result`, read-only): the retained

@@ -30,11 +30,14 @@ export class NexusReplayArchive {
     let m = this.matches.get(r.matchId);
     if (r.type === 'match_opened') {
       if (m) throw Error('Duplicate archive opening');
-      m = { opening: seq, openingHash: hashOf(r.body), ticks: [], decisions: [], finish: null, finishHash: null }; this.matches.set(r.matchId, m);
+      m = { opening: seq, openingHash: hashOf(r.body), ticks: [], decisions: [], anchors: [], messages: [], credits: [], finish: null, finishHash: null }; this.matches.set(r.matchId, m);
     } else {
       if (!m) throw Error('Archive record lacks its match opening');
       if (r.type === 'tick_recorded') m.ticks.push({ seq, hash: hashOf(r.body) });
       else if (r.type === 'decision_recorded') m.decisions.push({ seq, hash: hashOf(r.body) });
+      else if (r.type === 'board_anchored') m.anchors.push({ seq, hash: hashOf(r.body) });
+      else if (r.type === 'chat_recorded') m.messages.push({ seq, hash: hashOf(r.body) });
+      else if (r.type === 'tester_attached') m.credits.push({ seq, hash: hashOf(r.body) });
       else if (r.type === 'match_finished') { m.finish = seq; m.finishHash = hashOf(r.body); }
       else throw Error('Unknown Nexus replay event');
     }
@@ -65,12 +68,12 @@ export class NexusReplayArchive {
     while (this.pending.size) {
       const [id, r] = this.pending.entries().next().value; this.pending.delete(id);
       if (!r.replayBase) throw Error('Nexus replay is missing its manifest');
-      const opening = { replay: r.replayBase, agent: r.agentInfo, tester: r.tester ?? null };
+      const opening = { replay: r.replayBase, agent: r.agentInfo, tester: Object.hasOwn(r, 'initialTester') ? r.initialTester : r.tester ?? null };
       let m = this.matches.get(id);
       if (!m) { await this._append(id, 'match_opened', opening); m = this.matches.get(id); }
       if (m.openingHash !== hashOf(opening)) throw Error('Nexus replay identity changed');
-      for (const [field, type, list] of [['history', 'tick_recorded', m.ticks], ['decisions', 'decision_recorded', m.decisions]]) {
-        const rows = r[field] ?? [];
+      for (const [field, type, list] of [['history', 'tick_recorded', m.ticks], ['decisions', 'decision_recorded', m.decisions], ['anchors', 'board_anchored', m.anchors], ['messages', 'chat_recorded', m.messages], ['credits', 'tester_attached', m.credits]]) {
+        const rows = r[field] ?? r.playtest?.[field] ?? [];
         if (rows.length < list.length) throw Error('Nexus replay checkpoint regressed');
         for (let i = 0; i < rows.length; i++) {
           if (list[i]) { if (list[i].hash !== hashOf(rows[i])) throw Error('Nexus replay checkpoint changed'); }
@@ -93,7 +96,10 @@ export class NexusReplayArchive {
     const replay = { ...start.replay, ticks: [] };
     for (const t of m.ticks) replay.ticks.push((await this.core.get(t.seq)).body);
     if (m.finish !== null) replay.outcome = (await this.core.get(m.finish)).body.result?.outcome;
-    if (includeTester) replay.tester = start.tester;
+    replay.playtest = { schema: 'hapa.versus.playtest/1', anchors: [], messages: [] };
+    for (const t of m.anchors) replay.playtest.anchors.push((await this.core.get(t.seq)).body);
+    for (const t of m.messages) replay.playtest.messages.push((await this.core.get(t.seq)).body);
+    if (includeTester) { replay.tester = start.tester; replay.credits = []; for (const t of m.credits) { const credit = (await this.core.get(t.seq)).body; replay.credits.push(credit); replay.tester = credit.tester; } }
     return replay;
   }
   async close() { try { await this.flush(); } finally { await this.core?.close(); } }

@@ -58,6 +58,7 @@ import { localCatalog, localDecks } from './local-content.js';
 import { PhaseAgreement, agreementPolicy } from '../protocol/agreement.js';
 import { readPreset, savePreset, clearPreset, resolveLaunch, launchURL, describeConfig, ROLE_NAME as CONTROLLER_NAME } from './dev-preset.js';
 import { desktopHost, OnlineClient, onlinePanel, sessionFromManifest, replayHistory } from './online.js';
+import { PlaytestUI } from '../demo/playtest-ui.js';
 import { IS_DEMO } from '../demo/surface.js';
 import { demoAvatar, heuristicMode } from '../demo/avatars.js';
 import { demoSetup, GuidedTurn, opponentChip, nexusMode, NexusTelemetry } from '../demo/demo-ui.js';
@@ -340,6 +341,7 @@ export class VersusApp {
     this.decisionTally = () => this.nexusTelemetry?.tally() ?? '';
     this._demoGuided = guided && !snap.history?.length;
     await this.startMatch({ online: snap });
+    this.playtestChat = new PlaytestUI(this, host, snap);
     if (this.onlineMatch) this.onlineMatch.resultState = 'Result attested by the Nexus host (not peer-verified)';
   }
 
@@ -855,6 +857,7 @@ export class VersusApp {
     this._closeSheet({ restore: false });
     this.el.overlay.hidden = true;
     await this.startMatch({ online: snap });
+    this.playtestChat = new PlaytestUI(this, host, snap);
     // the bound projection, not the possibly older snapshot, decides (R18-04)
     if (this.onlineMatch?.status === 'disputed' || snap.status === 'disputed') this._showBlocked();
     return true;
@@ -1114,6 +1117,7 @@ export class VersusApp {
 
   /** Release the current match's unfinished work (pending choice, playback) without continuing it. */
   _detachMatch() {
+    this.playtestChat?.dispose(); this.playtestChat = null;
     this.rolePostMatch?.cancel();this.roleCoach?.dispose();
     clearTimeout(this._autoTimer);
     this._autoTimer = null;
@@ -1292,6 +1296,7 @@ export class VersusApp {
       if (!this.session) return;
       const k = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (!e.repeat) this._pressReady(); return; }
+      if (e.code === 'Escape' && this.playtestChat?.picking) { this.playtestChat.picking = false; this.playtestChat.note.textContent = 'Piece picking cancelled.'; return; }
       if (e.code === 'Escape' && this.labels.hideTip()) return; // a symbol's definition first
       if (e.code === 'Escape' && this.el.pickList) { this._closePickList(); return; }
       if (e.code === 'Escape' && document.body.classList.contains('roster-open')) { this._toggleRoster(false); return; }
@@ -1448,6 +1453,7 @@ export class VersusApp {
 
   /** Act on a resolved pick (one party or none), for the current tool or plain selection. */
   _onPick(e, pick) {
+    if (this.playtestChat?.picking && e.button === 0) { if (pick.party) this.playtestChat.tag(pick.party.id); return; }
     const seat = this.viewSeat;
     if (e.button === 2) {
       // right click: one destination for the selected own party (or a retreat target)

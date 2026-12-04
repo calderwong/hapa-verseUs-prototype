@@ -34,6 +34,7 @@ import { createHash, randomBytes, webcrypto } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, renameSync, chmodSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
+import { PlaytestJournal, emptyPlaytest, pieceMentions } from '../../src/hapa/nexus/playtest.js';
 import { testerCredit } from '../../src/hapa/nexus/tester-credit.js';
 import { NexusReplayArchive, directoryBytes, NEXUS_STORAGE_CAP } from '../../src/hapa/nexus/replay-archive.js';
 import { DecisionQueue } from '../../src/hapa/nexus/decision-queue.js';
@@ -98,7 +99,7 @@ const hostEpoch = (live.hostEpoch ?? 0) + 1;
 const RULES = rulesHash();
 const token = () => { try { return readFileSync(join(HARNESS_STATE, 'operator.token'), 'utf8').trim(); } catch { return ''; } };
 const harness = new HarnessClient({ url: HARNESS_URL, token: token() });
-const slots = new DecisionQueue({ concurrency: 1, maxQueued: 8, maxWaitMs: 600_000 });
+const slots = new DecisionQueue({ concurrency: 1, maxQueued: 16, maxWaitMs: 600_000 });
 
 /** Owner readiness (NEX-02): connectivity to Harness, the participant admitted, the model already loaded. */
 let ready = { at: 0, ok: false, reason: 'checking', status: null, model: null };
@@ -185,17 +186,18 @@ function recoverMatch(rec, auth) {
   if (!ready.ok) throw Object.assign(Error('the local agent is not ready yet; try resuming again shortly'), { status: 503 });
   const b = bindAgent(NEXUS_AGENTS[rec.agentId], ready.status, p.deadlines);
   if (!b) throw Object.assign(Error('the agent binding changed; this game cannot resume'), { status: 409 });
-  const r = { id: rec.matchId, token: auth, visitor: rec.visitor, agentId: rec.agentId, tester: rec.tester ?? null, createdAt: Date.now(), expiresAt: 0, lastSeen: Date.now(), match: null };
+  const r = { id: rec.matchId, token: auth, visitor: rec.visitor, agentId: rec.agentId, tester: rec.tester ?? null, initialTester: Object.hasOwn(rec, 'initialTester') ? rec.initialTester : rec.tester ?? null, playtest: rec.playtest ?? emptyPlaytest(), createdAt: Date.now(), expiresAt: 0, lastSeen: Date.now(), match: null };
   r.match = new NexusMatch({ matchId: rec.matchId, seed: rec.seed, profile: profileById(DEMO_PROFILE_ID), catalog: CATALOG, agent: b.agent, harness, slot: slots, agentInfo: b.info,
     deadlines: p.deadlines, limits: { ticks: p.ticksPerGame, decisionCalls: p.decisionCallsPerGame }, save: saver(r), recovered: rec });
   r.match.on((e) => { if (e.kind === 'complete' || e.kind === 'disputed') log(`match ${r.id} ${e.kind}: ${JSON.stringify(e.result?.outcome ?? e.reason)} · ${JSON.stringify(e.result?.counts ?? {})}`); });
+  feedback(r).recover().catch(() => {});
   recoverable.delete(rec.matchId);
   reservations.set(r.id, r);
   log(`match ${r.id} resumed after a host restart at Tick ${r.match.state.tick} (epoch ${r.match.epoch}; nothing re-sent)`);
   return r;
 }
 const saver = (r) => (rec) => {
-  const record = { ...rec, tester: r.tester ?? null, lastSeenAt: new Date(r.lastSeen).toISOString(), visitor: r.visitor, agentId: r.agentId, tokenHash: sha(r.token) };
+  const record = { ...rec, tester: r.tester ?? null, initialTester: r.initialTester, playtest: r.playtest, lastSeenAt: new Date(r.lastSeen).toISOString(), visitor: r.visitor, agentId: r.agentId, tokenHash: sha(r.token) };
   try {
     const bytes = Buffer.byteLength(JSON.stringify(record));
     if (bytes > 2 * 1024 * 1024 || storageBytes() + bytes + 1024 * 1024 > STORAGE_CAP) throw Error('Nexus session storage limit reached');
@@ -215,6 +217,32 @@ for (const f of readdirSync(join(DIR, 'sessions'))) {
 }
 
 
+function feedback(r) {
+ if (r.feedback) return r.feedback;
+ r.feedback = new PlaytestJournal(r.match, r.playtest, { persist: () => r.match._persist(), flush: flushArchive,
+  emit: (kind, data) => r.match._emit(kind, data), credit: () => r.tester, queue: slots,
+  reply: async ({ message, board, messages }) => {
+   if (!ready.status?.operations?.['game-chat']) throw Error('Chat owner unavailable');
+   return harness.chat({ schema: 'hapa.versus.playtest-chat/1', ref: { request_id: `${r.id}-${message.id}`, participant_id: r.match.agentInfo.participant.id, match_id: r.id },
+    avatar: NEXUS_AGENTS[r.agentId].label.split(' ')[0], board: { tick: board.tick, phase: board.phase ?? null, pieces: pieceMentions(board), tagged: message.mentions },
+    messages: messages.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', text: m.text })) });
+  } });
+ return r.feedback;
+}
+async function playtestCall(r, op, args) {
+ const f = feedback(r);
+ if (op === 'playtest.get') { await f.intro(); return f.snapshot(); }
+ if (op === 'playtest.anchor') return f.anchor();
+ if (op === 'playtest.board') return { state: f.board(args.anchorId) };
+ if (op === 'playtest.send') { if (policy().state !== 'accepting') throw Object.assign(Error('Chat is paused by the host.'), { status: 503 }); return f.send(args); }
+ if (op === 'playtest.email') {
+  const tester = testerCredit(args.email, args.notice); if (!tester) throw Object.assign(Error('Enter an email to attach.'), {status:400});
+  if (r.tester && r.tester.email !== tester.email) throw Object.assign(Error('An email is already attached to this game.'), {status:409});
+  if (!r.tester) { const { anchor } = f.anchor(); r.playtest.credits.push({ tester, anchorId: anchor.id, appliesTo: 'whole-game', at: new Date().toISOString() }); r.tester = tester; r.match._persist(); }
+  await flushArchive(); const creditStatus = { captured: true, saved: true }; r.match._emit('testerCredit', { testerCredit: creditStatus }); return creditStatus;
+ }
+ return null;
+}
 function startMatch(r) {
   const p = policy();
   const b = bindAgent(NEXUS_AGENTS[r.agentId], ready.status, p.deadlines);
@@ -252,7 +280,7 @@ const server = createServer(async (req, res) => {
       // atomic: the check and the insert happen in one synchronous turn
       if (activeGames() >= p.maxGames) return send(req, res, 409, { error: 'busy: all game slots are occupied', reason: 'busy' });
       const id = `nx-${randomBytes(12).toString('hex')}`;
-      const r = { id, token: randomBytes(32).toString('base64url'), visitor: vk, agentId: b.agentId, tester: credit, createdAt: Date.now(), expiresAt: Date.now() + RESERVE_MS, lastSeen: Date.now(), match: null };
+      const r = { id, token: randomBytes(32).toString('base64url'), visitor: vk, agentId: b.agentId, tester: credit, initialTester: credit, playtest: emptyPlaytest(), createdAt: Date.now(), expiresAt: Date.now() + RESERVE_MS, lastSeen: Date.now(), match: null };
       reservations.set(id, r);
       log(`reservation ${id} for visitor ${vk}`);
       return send(req, res, 200, { sessionId: id, token: r.token, expiresAt: new Date(r.expiresAt).toISOString(), hostEpoch, agent: publicAgent({ ...NEXUS_AGENTS[b.agentId], controller: ready.binding?.controller, model: ready.binding?.model, ready: true }), fallback: p.fallback, graceMs: RECONNECT_GRACE_MS });
@@ -281,10 +309,10 @@ const server = createServer(async (req, res) => {
         const b = await body(req);
         if (!r.match) { if (r.expiresAt < Date.now()) { reservations.delete(r.id); return send(req, res, 410, { error: 'the reservation expired; your seat was released' }); } startMatch(r); }
         const mt = r.match;
-        const out = b.op === 'match.get' ? mt.snapshot() : b.op === 'match.draft' ? mt.draft(b.args ?? {}) : b.op === 'match.ready' ? mt.ready(b.args ?? {}) : b.op === 'match.choice' ? mt.choice(b.args ?? {}) : b.op === 'match.leave' ? mt.leave() : null;
+        const out = b.op?.startsWith('playtest.') ? await playtestCall(r, b.op, b.args ?? {}) : b.op === 'match.get' ? mt.snapshot() : b.op === 'match.draft' ? mt.draft(b.args ?? {}) : b.op === 'match.ready' ? mt.ready(b.args ?? {}) : b.op === 'match.choice' ? mt.choice(b.args ?? {}) : b.op === 'match.leave' ? mt.leave() : null;
         if (out === null) return send(req, res, 400, { error: 'unknown operation' });
         await flushArchive();
-        if (b.op === 'match.get') out.testerCredit = { captured: !!r.tester, saved: !!archive.reference(r.id) };
+        if (b.op === 'match.get') { out.playtest = feedback(r).snapshot(); out.testerCredit = { captured: !!r.tester, saved: !!archive.reference(r.id) }; }
         return send(req, res, 200, { result: out });
       }
     }

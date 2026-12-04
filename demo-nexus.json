@@ -1,13 +1,14 @@
 {
- "schema": "hapa.versus.demo-nexus/1",
- "note": "Public: the Nexus host public key and rendezvous topic the demo build pins. No secret.",
- "hostId": "nexus-h7oT98NeRCSI4QWD",
- "topic": "hapa-versus-nexus-1252581b34a37a5bf3217b8f",
- "rendezvous": "https://ntfy.sh",
- "publicKey": {
-  "kty": "EC",
-  "crv": "P-256",
-  "x": "2nmeQg6rIwdL4PSH5VJK4dwvrsBnVs680HTsWBSrlZA",
-  "y": "6fwyMUtvhk5NriGyJtwLYZe8ZAbAGKwaPbEbVqovT6A"
- }
+  "schema": "hapa.versus.demo-nexus/1",
+  "note": "Public: the Nexus host public key and rendezvous topic the demo build pins. No secret.",
+  "hostId": "nexus-h7oT98NeRCSI4QWD",
+  "topic": "hapa-versus-nexus-1252581b34a37a5bf3217b8f",
+  "rendezvous": "https://ntfy.sh",
+  "publicKey": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "2nmeQg6rIwdL4PSH5VJK4dwvrsBnVs680HTsWBSrlZA",
+    "y": "6fwyMUtvhk5NriGyJtwLYZe8ZAbAGKwaPbEbVqovT6A"
+  },
+  "bootstrapEndpoint": "https://listings-mix-featured-command.trycloudflare.com"
 }
