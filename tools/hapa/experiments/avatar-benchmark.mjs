@@ -72,7 +72,8 @@ function bradleyTerry(gs) {
     for (const p of ps) {
       let d = 0;
       for (const q of ps) if (q !== p) { const c = n[[p, q].sort().join(':')] ?? 0; if (c) d += c / (s[p] + s[q]); }
-      next[p] = Math.max(1e-6, (w[p] + 0.5) / (d + 1 / s[p])); // +½ win and +1 game against a unit opponent: keeps all-win/all-loss finite
+      // one virtual draw against a reference player of strength 1 (½ win, 1 game): keeps all-win/all-loss finite
+      next[p] = Math.max(1e-6, (w[p] + 0.5) / (d + 1 / (s[p] + 1)));
     }
     const g = Math.exp(ps.reduce((a, p) => a + Math.log(next[p]), 0) / ps.length);
     s = Object.fromEntries(ps.map((p) => [p, next[p] / g]));

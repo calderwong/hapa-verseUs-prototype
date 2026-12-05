@@ -39,7 +39,7 @@ import { testerCredit } from '../../src/hapa/nexus/tester-credit.js';
 import { NexusReplayArchive, directoryBytes, NEXUS_STORAGE_CAP } from '../../src/hapa/nexus/replay-archive.js';
 import { DecisionQueue } from '../../src/hapa/nexus/decision-queue.js';
 import { NexusMatch } from '../../src/hapa/nexus/host-match.js';
-import { bindAgent, NEXUS_AGENTS } from '../../src/hapa/nexus/agent-binding.js';
+import { bindAgent, modelHealthOf, NEXUS_AGENTS } from '../../src/hapa/nexus/agent-binding.js';
 import { signRecord, keyId, publicAgent, NEXUS_PROTOCOL, OFFER_SCHEMA, POINTER_SCHEMA, OFFER_TTL_MS, HEARTBEAT_MS, RECONNECT_GRACE_MS } from '../../src/hapa/nexus/protocol.js';
 import { rulesHash, DEMO_PROFILE_ID } from '../../src/hapa/nexus/compat.js';
 import { HarnessClient } from '../../src/hapa/competition/harness.js';
@@ -115,6 +115,8 @@ async function checkReady() {
     let lm = null;
     try { const r = await fetch(`${LMSTUDIO}/api/v0/models`, { signal: AbortSignal.timeout(3000) }); lm = (await r.json()).data ?? null; } catch { lm = null; }
     for (const [id, info] of Object.entries(bindings)) { const state = info && lm?.find((m) => m.id === info.model?.model)?.state; if (info && state && state !== 'loaded') bindings[id] = null; }
+    // a model host that does not answer the owner's health check (stopped, crashed) is not offered
+    for (const [id, info] of Object.entries(bindings)) { if (info && modelHealthOf(st, NEXUS_AGENTS[id].participant.id)?.ok === false) bindings[id] = null; }
     if (!Object.values(bindings).some(Boolean)) { ready = { at: Date.now(), ok: false, reason: 'model-not-ready', text: 'no offered agent has its local model loaded (models are never loaded for a visitor)', status: st, bindings }; return; }
     ready = { at: Date.now(), ok: true, reason: null, status: st, model: b.model?.model ?? null, binding: b, bindings };
   } catch (e) { ready = { at: Date.now(), ok: false, reason: 'agent-not-ready', text: `the local model owner is not answering (${e.code ?? e.message})` }; }

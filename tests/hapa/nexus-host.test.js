@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NexusMatch } from '../../src/hapa/nexus/host-match.js';
-import { bindAgent, NEXUS_AGENTS } from '../../src/hapa/nexus/agent-binding.js';
+import { bindAgent, modelHealthOf, NEXUS_AGENTS } from '../../src/hapa/nexus/agent-binding.js';
 import { classify, signRecord, verifyRecord, OFFER_SCHEMA, NEXUS_PROTOCOL } from '../../src/hapa/nexus/protocol.js';
 import { FixtureHarness } from '../../src/hapa/competition/fixture-harness.js';
 import { HeuristicBot } from '../../src/hapa/controllers/heuristic-bot.js';
@@ -164,6 +164,16 @@ for (const id of ['red-local', 'thor-local', 'leo-local']) {
     m.leave(); recovered.m.leave();
   });
 }
+
+test('an avatar whose model host does not answer the owner health check is not offered', async () => {
+  const h = new RecordingHarness();
+  const st = { ...(await h.status()), participant_models: { 'versus-red': { provider: 'qwen4', model: 'q', digest: 'a' }, 'versus-thor': { provider: 'ornith', model: 'o', digest: 'b' }, 'versus-leo': { provider: 'inkling', model: 'i', digest: 'c' } },
+    provider_health: { qwen4: { ok: true }, ornith: { ok: false, error: 'unreachable' }, default: { ok: true } } };
+  assert.deepEqual(modelHealthOf(st, 'versus-red'), { ok: true });
+  assert.deepEqual(modelHealthOf(st, 'versus-thor'), { ok: false, error: 'unreachable' });
+  assert.equal(modelHealthOf(st, 'versus-leo'), null, 'no report for that model: readiness is not decided by health');
+  assert.equal(modelHealthOf({ ...st, provider_health: undefined }, 'versus-red'), null, 'an owner without health reports changes nothing');
+});
 
 test('each Nexus avatar is its own participant bound to the model its owner reports', async () => {
   const h = new RecordingHarness();

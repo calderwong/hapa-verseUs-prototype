@@ -20,6 +20,17 @@ export const NEXUS_AGENTS = Object.freeze({
 });
 
 /**
+ * Whether the participant's own model endpoint answered the owner's latest health check
+ * (Harness `provider_health`, keyed by provider name). Null when the owner does not report health;
+ * a busy model still answers. Used so a stopped model host shows its avatar as not ready.
+ * @returns {{ ok: boolean, error?: string } | null}
+ */
+export function modelHealthOf(ownerStatus, participantId) {
+  const name = ownerStatus?.participant_models?.[participantId]?.provider ?? 'default';
+  return ownerStatus?.provider_health?.[name] ?? null;
+}
+
+/**
  * Bind an agent for one match from the owner's actual status. Returns null when the owner does not
  * admit the participant or offers no decision schema (never a substitute).
  */
