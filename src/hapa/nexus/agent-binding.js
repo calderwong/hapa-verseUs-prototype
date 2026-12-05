@@ -4,14 +4,19 @@
  * participant, model profile or adapter makes a new binding (a new configuration hash).
  */
 import { CompetitionAgent } from '../competition/agent.js';
-import { capabilitiesOf } from '../competition/harness.js';
+import { capabilitiesOf, capsForParticipant } from '../competition/harness.js';
 import { ADAPTER_REVISION, HEURISTIC_REVISION, ACTION_SCOPE } from '../competition/contract.js';
 
-/** The demo's agent descriptors (host policy chooses which are offered). */
+/**
+ * The demo's agent descriptors (host policy chooses which are offered). Each avatar is its own Harness
+ * participant, so the owner can bind it to its own local model (Harness participant_providers; see
+ * docs/integrations/nexus-avatar-models.md). Today: Red → Qwen4 35B-A3B, Thor → Ornith 1.5 35B-A3B,
+ * Leo → Inkling 2 Mini. The model actually used is read from the owner's status, never assumed here.
+ */
 export const NEXUS_AGENTS = Object.freeze({
-  'thor-local': { id: 'thor-local', label: 'Thor (local agent)', avatarId: 'avatar-39', participant: { id: 'versus-competitor', revision: 'nexus-demo-1' } },
-  'leo-local': { id: 'leo-local', label: 'Leo (local agent)', avatarId: 'avatar-46', participant: { id: 'versus-competitor', revision: 'nexus-demo-1' } },
-  'red-local': { id: 'red-local', label: 'Red (local agent)', avatarId: 'red-reaper', participant: { id: 'versus-competitor', revision: 'nexus-demo-1' } },
+  'thor-local': { id: 'thor-local', label: 'Thor (local agent)', avatarId: 'avatar-39', participant: { id: 'versus-thor', revision: 'nexus-models-1' } },
+  'leo-local': { id: 'leo-local', label: 'Leo (local agent)', avatarId: 'avatar-46', participant: { id: 'versus-leo', revision: 'nexus-models-1' } },
+  'red-local': { id: 'red-local', label: 'Red (local agent)', avatarId: 'red-reaper', participant: { id: 'versus-red', revision: 'nexus-models-1' } },
 });
 
 /**
@@ -19,11 +24,14 @@ export const NEXUS_AGENTS = Object.freeze({
  * admit the participant or offers no decision schema (never a substitute).
  */
 export function bindAgent(descriptor, ownerStatus, deadlines) {
-  const caps = capabilitiesOf(ownerStatus);
-  if (!caps.configured || !caps.participants.includes(descriptor.participant.id)) return null;
+  const base = capabilitiesOf(ownerStatus);
+  if (!base.configured || !base.participants.includes(descriptor.participant.id)) return null;
+  // the participant's own model when the owner binds one (otherwise the owner's default model); it is
+  // part of the agent's configuration, so a different model is a different agent configuration hash
+  const caps = capsForParticipant(base, descriptor.participant.id);
   const agent = new CompetitionAgent({ key: descriptor.id, instanceId: `nexus-${descriptor.id}`, mode: 'model', participantId: descriptor.participant.id, participantRevision: descriptor.participant.revision, caps, deadlines });
   const info = { id: descriptor.id, label: descriptor.label, avatarId: descriptor.avatarId, participant: descriptor.participant, configHash: agent.configHash,
     controller: { kind: 'model-assisted', adapter: ADAPTER_REVISION, heuristic: HEURISTIC_REVISION, label: ACTION_SCOPE.label, model: [...ACTION_SCOPE.model_controls], heuristic_controls: [...ACTION_SCOPE.heuristic_controls], rule_forced: [...ACTION_SCOPE.rule_forced] },
-    model: caps.provider ? { kind: caps.provider.kind ?? null, model: caps.provider.model ?? null } : null, requestSchema: agent.config.model?.request_schema ?? null };
+    model: caps.provider ? { kind: caps.provider.kind ?? null, model: caps.provider.model ?? null, provider: caps.provider.name ?? 'default' } : null, requestSchema: agent.config.model?.request_schema ?? null };
   return { agent, info };
 }

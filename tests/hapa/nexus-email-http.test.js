@@ -26,7 +26,7 @@ test('HTTP email capture reaches Hypercore, survives two host restarts, and neve
   writeFileSync(join(dir,'host-key.json'),JSON.stringify({privateKey:await webcrypto.subtle.exportKey('jwk',keys.privateKey),publicKey:await webcrypto.subtle.exportKey('jwk',keys.publicKey)}),{mode:0o600});
   writeFileSync(join(dir,'policy.json'),JSON.stringify({offer:true,state:'accepting',agents:['leo-local'],perVisitorReservationsPerHour:10}));mkdirSync(join(dir,'harness'));
   writeFileSync(join(dir,'harness/operator.token'),'fixture-only');
-  const fixture=new FixtureHarness();
+  const fixture=new FixtureHarness({participants:['versus-red','versus-thor','versus-leo']});
   owner=createServer(async(req,res)=>{let body='';for await(const b of req)body+=b;res.setHeader('Content-Type','application/json');if(req.url==='/v1/harness/game-status')res.end(JSON.stringify({...await fixture.status(),operations:{...(await fixture.status()).operations,'game-chat':{schema:'hapa.versus.playtest-chat/1'}}}));else if(req.url==='/api/v0/models')res.end(JSON.stringify({data:[{id:'fixture-chooser (not a model)',state:'loaded'}]}));else if(req.url==='/v1/harness/game-chat'){modelBodies.push(body);res.end(JSON.stringify({reply:'Thanks for pointing out @A.mount.C1. I have noted your feedback.',receipt:{outcome:'reply'}}));}else{modelBodies.push(body);res.statusCode=503;res.end(JSON.stringify({error:'fixture unavailable; labelled fallback expected'}));}});
   owner.listen(0,'127.0.0.1');await once(owner,'listening');const ownerUrl=`http://127.0.0.1:${owner.address().port}`;
   const portProbe=createServer();portProbe.listen(0,'127.0.0.1');await once(portProbe,'listening');const port=portProbe.address().port;await new Promise(r=>portProbe.close(r));const base=`http://127.0.0.1:${port}`;

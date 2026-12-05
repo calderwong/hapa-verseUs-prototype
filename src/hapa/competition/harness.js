@@ -8,7 +8,10 @@
  * - `review`              — the owner offers a separate completed-game review operation;
  * - `structuredReview`    — the owner offers review v2 (structured claims beside interpretation);
  * - `capsules`            — the owner offers decision v3 and lists the capsule hashes it approved;
- * - `admits(participant)` — the owner's private configuration admits that participant identity.
+ * - `admits(participant)` — the owner's private configuration admits that participant identity;
+ * - `participantModels`   — participants the owner binds to their own local model (Harness
+ *   `participant_models`, docs/integrations/nexus-avatar-models.md). Only bindings other than the
+ *   default model are listed, so a single-model owner's capabilities are unchanged.
  * An absent capability is reported as such; the competition never substitutes a different producer.
  */
 export const DECISION_V1 = 'hapa.versus.decision-request/v1';
@@ -30,7 +33,22 @@ export function capabilitiesOf(status) {
     structuredReview: !!ops['game-review']?.schemas?.includes(REVIEW_V2),
     limits: { decision: ops['game-decision'] ?? null, review: ops['game-review'] ?? null },
     participants: [...(status?.avatars ?? []), ...(status?.participants ?? [])],
+    ...participantModelsOf(status),
   };
+}
+
+function participantModelsOf(status) {
+  const own = Object.entries(status?.participant_models ?? {}).filter(([, m]) => m && m.provider && m.provider !== 'default' && m.model);
+  return own.length ? { participantModels: Object.fromEntries(own.sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, m]) => [id, { provider: m.provider, model: m.model, digest: m.digest ?? null }])) } : {};
+}
+
+/**
+ * The capabilities one participant plays with: its own model when the owner binds one, otherwise the
+ * owner's default model. A different model is part of the agent's configuration (a different hash).
+ */
+export function capsForParticipant(caps, participantId) {
+  const pm = caps?.participantModels?.[participantId];
+  return pm ? { ...caps, provider: { kind: caps.provider?.kind ?? 'openai-compatible', model: pm.model, digest: pm.digest, name: pm.provider } } : caps;
 }
 
 export class HarnessClient {

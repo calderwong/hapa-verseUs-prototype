@@ -19,14 +19,21 @@ export const BEHAVIOR_REVISION = 'behavior-fingerprint/1';
 export const BEHAVIOR_SOURCES = ['src/hapa/rules', 'src/hapa/controllers', 'src/hapa/competition/agent.js', 'src/hapa/competition/contract.js', 'src/hapa/protocol/agreement.js'];
 
 /** The owner's behavior-relevant configuration from a capabilities object (no live counters). */
-export function ownerBehavior(caps) {
+export function ownerBehavior(caps, participantIds = null) {
   if (!caps) return null;
+  // per-participant models (only for this run's participants, and only when the owner binds any): a model
+  // changed after the run froze is a behavior change; single-model owners fingerprint exactly as before
+  const pm = participantIds && caps.participantModels ? Object.fromEntries([...new Set(participantIds)].sort().filter((id) => caps.participantModels[id]).map((id) => [id, { model: caps.participantModels[id].model, digest: caps.participantModels[id].digest }])) : {};
   const d = caps.limits?.decision ?? {}, r = caps.limits?.review ?? {};
   return { provider: caps.provider ? { kind: caps.provider.kind, model: caps.provider.model, digest: caps.provider.digest } : null, view: caps.viewDigest ?? null,
     explained: !!caps.explained, review: !!caps.review, participants: [...(caps.participants ?? [])].sort(),
     decision: { schemas: d.schemas ?? null, policy: d.policy_hash ?? null, maxTokens: d.max_tokens ?? null, deadlineMax: d.deadline_ms_max ?? null },
-    reviewOp: caps.review ? { schema: r.schema ?? null, policy: r.policy_hash ?? null, maxTokens: r.max_tokens ?? null, deadlineMax: r.deadline_ms_max ?? null, evidenceMax: r.evidence_bytes_max ?? null, citationsMax: r.citations_max ?? null } : null };
+    reviewOp: caps.review ? { schema: r.schema ?? null, policy: r.policy_hash ?? null, maxTokens: r.max_tokens ?? null, deadlineMax: r.deadline_ms_max ?? null, evidenceMax: r.evidence_bytes_max ?? null, citationsMax: r.citations_max ?? null } : null,
+    ...(Object.keys(pm).length ? { participantModels: pm } : {}) };
 }
+
+/** The participant IDs a run's model agents play as. */
+export const modelParticipants = (agents) => Object.values(agents).filter((a) => a.mode === 'model').map((a) => a.participantId).filter(Boolean);
 
 /**
  * @param {{ profileId: string, agents: Record<string, { configHash: string, mode: string }>, ownerCaps: any|null, sourceDigest?: string|null }} o
@@ -38,7 +45,7 @@ export function behaviorOf(o) {
     game: { profileId: o.profileId, profile: hashOf(profile), content: hashOf(CATALOG), rules: profile.rulesVersion, agreement: agreementPolicy(profile) },
     action: { adapter: ADAPTER_REVISION, scope: hashOf(ACTION_SCOPE), observation: OBSERVATION_REVISION, planning: PLANNING_SCHEDULE, heuristic: HEURISTIC_REVISION },
     agents: Object.fromEntries(Object.entries(o.agents).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, a]) => [k, a.configHash])),
-    owner: Object.values(o.agents).some((a) => a.mode === 'model') ? ownerBehavior(o.ownerCaps) : null,
+    owner: Object.values(o.agents).some((a) => a.mode === 'model') ? ownerBehavior(o.ownerCaps, modelParticipants(o.agents)) : null,
     source: o.sourceDigest ?? null,
   };
   return { revision: BEHAVIOR_REVISION, parts, digest: hashOf(parts) };

@@ -41,7 +41,7 @@ test('queued cancellation, expiry, full queue and shutdown settle without leakin
 });
 
 test('two real match authorities queue inference instead of capacity fallback; receipt latency survives resume', async () => {
-  const q = new DecisionQueue(); const harness = new FixtureHarness();
+  const q = new DecisionQueue(); const harness = new FixtureHarness({ participants: ['versus-red', 'versus-thor', 'versus-leo'] });
   let active = 0, peak = 0; const releases = [];
   const decide = harness.decide.bind(harness);
   harness.decide = async (...args) => { active++; peak = Math.max(peak, active); await new Promise((r) => releases.push(r)); try { return await decide(...args); } finally { active--; } };
@@ -61,13 +61,13 @@ test('two real match authorities queue inference instead of capacity fallback; r
 
 test('leaving a queued game cancels its undispatched inference', async () => {
   const q = new DecisionQueue(); const blocker = await q.acquire({ key: 'blocker' });
-  const h = new FixtureHarness(); const { m } = await match('cancel-match', h, q);
+  const h = new FixtureHarness({ participants: ['versus-red', 'versus-thor', 'versus-leo'] }); const { m } = await match('cancel-match', h, q);
   assert.equal(q.snapshot().queued, 1); m.leave(); await tick(); blocker.release(); await tick();
   assert.equal(h.calls, 0); assert.equal(m.calls, 0); assert.equal(q.snapshot().queued, 0); q.close();
 });
 
 test('a thrown model call frees the worker for the next match and records failure', async () => {
-  const q = new DecisionQueue(); const h = new FixtureHarness(); const decide = h.decide.bind(h); let n = 0;
+  const q = new DecisionQueue(); const h = new FixtureHarness({ participants: ['versus-red', 'versus-thor', 'versus-leo'] }); const decide = h.decide.bind(h); let n = 0;
   h.decide = (...args) => { if (++n === 1) throw Error('fixture transport failed'); return decide(...args); };
   const a = await match('fail-a', h, q), b = await match('fail-b', h, q);
   await until(() => a.m.current.ready.B && b.m.current.ready.B);
@@ -76,7 +76,7 @@ test('a thrown model call frees the worker for the next match and records failur
 });
 
 test('twice interrupted queued work retains original wait age and dispatches only once', async () => {
-  const h = new FixtureHarness(); const q = new DecisionQueue(); const block = await q.acquire({ key: 'block' });
+  const h = new FixtureHarness({ participants: ['versus-red', 'versus-thor', 'versus-leo'] }); const q = new DecisionQueue(); const block = await q.acquire({ key: 'block' });
   const first = await match('resume-queued', h, q); const rec1 = first.records.at(-1);
   first.m.suspending = true; first.m.leave(); await tick();
   const second = await match('resume-queued', h, q, rec1); const rec2 = second.records.at(-1);

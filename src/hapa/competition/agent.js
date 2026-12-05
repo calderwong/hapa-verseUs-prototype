@@ -9,7 +9,7 @@ import { HeuristicBot } from '../controllers/heuristic-bot.js';
 import { seatView, planPacket, realizePlanChoice, responsePacket, proposalShape } from '../controllers/model-decider.js';
 import { stateFingerprint } from '../rules/state.js';
 import { ADAPTER_REVISION, ACTION_SCOPE, OBSERVATION_REVISION, PLANNING_SCHEDULE, HEURISTIC_REVISION, hashOf } from './contract.js';
-import { DECISION_V1, DECISION_V2, DECISION_V3 } from './harness.js';
+import { DECISION_V1, DECISION_V2, DECISION_V3, capsForParticipant } from './harness.js';
 
 export class CompetitionAgent {
   /**
@@ -18,7 +18,7 @@ export class CompetitionAgent {
    */
   constructor(o) {
     Object.assign(this, { key: o.key, instanceId: o.instanceId, mode: o.mode, participantId: o.participantId, participantRevision: o.participantRevision, deadlines: o.deadlines });
-    this.caps = o.caps ?? null;
+    this.caps = this.mode === 'model' ? capsForParticipant(o.caps ?? null, o.participantId) : (o.caps ?? null); // its own model when the owner binds one
     this.memory = o.memory ?? null; // initial evaluation: explicitly empty strategy memory
     // strategy-capsule/1: one host-supplied, owner-approved lesson capsule (a separate contestant revision)
     this.capsule = o.capsule ? { id: o.capsule.id, revision: o.capsule.revision, text: o.capsule.text, hash: hashOf(o.capsule.text), lessonId: o.capsule.lessonId ?? null } : null;

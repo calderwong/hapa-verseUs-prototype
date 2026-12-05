@@ -80,7 +80,7 @@ export function demoSetup(app, { nexus = null } = {}) {
     stockName.textContent = `${a.name} · Stock bot`; nexusName.textContent = `${a.name} · Silicon Nexus`;
     nexusStatus.textContent = !st ? 'Checking…' : available ? 'Available now' : st.state === 'available' ? `${a.name} is not currently offered` : st.text;
     nexusStatus.className = `small nexus-${available ? 'ok' : NEXUS_KIND[st?.state] ?? 'dim'}`;
-    why.textContent = available ? 'Uses the same local model and shared decision queue as the other avatars.' : st?.why ?? `${a.name} can always play using the stock bot in your browser.`;
+    why.textContent = available ? `${a.name} plays with its own local model: ${modelName(offered.model?.model)}. Decisions share one queue on Calder’s computer.` : st?.why ?? `${a.name} can always play using the stock bot in your browser.`;
     start.textContent = choice === 'nexus' ? `Start match · ${a.name} on Silicon Nexus` : `Start match · ${a.name}’s stock bot`;
     resume.replaceChildren(...(nexus?.saved() ? [h('button', { onclick: async () => {
       const saved = nexus.saved(); if (!saved) return;
@@ -119,7 +119,7 @@ export function demoSetup(app, { nexus = null } = {}) {
       h('div', { class: 'controller-choice', role: 'radiogroup', 'aria-label': 'Opponent controller' },
         h('label', { class: 'choice-row' }, nexusRadio, h('span', {}, nexusName, ' · model-assisted · ', nexusStatus, why)),
         h('label', { class: 'choice-row' }, stockRadio, h('span', {}, stockName, ' · heuristic · runs in your browser · always available', h('span', { class: 'small dim block' }, 'Programmed tactical rules; no connection to Silicon Nexus needed.')))),
-      h('p', { class: 'small dim' }, 'On Silicon Nexus, the local model chooses legal movement and counter options. The stock bot handles the rest and any model failure, always labelled. The avatar choice changes the figure and name, not the model or tactical policy.'),
+      h('p', { class: 'small dim' }, 'On Silicon Nexus each avatar has its own local model (Red: Qwen4 35B-A3B, Thor: Ornith 1.5 35B-A3B, Leo: Inkling 2 Mini, as reported by the host). The model chooses legal movement and counter options; the stock bot handles the rest and any model failure, always labelled.'),
       credit,
       h('div', { class: 'row' }, start, resume, h('label', { class: 'inline small' }, guide, ' Guide my first turn')), note,
       h('p', { class: 'small dim' }, 'You play seat A (the near side). A match takes 15–30 minutes.')),
@@ -181,10 +181,14 @@ export class GuidedTurn {
 // --- Silicon Nexus (NEX-02/06/12, TEL-01..05) ------------------------------------------------------------
 const NEXUS_KIND = { available: 'ok', busy: 'warn', draining: 'warn', 'not-ready': 'warn', 'not-accepting': 'dim', 'not-connected': 'dim', unavailable: 'dim', checking: 'dim', incompatible: 'warn', error: 'bad' };
 
+/** Readable names for the local models the owner reports (the exact ID stays in Details). */
+const MODEL_NAMES = { 'qwen4-35b-a3b-4bit': 'Qwen4 35B-A3B', 'ornith-1.5-35b-a3b-4bit': 'Ornith 1.5 35B-A3B', 'inkling-2-mini-4bit': 'Inkling 2 Mini', 'qwen/qwen3.8-27b': 'Qwen3.8 27B' };
+export const modelName = (m) => (m ? MODEL_NAMES[m] ?? m : 'a local model');
+
 /** The opponent identity for a live Nexus agent (TEL-02: avatar, agent, controller and location kept apart). */
 export function nexusMode(agent, status = 'Connected') {
-  return { mode: 'nexus-agent', name: demoAvatar(agent.avatarId)?.name ?? agent.label, avatarId: agent.avatarId, controller: 'Local agent (model-assisted)', location: 'Local agent on Calder’s Silicon Nexus', short: 'Local agent · Silicon Nexus', status, statusKind: '',
-    explain: `${agent.label} runs on Calder's computer. Its local model chooses among legal destinations and counter/pass; the heuristic bot plays funding, cards, formations and every fallback.` };
+  return { mode: 'nexus-agent', name: demoAvatar(agent.avatarId)?.name ?? agent.label, avatarId: agent.avatarId, controller: `Local agent · ${modelName(agent.model?.model)}`, location: 'Local agent on Calder’s Silicon Nexus', short: `${modelName(agent.model?.model)} · Silicon Nexus`, status, statusKind: '',
+    explain: `${agent.label} runs on Calder's computer with its own local model, ${modelName(agent.model?.model)}. The model chooses among legal destinations and counter/pass; the heuristic bot plays funding, cards, formations and every fallback.` };
 }
 
 /**

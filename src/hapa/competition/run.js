@@ -18,7 +18,7 @@ import { verifyMatch } from './verify.js';
 import { matchStats, runStats } from './stats.js';
 import { evidencePack, reviewRequest, lessonsFrom, EVIDENCE_REVISION } from './review.js';
 import { attribution, lookupFor, checkReview2, checkStructured, lessonEligibility, auditRecords, reviewState, lessonStates, CHECKS_REVISION, CLAIMS_REVISION } from './trust.js';
-import { behaviorOf, behaviorDiff, ownerBehavior, BEHAVIOR_REVISION } from './behavior.js';
+import { behaviorOf, behaviorDiff, ownerBehavior, modelParticipants, BEHAVIOR_REVISION } from './behavior.js';
 import { integrityOf } from './journal.js';
 import { truthLabels } from './truth.js';
 
@@ -253,7 +253,7 @@ export function frozenBehavior(manifest) {
   const parts = { game: { profileId: manifest.game.profileId, profile: manifest.game.profileFingerprint, content: manifest.game.catalogFingerprint, rules: manifest.game.rulesVersion, agreement: manifest.game.agreementPolicy },
     action: { adapter: manifest.adapter, scope: hashOf(manifest.actionScope), observation: manifest.observation, planning: manifest.planningSchedule, heuristic: HEURISTIC_REVISION },
     agents: Object.fromEntries(Object.entries(manifest.agents).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, a]) => [k, a.configHash])),
-    owner: Object.values(manifest.agents).some((a) => a.mode === 'model') ? ownerBehavior(manifest.owner?.capabilities) : null, source: null };
+    owner: Object.values(manifest.agents).some((a) => a.mode === 'model') ? ownerBehavior(manifest.owner?.capabilities, modelParticipants(manifest.agents)) : null, source: null };
   return { revision: `${BEHAVIOR_REVISION} (reconstructed for a legacy run; source not recorded)`, parts, digest: hashOf(parts) };
 }
 

@@ -106,13 +106,17 @@ let ready = { at: 0, ok: false, reason: 'checking', status: null, model: null };
 async function checkReady() {
   try {
     const st = await harness.status();
-    const b = bindAgent(NEXUS_AGENTS['red-local'], st, policy().deadlines);
-    if (!b) { ready = { at: Date.now(), ok: false, reason: 'agent-not-ready', text: 'the local model owner does not admit the demo agent', status: st }; return; }
-    const want = st.provider?.model;
-    let loaded = null;
-    try { const r = await fetch(`${LMSTUDIO}/api/v0/models`, { signal: AbortSignal.timeout(3000) }); loaded = (await r.json()).data?.find((m) => m.id === want)?.state ?? null; } catch { loaded = 'unknown'; }
-    if (loaded && loaded !== 'loaded' && loaded !== 'unknown') { ready = { at: Date.now(), ok: false, reason: 'model-not-ready', text: `the local model is ${loaded} (it is never loaded for a visitor)`, status: st }; return; }
-    ready = { at: Date.now(), ok: true, reason: null, status: st, model: want, binding: b.info };
+    // each offered avatar is its own participant with its own model (per-agent readiness)
+    const bindings = Object.fromEntries(policy().agents.filter((id) => NEXUS_AGENTS[id]).map((id) => [id, bindAgent(NEXUS_AGENTS[id], st, policy().deadlines)?.info ?? null]));
+    const b = Object.values(bindings).find(Boolean);
+    if (!b) { ready = { at: Date.now(), ok: false, reason: 'agent-not-ready', text: 'the local model owner does not admit the demo agents', status: st, bindings }; return; }
+    // an LM Studio model must already be loaded (never loaded for a visitor); MLX-hosted models are
+    // checked by their first request, and a host that is down shows as a heuristic fallback with its reason
+    let lm = null;
+    try { const r = await fetch(`${LMSTUDIO}/api/v0/models`, { signal: AbortSignal.timeout(3000) }); lm = (await r.json()).data ?? null; } catch { lm = null; }
+    for (const [id, info] of Object.entries(bindings)) { const state = info && lm?.find((m) => m.id === info.model?.model)?.state; if (info && state && state !== 'loaded') bindings[id] = null; }
+    if (!Object.values(bindings).some(Boolean)) { ready = { at: Date.now(), ok: false, reason: 'model-not-ready', text: 'no offered agent has its local model loaded (models are never loaded for a visitor)', status: st, bindings }; return; }
+    ready = { at: Date.now(), ok: true, reason: null, status: st, model: b.model?.model ?? null, binding: b, bindings };
   } catch (e) { ready = { at: Date.now(), ok: false, reason: 'agent-not-ready', text: `the local model owner is not answering (${e.code ?? e.message})` }; }
 }
 
@@ -138,7 +142,7 @@ function decision() {
 
 async function offer() {
   const p = policy(), d = decision(), now = Date.now();
-  const agents = p.agents.map((id) => NEXUS_AGENTS[id]).filter(Boolean).map((a) => publicAgent({ ...a, controller: ready.binding?.controller ?? { kind: 'model-assisted' }, model: ready.binding?.model ?? null, ready: ready.ok }));
+  const agents = p.agents.map((id) => NEXUS_AGENTS[id]).filter(Boolean).map((a) => { const info = ready.bindings?.[a.id]; return publicAgent({ ...a, controller: info?.controller ?? { kind: 'model-assisted' }, model: info?.model ?? null, ready: ready.ok && !!info }); });
   return signRecord({ schema: OFFER_SCHEMA, protocol: NEXUS_PROTOCOL, hostId, hostEpoch, receivedAt: new Date(now).toISOString(), expiresAt: new Date(now + OFFER_TTL_MS).toISOString(), ...d,
     freeSlots: d.accepting ? Math.max(0, p.maxGames - activeGames()) : 0, capacity: p.maxGames, activity: activity(), rulesHash: RULES, profileId: DEMO_PROFILE_ID, agents,
     limits: { decisionCallsPerGame: p.decisionCallsPerGame, ticksPerGame: p.ticksPerGame, planDeadlineMs: p.deadlines.plan }, fallback: p.fallback }, privateKey);
@@ -275,6 +279,7 @@ const server = createServer(async (req, res) => {
       const d = decision(), p = policy();
       if (!d.accepting) return send(req, res, 503, { error: d.reasonText, reason: d.reason });
       if (!p.agents.includes(b.agentId) || !NEXUS_AGENTS[b.agentId]) return send(req, res, 400, { error: 'that agent is not offered' });
+      if (!ready.bindings?.[b.agentId]) return send(req, res, 503, { error: `${NEXUS_AGENTS[b.agentId].label} is not ready (its local model is not available)`, reason: 'agent-not-ready' });
       if (b.protocol !== NEXUS_PROTOCOL || b.rulesHash !== RULES) return send(req, res, 409, { error: 'this page plays a different version than the host', reason: 'incompatible' });
       if (!rate(`reserve:${vk}`, p.perVisitorReservationsPerHour, 3_600_000)) return send(req, res, 429, { error: 'too many games from this connection in the last hour' });
       // atomic: the check and the insert happen in one synchronous turn
@@ -283,7 +288,7 @@ const server = createServer(async (req, res) => {
       const r = { id, token: randomBytes(32).toString('base64url'), visitor: vk, agentId: b.agentId, tester: credit, initialTester: credit, playtest: emptyPlaytest(), createdAt: Date.now(), expiresAt: Date.now() + RESERVE_MS, lastSeen: Date.now(), match: null };
       reservations.set(id, r);
       log(`reservation ${id} for visitor ${vk}`);
-      return send(req, res, 200, { sessionId: id, token: r.token, expiresAt: new Date(r.expiresAt).toISOString(), hostEpoch, agent: publicAgent({ ...NEXUS_AGENTS[b.agentId], controller: ready.binding?.controller, model: ready.binding?.model, ready: true }), fallback: p.fallback, graceMs: RECONNECT_GRACE_MS });
+      return send(req, res, 200, { sessionId: id, token: r.token, expiresAt: new Date(r.expiresAt).toISOString(), hostEpoch, agent: publicAgent({ ...NEXUS_AGENTS[b.agentId], controller: ready.bindings?.[b.agentId]?.controller ?? ready.binding?.controller, model: ready.bindings?.[b.agentId]?.model ?? null, ready: true }), fallback: p.fallback, graceMs: RECONNECT_GRACE_MS });
     }
     const m = /^\/v1\/session\/(nx-[0-9a-f]{24})\/(call|events)$/.exec(url.pathname);
     if (m) {

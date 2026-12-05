@@ -15,7 +15,8 @@ import { CATALOG } from '../../fixtures/hapa/content.js';
 
 /** A fixture owner with a durable result store (what Harness game-result returns). */
 class RecordingHarness extends FixtureHarness {
-  constructor(o) { super(o); this.results = new Map(); this.dropReplyAt = o?.dropReplyAt ?? null; }
+  // admits the per-avatar Nexus participants (docs/integrations/nexus-avatar-models.md)
+  constructor(o) { super({ participants: ['versus-red', 'versus-thor', 'versus-leo'], ...o }); this.results = new Map(); this.dropReplyAt = o?.dropReplyAt ?? null; }
   async decide(request, deadline) {
     const res = await super.decide(request, deadline);
     if (res.status === 'arrived') this.results.set(request.ref.request_id, { proposal: res.proposal, receipt: res.receipt });
@@ -153,7 +154,7 @@ for (const id of ['red-local', 'thor-local', 'leo-local']) {
     await untilOpen(m, m.current.count);
     assert.equal(m.snapshot().agent.id, id);
     assert.equal(m.snapshot().agent.avatarId, NEXUS_AGENTS[id].avatarId);
-    assert.equal(binding.info.participant.id, 'versus-competitor');
+    assert.equal(binding.info.participant.id, NEXUS_AGENTS[id].participant.id, 'each avatar is its own participant (its own model)');
     const record = saved.at(-1), calls = h.calls;
     const recovered = await makeMatch(h, { agentId: id, matchId: `identity-${id}`, recovered: record });
     assert.equal(recovered.m.snapshot().agent.id, id);
@@ -163,3 +164,14 @@ for (const id of ['red-local', 'thor-local', 'leo-local']) {
     m.leave(); recovered.m.leave();
   });
 }
+
+test('each Nexus avatar is its own participant bound to the model its owner reports', async () => {
+  const h = new RecordingHarness();
+  const st = { ...(await h.status()), participant_models: { 'versus-red': { provider: 'qwen4', model: 'qwen4-35b-a3b-4bit', digest: 'a'.repeat(64) }, 'versus-thor': { provider: 'ornith', model: 'ornith-1.5-35b-a3b-4bit', digest: 'b'.repeat(64) }, 'versus-leo': { provider: 'inkling', model: 'inkling-2-mini-4bit', digest: 'c'.repeat(64) } } };
+  const b = Object.fromEntries(['red-local', 'thor-local', 'leo-local'].map((id) => [id, bindAgent(NEXUS_AGENTS[id], st, { plan: 5000, response: 5000 })]));
+  assert.deepEqual(Object.values(b).map((x) => x.info.participant.id), ['versus-red', 'versus-thor', 'versus-leo']);
+  assert.deepEqual(Object.values(b).map((x) => x.info.model.model), ['qwen4-35b-a3b-4bit', 'ornith-1.5-35b-a3b-4bit', 'inkling-2-mini-4bit']);
+  assert.equal(new Set(Object.values(b).map((x) => x.info.configHash)).size, 3, 'a different model is a different agent configuration');
+  // an owner that admits none of them binds nothing (never a substitute)
+  assert.equal(bindAgent(NEXUS_AGENTS['red-local'], await new FixtureHarness().status(), { plan: 5000, response: 5000 }), null);
+});
