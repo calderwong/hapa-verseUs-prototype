@@ -122,6 +122,6 @@ The full write-up: [the December 5 report](../reviews/2026-12-05-nexus-avatar-mo
 ## Limits
 
 - **Readiness of MLX hosts:** the Nexus host can see whether an LM Studio model is loaded, but not whether an MLX host is running (its address is in the Harness's private config). A stopped MLX host still shows its avatar as ready. Each decision then becomes a labelled heuristic fallback with its reason.
-- **Reply shape:** replies are schema-checked, not grammar-constrained. A malformed reply is rejected and the stored heuristic decision is played (no repair, no retry).
+- **Reply shape:** the hosts constrain decoding to the requested schema (Harness `scripts/mlx_json_constraint.py`), so moves and reviews come back in shape. A reply can still be cut off by its token cap, and an explanation can still contradict its choice. A malformed reply is rejected and the stored heuristic decision is played (no repair, no retry).
 - **Inkling's thinking:** skipped entirely to make its decisions fast enough (7–11 s). Its play is without the reasoning it would do at higher effort.
 - **Sharing:** three models (about 80 GB together) stay resident on the 512 GiB Mac Studio. Each host answers one request at a time. Versus's FIFO decision queue still admits one model request at a time across all Nexus games.

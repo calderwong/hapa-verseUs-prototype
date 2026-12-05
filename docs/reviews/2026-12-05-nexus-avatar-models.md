@@ -16,6 +16,7 @@ How it works and how to run it: [Nexus avatars with their own local models](../i
 | Harness | `8d7ed39` | Named models (`providers`) and participant bindings (`participant_providers`) in the private game config. Per-model token budgets. Receipts and `game-status` name the model. MLX game host and start script. 3 new tests. |
 | Harness | `6226b44` | Inkling's turn opens in its visible text segment. Replies are instructed with a key-by-key outline of the schema and a nesting rule. |
 | Harness | `562f6ea` | Host guards raised (32,768 context, 4,096 output) so post-mortem reviews fit; refusals logged. |
+| Harness | `f7a6875` | Schema-constrained decoding (`scripts/mlx_json_constraint.py`) with its offline test. |
 | Versus | `c486054` | Avatars as their own participants. Shared `capsForParticipant` for the Nexus binding and competition runs. Run fingerprint covers participant models. Per-avatar Nexus readiness, offer and reservation. Lobby names each model. 3 new tests and updated fixtures. |
 | Versus | this commit | This report, the integration doc, the player guide and the checkpoint. |
 
@@ -93,10 +94,31 @@ Each rejected decision played its stored heuristic plan, labelled as such in the
 - **Reliability:** Qwen4 was the most reliable at producing valid moves and Ornith the fastest. Ornith is also the most often rejected, in both moves and reviews.
 
 
+## Follow-up: Ornith's rejected replies (Dec 5, at Calder's go-ahead)
+
+The Harness keeps only a hash of a rejected reply, so the failures were reproduced instead. A sweep played heuristic games on seeds 3, 5, 7 and 11 and sent each of the 65 real move packets to Ornith exactly as the Harness does. 4 of the 65 failed. Every failure was in the nested `choices` list, and all four replies stopped on their own:
+
+| Reply | Count |
+| --- | --- |
+| Only the choice object, with no `summary` and no list | 2 |
+| `choices` left out (`"…",,"alternative"`) | 1 |
+| Two choices run together in one object with repeated keys | 1 |
+
+The outline and nesting rule were already in the instruction, so instruction alone was not enough. Fix (Harness `scripts/mlx_json_constraint.py`): **schema-constrained decoding**. At each step the host keeps the model's most likely token only if the reply stays a valid prefix of the requested schema; otherwise the next most likely valid token is taken. This shapes what the model writes and never edits a finished reply. The Harness check is unchanged, and all three hosts use it.
+
+| Check | Before | After |
+| --- | --- | --- |
+| Ornith, 65-packet sweep | 61 valid | 65 valid (about 20% slower: 2:53 against 2:22) |
+| Qwen4 sweep / Inkling sweep (two seeds) | — | 65/65, 33/33 |
+| Ornith move decisions through the Harness | 100/110 accepted (round-robin) | 82/82 (check run `run-2a547ead…`, seed 5, 4 games vs Red and the stock bot, replays verified) |
+| Ornith reviews | 4 of 6 rejected | the 4 retried: all received (3 flagged, 1 accepted); check run 4/4 received (2 accepted, 2 flagged) |
+
+An offline test (`python3 scripts/test-mlx-json-constraint.py`, 15 checks, no model) keeps the four rejected Ornith replies as fixtures. It checks that each is refused at the character where it went wrong, and that valid replies in any layout are accepted.
+
 ## Limits and what is not claimed
 
 - **Strength:** these are single development games on one seed. They are not a ranking of the models.
-- **Ornith's rejections:** some Ornith replies are still rejected (see the round-robin). Their cause is not yet identified, because the Harness stores only a hash of a rejected reply. Logging rejected reply shapes in the host is the suggested next step.
+- **Ornith's rejections:** diagnosed and fixed after the round-robin (see below). The round-robin numbers above are from before the fix.
 - **MLX host readiness:** the Nexus host does not check whether an MLX host is running. A stopped host shows its avatar as ready, and each decision then falls back with its reason.
 - **Inkling's thinking:** skipped entirely to make its moves fast enough.
 - **Explanations:** checked only for shape. Qwen4 once summarised a move to R8C7 while choosing R8C9; the move played is the option chosen.

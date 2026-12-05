@@ -14,8 +14,8 @@ CJ's acceptance is separate from technical completion and is not recorded here o
   - live Ticks through the public path;
   - a 12-game capped round-robin with the stock bot (`run-3eff1a37…`, all replays verified);
   - a diagnosis of invalid replies, fixed in the host without repair.
+- **Ornith's 9% rejected moves:** diagnosed (all in the nested `choices` list) and fixed with schema-constrained decoding in the hosts; 82/82 accepted in a follow-up check run.
 - **Open:**
-  - Ornith's 9% rejected moves are not yet diagnosed;
   - MLX host readiness is not checked by the Nexus host;
   - no ranking (one seed);
   - Calder's acceptance.
