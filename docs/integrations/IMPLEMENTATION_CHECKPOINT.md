@@ -4,6 +4,22 @@
 records what is built, which owners it attaches to, the defaults CJ selected and what is still loose.
 CJ's acceptance is separate from technical completion and is not recorded here on his behalf.
 
+## Red, Thor and Leo with their own local models — 5 December 2026
+
+[Report](../reviews/2026-12-05-nexus-avatar-models.md) · [integration](nexus-avatar-models.md):
+- **Models:** Red plays with Qwen4 35B-A3B, Thor with Ornith 1.5 35B-A3B and Leo with Inkling 2 Mini. These are local MLX models served on loopback by the Harness's `scripts/mlx-game-host.py`, not LM Studio.
+- **Harness participants:** each avatar is its own (`versus-red`, `versus-thor`, `versus-leo`).
+- **Recorded model:** the offer, the lobby, every receipt and competition runs name the model actually used.
+- **Evidence:**
+  - live Ticks through the public path;
+  - a 12-game capped round-robin with the stock bot (`run-3eff1a37…`, all replays verified);
+  - a diagnosis of invalid replies, fixed in the host without repair.
+- **Open:**
+  - Ornith's 9% rejected moves are not yet diagnosed;
+  - MLX host readiness is not checked by the Nexus host;
+  - no ranking (one seed);
+  - Calder's acceptance.
+
 ## Browser demo and Silicon Nexus agents — 1 December 2026
 
 [Implementation response](../reviews/2026-12-01-browser-demo-implementation-response.md) for the [browser-demo assignment](../reviews/2026-12-01-browser-demo-implementation-assignment.md):

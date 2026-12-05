@@ -12,9 +12,13 @@ Choose **Red**, **Thor** or **Leo** in the lobby, then choose who makes their mo
 
 - **Stock bot · Runs in your browser.** Programmed tactical rules; always available without a
   Nexus connection. All three have their own bundled animated Mesh Avatar and captions.
-- **Silicon Nexus · Model-assisted.** The local model chooses legal movement and counter options;
-  the heuristic bot handles the rest. All three share the same admitted model, tactical policy
-  and decision queue. Avatar choice selects the figure and its Nexus chat identity/voice. The local model and move-selection controller are shared; chat personality does not change game rules or heuristic tactics.
+- **Silicon Nexus · Model-assisted.** A local model chooses legal movement and counter options;
+  the heuristic bot handles the rest. Each avatar plays with its own local model: Red with
+  Qwen4 35B-A3B, Thor with Ornith 1.5 35B-A3B, Leo with Inkling 2 Mini (see
+  [Nexus avatars with their own local models](../integrations/nexus-avatar-models.md)). The tactical
+  policy, rules, fallback and decision queue are the same for all three, and avatar choice also
+  selects the figure and its Nexus chat identity/voice. Chat personality does not change game rules
+  or heuristic tactics.
   Availability and any fallback are shown explicitly. A failed reservation keeps your selected
   avatar with the browser bot and explains the change.
 
@@ -111,7 +115,7 @@ Keep is not shown in the demo: a browser cache is not a saved Music Library reco
 
 This section is for Calder only. Visitors cannot turn hosting on.
 
-1. **Start the Versus Harness supervisor** with the agent's model already loaded in LM Studio; the host never loads a model.
+1. **Start the avatars' models and the Versus Harness supervisor.** The three MLX model hosts start from the Harness checkout (`scripts/start-mlx-game-host.sh qwen4|ornith|inkling`); any LM Studio model must already be loaded. The Nexus host never loads a model.
 2. **Start the host:** `npm run nexus:host -- serve --tunnel`. This runs one process on 127.0.0.1:5310 plus one outbound Cloudflare quick tunnel, and publishes the host's signed address.
 3. **Offer games:** `npm run nexus:host -- offer on`. The lobby shows "Available" within about 10 seconds.
 4. **Control hosting:**

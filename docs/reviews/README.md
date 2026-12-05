@@ -157,3 +157,5 @@ Update the current-review/current-response links above as work advances. Maintai
 - [Playtesting chat and in-game credit](2026-12-03-playtesting-chat.md) — six requested extensions, bounded persistence and live integration evidence.
 
 - [Nexus answer reader and optional device speech](2026-12-03-nexus-speech.md) — persistent full answers and opt-in device read-aloud.
+
+- [Red, Thor and Leo with their own local models](2026-12-05-nexus-avatar-models.md) — December 5: Qwen4, Ornith 1.5 and Inkling 2 Mini through their own Harness participants, invalid-reply diagnosis and a capped 12-game round-robin.
