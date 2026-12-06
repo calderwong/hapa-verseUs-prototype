@@ -53,7 +53,7 @@ Added after the Dec 6 `spool_full` outage, at Calder's choice ("Summary per game
   - `unavailable`: the owner has no `game-summary` operation;
   - `not-applicable`: no Harness seat played.
 - **Never a condition of play:** a failure is journaled and the run goes on. A game between two heuristic seats sends nothing.
-- **Not covered yet:** Nexus browser games (`tools/hapa/nexus-host.mjs`) send no summary. Their raw events are local-only like every game event.
+- **Nexus browser games are left out** (Calder, Dec 6: "Leave them out"): `tools/hapa/nexus-host.mjs` sends no summary. Their raw events stay local like every game event.
 
 ## Qualification the owner would run
 

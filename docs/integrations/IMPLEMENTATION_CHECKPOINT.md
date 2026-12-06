@@ -26,9 +26,9 @@ CJ's acceptance is separate from technical completion and is not recorded here o
   - Raw decision, review and chat events stay in the Harness's local journal, so a long run can no longer fill its queue (the Dec 6 outage).
   - Each competition game sends one summary to the `game:hapa-versus` namespace.
   - Live check: `run-94d6d1e5…` (Red vs the stock bot, seed 99) was delivered as sequence 1.
+  - Nexus browser games send no summary (Calder, Dec 6: "Leave them out"). Their raw events stay in the Harness's local journal.
 - **Open:**
   - a wider model role or a reasoning budget for Inkling, if Calder wants to test whether a model can beat the stock bot;
-  - whether Nexus browser games should also send a summary;
   - Calder's acceptance.
 
 ## Browser demo and Silicon Nexus agents — 1 December 2026
