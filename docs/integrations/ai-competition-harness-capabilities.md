@@ -34,6 +34,27 @@ v1 is unchanged, so the table's existing `ModelDecider` keeps working.
 - An optional `participants` list in the private config admits competition identities separately from Avatars, for example `["versus-competitor"]`.
 - `game-status` lists the participants and an `operations` map: the decision schemas offered, deadline and token limits, the review operation and its limits, and policy hashes. Versus reads only this map to negotiate.
 
+## 4. One Second Brain summary per game — `game-summary` and `sync` (Dec 6)
+
+Added after the Dec 6 `spool_full` outage, at Calder's choice ("Summary per game"). Harness `61a53e5`.
+
+- **Raw game events stay with the owner:** the Harness journals decision, review and chat events locally and no longer queues them for Second Brain.
+- **The summary:** after each game, `finalizeMatch` (`src/hapa/competition/summary.js`) sends one `hapa.game-summary-request/1`. It holds:
+  - the game revision, run and match IDs;
+  - seed, profile and Tick limit;
+  - both seats (participant ID, or `null` for the stock bot);
+  - the result (`A`, `B`, `draw` or `unfinished`, with reason and Tick);
+  - the replay (verified flag, final fingerprint, replay hash).
+- **The owner's part:** it adds its own counts for that match and queues one event in its capture namespace (`game:hapa-versus` on Silicon Nexus).
+- **Delivery:** Versus then calls `sync` (one event per call, up to three) and journals `summary_settled`:
+  - `delivered`: the event reached Second Brain;
+  - `recorded`: queued, but not yet delivered;
+  - `not-recorded`: refused, for example because no binding is configured;
+  - `unavailable`: the owner has no `game-summary` operation;
+  - `not-applicable`: no Harness seat played.
+- **Never a condition of play:** a failure is journaled and the run goes on. A game between two heuristic seats sends nothing.
+- **Not covered yet:** Nexus browser games (`tools/hapa/nexus-host.mjs`) send no summary. Their raw events are local-only like every game event.
+
 ## Qualification the owner would run
 
 1. **Fixture tests in the Harness:**

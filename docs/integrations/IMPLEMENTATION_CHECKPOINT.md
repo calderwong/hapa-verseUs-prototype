@@ -22,9 +22,13 @@ CJ's acceptance is separate from technical completion and is not recorded here o
   - Red > Thor replicated; Leo > Red did not on the new seeds, and holds only narrowly over 18 seeds;
   - over 18 seeds, Leo and Red rate level, Thor is clearly last, and no model beats the stock bot.
 - **Readiness:** a stopped model host now takes its avatar out of the Nexus offer (Harness `provider_health`).
+- **Second Brain, one summary per game** (Calder: "Summary per game"; Harness `61a53e5`; [contract](ai-competition-harness-capabilities.md#4-one-second-brain-summary-per-game--game-summary-and-sync-dec-6)):
+  - Raw decision, review and chat events stay in the Harness's local journal, so a long run can no longer fill its queue (the Dec 6 outage).
+  - Each competition game sends one summary to the `game:hapa-versus` namespace.
+  - Live check: `run-94d6d1e5…` (Red vs the stock bot, seed 99) was delivered as sequence 1.
 - **Open:**
   - a wider model role or a reasoning budget for Inkling, if Calder wants to test whether a model can beat the stock bot;
-  - the Harness's Second Brain spool, which nothing drains in the Versus supervisor (it caused the Dec 6 outage);
+  - whether Nexus browser games should also send a summary;
   - Calder's acceptance.
 
 ## Browser demo and Silicon Nexus agents — 1 December 2026

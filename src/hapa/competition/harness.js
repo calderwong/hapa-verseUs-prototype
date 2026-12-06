@@ -82,6 +82,10 @@ export class HarnessClient {
    * ambiguous acknowledgment instead of re-running inference. `digest` is sha256(canonical input).
    */
   result(kind, requestId, digest) { return this._post('game-result', { kind, request_id: requestId, request_digest: digest }, 8000); }
+  /** One game's summary for Second Brain (Harness `game-summary`); raw game events stay with the owner. */
+  summary(body) { return this._post('game-summary', body, 8000); }
+  /** Deliver the owner's oldest queued capture event (Harness `sync`, one event per call). */
+  sync() { return this._post('sync', {}, 20000); }
   async _call(op, body, deadlineMs, field) {
     const t0 = performance.now();
     try {

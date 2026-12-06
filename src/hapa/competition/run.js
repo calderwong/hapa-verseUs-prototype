@@ -21,6 +21,7 @@ import { attribution, lookupFor, checkReview2, checkStructured, lessonEligibilit
 import { behaviorOf, behaviorDiff, ownerBehavior, modelParticipants, BEHAVIOR_REVISION } from './behavior.js';
 import { integrityOf } from './journal.js';
 import { truthLabels } from './truth.js';
+import { sendSummary } from './summary.js';
 
 export const DEFAULT_DEADLINES = Object.freeze({ plan: 90000, response: 45000, review: 240000 });
 
@@ -191,6 +192,8 @@ export async function finalizeMatch({ journal, manifest, match, agents, harness,
       await journal.append('lesson_proposed', { runId: manifest.runId, matchId: match.matchId, lesson: { ...l, eligibility: e.eligibility, eligibilityReason: e.reason } });
     }
   }
+  // one Second Brain summary per game, through the Harness (never a condition of play)
+  await sendSummary({ journal, harness, manifest, match, agents, verification, replay, termination, log });
   return { verification, stats };
 }
 
