@@ -61,3 +61,19 @@ A phase starts only when both runs of the previous phase have ended.
 - **Not used:** the outage runs (`run-6d1238d6…`, `run-6ea69369…`, `run-4c53050e…`, `run-df73c3aa…`) and the seed-48 Thor-seat-A game of `run-2ad883de…`. They are reported only as excluded.
 - **Seed-48 Red-seat-A:** already valid in phase 1, so its rerun counts only as a determinism check (same game expected) and is not scored twice.
 - **Pre-registered rule, now enforced by the analysis:** a game where more than 10% of a model's decisions failed for infrastructure reasons is excluded and listed. The analysis also counts each (pairing, seed, seat order) cell once.
+
+## Second deviation, recorded before any result was read (6 December 2026, 11:10 UTC)
+
+**What happened:**
+- A run's 5-hour wall cap counts from when the run is *created*, not from when it starts. All rerun runs were created at 05:49 UTC, but phase 3 started only at 08:40 UTC.
+- **Thor–Leo** (`run-9e17b6c3…`) reached its wall cap at 10:51 UTC after 2 h 11 min of play. 20 of its 24 games had been played. The four not admitted are seeds 47 and 48, both seat orders, the last in the run's fixed order.
+- **Phase 4** (`run-2a092da0…`, seed-48 Red–Thor) was already past its cap when its turn came and played no game.
+- No other cap was reached. Red–Thor and Leo–base (phase 1), Red–Leo, Thor–base and Red–base are complete.
+
+**Response:**
+- The cap was spent on queue time created by my schedule, not on play. The missing cells come last in a fixed order and were never played, so filling them selects nothing.
+- These cells are played in two new runs, each created immediately before it starts, one after the other (they share Thor's host):
+  1. `thor:leo` on seeds 47 and 48 (4 games), with the same caps as the Thor–Leo run;
+  2. `red:thor` on seed 48 (2 games), as the phase-4 rerun intended.
+- Every other rule of this plan and the first deviation still applies, including the seed-48 Red-seat-A determinism check.
+- This was decided before any extension game result was read.
