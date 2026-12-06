@@ -15,9 +15,12 @@ CJ's acceptance is separate from technical completion and is not recorded here o
   - a 12-game capped round-robin with the stock bot (`run-3eff1a37…`, all replays verified);
   - a diagnosis of invalid replies, fixed in the host without repair.
 - **Ornith's 9% rejected moves:** diagnosed (all in the nested `choices` list) and fixed with schema-constrained decoding in the hosts; 82/82 accepted in a follow-up check run.
+- **Benchmark** ([report](../reviews/2026-12-05-avatar-model-benchmark.md), pre-registered, 72 games, seeds 31–36, all replays verified):
+  - head-to-head, Leo > Red > Thor (Leo vs Thor not separated);
+  - no model beats the stock bot.
+- **Readiness:** a stopped model host now takes its avatar out of the Nexus offer (Harness `provider_health`).
 - **Open:**
-  - MLX host readiness is not checked by the Nexus host;
-  - no ranking (one seed);
+  - more seeds or a wider model role, if Calder wants a firmer ranking;
   - Calder's acceptance.
 
 ## Browser demo and Silicon Nexus agents — 1 December 2026

@@ -20,7 +20,7 @@ const jsonOut = args.includes('--json') ? args[args.indexOf('--json') + 1] : nul
 const runIds = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--json');
 if (!runIds.length) { console.error('usage: avatar-benchmark.mjs <runId> [<runId> …] [--json out.json]'); process.exit(2); }
 
-const games = [], decisions = [], reviews = [];
+const games = [], decisions = [], reviews = [], style = [];
 const models = {};
 for (const id of runIds) {
   const recs = readFileSync(join(ROOT, 'runs', id, 'records.ndjson'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
@@ -40,6 +40,15 @@ for (const id of runIds) {
       winner: o?.result === 'win' ? s.seats[o.winner] : null, winnerSeat: o?.winner ?? null, reason: o?.reasons?.[0]?.reason ?? null, verified: verified.has(s.matchId) });
   }
   const settled = new Map(recs.filter((r) => r.type === 'decision_settled').map((r) => [r.decisionId, r]));
+  // play style: for each offered plan decision a model answered, what it chose. The shortlist is sorted by
+  // the stock bot's own score, so o1 is the move the stock bot would have played there.
+  for (const r of recs.filter((x) => x.type === 'decision_admitted' && x.producer === 'model' && x.kind === 'plan')) {
+    const chosen = Object.fromEntries((settled.get(r.decisionId)?.result?.proposal?.choices ?? []).map((c) => [c.decision, c.option]));
+    for (const d of r.offered ?? []) {
+      const o = chosen[d.id];
+      style.push({ agent: r.agentKey, pick: o == null ? 'omitted' : o === 'o1' ? 'stock' : o === 'hold' ? 'hold' : 'lower' });
+    }
+  }
   for (const r of recs.filter((x) => x.type === 'decision_admitted')) {
     const st = settled.get(r.decisionId)?.result;
     decisions.push({ agent: r.agentKey, producer: r.producer, outcome: r.outcome, status: st?.status ?? null, ms: st?.ms ?? null,
@@ -115,20 +124,30 @@ const rel = players.filter((p) => models[p] && !/heuristic/.test(models[p])).map
   const ms = asked.map((d) => d.ms).filter(Boolean);
   const notAdmitted = asked.length - acc.length;
   const kinds = {}; for (const d of asked) if (!(d.producer === 'model' && d.outcome === 'admitted')) kinds[d.outcome] = (kinds[d.outcome] ?? 0) + 1;
+  // model errors: a reply that arrived but could not be played (invalid shape, choices not realizable together);
+  // infrastructure: no usable reply arrived (deadline, unavailable, unknown); fenced: arrived after its game moved on
+  const modelErrors = asked.filter((d) => d.status === 'arrived' && d.producer !== 'model' && !/fenced/.test(d.outcome)).length;
+  const infra = asked.filter((d) => d.status !== 'arrived').length;
   const rv = {}; for (const r of reviews.filter((r2) => r2.agent === p)) rv[r.result] = (rv[r.result] ?? 0) + 1;
-  return { player: p, model: models[p], asked: asked.length, accepted: acc.length, notAdmittedShare: asked.length ? notAdmitted / asked.length : null, notAdmitted: kinds,
+  return { player: p, model: models[p], asked: asked.length, accepted: acc.length, modelErrors, infra, notAdmittedShare: asked.length ? notAdmitted / asked.length : null, notAdmitted: kinds,
     medianS: ms.length ? q(ms, 0.5) / 1000 : null, p95S: ms.length ? q(ms, 0.95) / 1000 : null, flagged: asked.length ? notAdmitted / asked.length > 0.05 : null, reviews: rv };
 });
 
 const pct = (x) => `${Math.round(x * 100)}%`;
+const styleRows = players.filter((p) => style.some((x) => x.agent === p)).map((p) => {
+  const mine = style.filter((x) => x.agent === p), n = mine.length, share = (k) => mine.filter((x) => x.pick === k).length / n;
+  return { player: p, model: models[p], decisions: n, stock: share('stock'), lower: share('lower'), hold: share('hold'), omitted: share('omitted') };
+});
 console.log(`# Avatar model benchmark — ${runIds.join(', ')}\n`);
 console.log(`Scored games: ${scored.length} of ${games.length} (seeds ${seeds.join(', ')}). Seat wins: A ${seat.A}, B ${seat.B}, draws ${seat.draws}.\n`);
 console.log('| Pair | Games | Score | First player\'s share | 90% interval | Verdict |\n| --- | --- | --- | --- | --- | --- |');
 for (const r of pairRows) { const [x, y] = r.pair.split(':'); console.log(`| ${x} vs ${y} | ${r.games} | ${r[x]}–${r[y]} | ${pct(r.share[x])} | ${pct(r.interval90[0])}–${pct(r.interval90[1])} | ${r.verdict} |`); }
 console.log('\n| Rank | Player | Model | Rating (Elo-like, mean 0) | 90% interval |\n| --- | --- | --- | --- | --- |');
 btRows.forEach((r, i) => console.log(`| ${i + 1} | ${r.player} | ${r.model} | ${r.rating} | ${r.interval90[0]} to ${r.interval90[1]} |`));
-console.log('\n| Player | Asked | Accepted | Not admitted | Median / p95 s | Reviews (latest per game seat) |\n| --- | --- | --- | --- | --- | --- |');
-for (const r of rel) console.log(`| ${r.player} (${r.model}) | ${r.asked} | ${r.accepted} | ${r.asked - r.accepted} ${Object.keys(r.notAdmitted).length ? JSON.stringify(r.notAdmitted) : ''}${r.flagged ? ' **over 5%**' : ''} | ${r.medianS?.toFixed(1)} / ${r.p95S?.toFixed(1)} | ${JSON.stringify(r.reviews)} |`);
+console.log('\n| Player | Asked | Accepted | Model replies not played (errors, abstentions) | Infrastructure | Not admitted (by kind) | Median / p95 s | Reviews (latest per game seat) |\n| --- | --- | --- | --- | --- | --- | --- | --- |');
+for (const r of rel) console.log(`| ${r.player} (${r.model}) | ${r.asked} | ${r.accepted} | ${r.modelErrors} | ${r.infra} | ${r.asked - r.accepted} ${Object.keys(r.notAdmitted).length ? JSON.stringify(r.notAdmitted) : ''}${r.flagged ? ' **over 5%**' : ''} | ${r.medianS?.toFixed(1)} / ${r.p95S?.toFixed(1)} | ${JSON.stringify(r.reviews)} |`);
+console.log('\n| Player | Plan decisions answered | Stock bot\'s pick (o1) | Lower-ranked option | Hold | Left to the stock bot |\n| --- | --- | --- | --- | --- | --- |');
+for (const r of styleRows) console.log(`| ${r.player} (${r.model}) | ${r.decisions} | ${pct(r.stock)} | ${pct(r.lower)} | ${pct(r.hold)} | ${pct(r.omitted)} |`);
 console.log('\n| Run | Seed | A | B | Result | Ticks | Replay |\n| --- | --- | --- | --- | --- | --- | --- |');
 for (const g of games) console.log(`| ${g.run.slice(4, 12)} | ${g.seed} | ${g.A} | ${g.B} | ${g.winner ? `${g.winner} (${g.reason?.replace(/_/g, ' ')})` : g.status} | ${g.ticks ?? ''} | ${g.verified ? 'verified' : '—'} |`);
-if (jsonOut) writeFileSync(jsonOut, JSON.stringify({ runs: runIds, models, seeds, seatWins: seat, pairs: pairRows, ratings: btRows, reliability: rel, games }, null, 1));
+if (jsonOut) writeFileSync(jsonOut, JSON.stringify({ runs: runIds, models, seeds, seatWins: seat, pairs: pairRows, ratings: btRows, reliability: rel, style: styleRows, games }, null, 1));
