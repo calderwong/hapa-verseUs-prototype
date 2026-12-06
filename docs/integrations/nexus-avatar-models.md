@@ -121,7 +121,14 @@ The full write-up: [the December 5 report](../reviews/2026-12-05-nexus-avatar-mo
 
 ## Strength
 
-A pre-registered benchmark (72 games, six seeds) found the head-to-head order Leo > Red > Thor, with Leo against Thor not separated. None of the three beats the stock bot. See [the benchmark report](../reviews/2026-12-05-avatar-model-benchmark.md).
+Two pre-registered benchmarks, 18 seeds in all (215 scored games), give the following:
+- **Red over Thor:** Red (Qwen4) is stronger than Thor (Ornith 1.5), and that replicated on new seeds.
+- **Leo over Red:** Leo (Inkling 2 Mini) is ahead of Red only narrowly. The six-seed verdict did not replicate on the twelve new seeds.
+- **Leo against Thor:** not separated.
+- **Against the stock bot:** none of the three beats it.
+- **Ratings:** Leo and Red rate level, and Thor is clearly last.
+
+See [the first report](../reviews/2026-12-05-avatar-model-benchmark.md) and [the 12-seed extension](../reviews/2026-12-06-avatar-model-benchmark-extension.md).
 
 ## Limits
 

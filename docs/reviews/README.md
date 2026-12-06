@@ -158,6 +158,8 @@ Update the current-review/current-response links above as work advances. Maintai
 
 - [Nexus answer reader and optional device speech](2026-12-03-nexus-speech.md) — persistent full answers and opt-in device read-aloud.
 
+- [Avatar model benchmark, 12 more seeds](2026-12-06-avatar-model-benchmark-extension.md) — December 6, pre-registered replication on seeds 37–48 (143 games) and an 18-seed pool: Red > Thor replicates, Leo > Red does not (it holds narrowly over 18 seeds), Leo vs Thor not separated, still no model beats the stock bot; Harness spool outage and wall-cap deviations recorded.
+
 - [Which avatar model plays best? — benchmark](2026-12-05-avatar-model-benchmark.md) — December 5, pre-registered, 72 games: head-to-head Leo (Inkling 2 Mini) > Red (Qwen4) > Thor (Ornith 1.5), but no model beats the stock bot on six seeds; model-host readiness fix.
 
 - [Red, Thor and Leo with their own local models](2026-12-05-nexus-avatar-models.md) — December 5: Qwen4, Ornith 1.5 and Inkling 2 Mini through their own Harness participants, invalid-reply diagnosis and a capped 12-game round-robin.

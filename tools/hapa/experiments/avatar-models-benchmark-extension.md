@@ -62,7 +62,9 @@ A phase starts only when both runs of the previous phase have ended.
 - **Seed-48 Red-seat-A:** already valid in phase 1, so its rerun counts only as a determinism check (same game expected) and is not scored twice.
 - **Pre-registered rule, now enforced by the analysis:** a game where more than 10% of a model's decisions failed for infrastructure reasons is excluded and listed. The analysis also counts each (pairing, seed, seat order) cell once.
 
-## Second deviation, recorded before any result was read (6 December 2026, 11:10 UTC)
+## Second deviation, recorded before any result was read (6 December 2026, 10:52 UTC)
+
+Committed as `f06a11d` at 10:52:42 UTC, 14 s before the first fill run was created. The heading first said 11:10 UTC by mistake.
 
 **What happened:**
 - A run's 5-hour wall cap counts from when the run is *created*, not from when it starts. All rerun runs were created at 05:49 UTC, but phase 3 started only at 08:40 UTC.
@@ -77,3 +79,10 @@ A phase starts only when both runs of the previous phase have ended.
   2. `red:thor` on seed 48 (2 games), as the phase-4 rerun intended.
 - Every other rule of this plan and the first deviation still applies, including the seed-48 Red-seat-A determinism check.
 - This was decided before any extension game result was read.
+
+## Correction found after results were read (6 December 2026)
+
+- **The miscount:** the second deviation says 20 of Thor–Leo's games had been played. In fact 19 had finished. The 20th (seed 46, Leo as seat A) started and was cut off at Tick 11 by the same wall cap.
+- **Why it is not filled:** this was noticed only after the results were read, so filling it now would be a choice made after seeing them. Under this plan's cap rule it is reported as incomplete and not played. Leo vs Thor is scored on 23 games.
+- **Determinism check:** the analysis first compared the two seed-48 Red-seat-A games by final state fingerprint, and they differed. The state includes its match ID, so two matches never share a fingerprint. Comparing the play itself showed identical games: every Tick's plans and choices, all 60 decisions and the outcome. The analysis now compares the play.
+

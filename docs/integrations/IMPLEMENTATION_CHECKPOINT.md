@@ -18,9 +18,13 @@ CJ's acceptance is separate from technical completion and is not recorded here o
 - **Benchmark** ([report](../reviews/2026-12-05-avatar-model-benchmark.md), pre-registered, 72 games, seeds 31–36, all replays verified):
   - head-to-head, Leo > Red > Thor (Leo vs Thor not separated);
   - no model beats the stock bot.
+- **12 more seeds** ([report](../reviews/2026-12-06-avatar-model-benchmark-extension.md), pre-registered, seeds 37–48, 143 scored games, all replays verified):
+  - Red > Thor replicated; Leo > Red did not on the new seeds, and holds only narrowly over 18 seeds;
+  - over 18 seeds, Leo and Red rate level, Thor is clearly last, and no model beats the stock bot.
 - **Readiness:** a stopped model host now takes its avatar out of the Nexus offer (Harness `provider_health`).
 - **Open:**
-  - more seeds or a wider model role, if Calder wants a firmer ranking;
+  - a wider model role or a reasoning budget for Inkling, if Calder wants to test whether a model can beat the stock bot;
+  - the Harness's Second Brain spool, which nothing drains in the Versus supervisor (it caused the Dec 6 outage);
   - Calder's acceptance.
 
 ## Browser demo and Silicon Nexus agents — 1 December 2026

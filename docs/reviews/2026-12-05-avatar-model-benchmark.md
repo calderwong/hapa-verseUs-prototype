@@ -2,6 +2,8 @@
 
 Claude Code, at Calder's request: "keep testing and troubleshooting, and pit the models against each other to benchmark who is stronger at this game". The plan was [pre-registered](../../tools/hapa/experiments/avatar-models-benchmark-plan.md) and pushed (`018ff1b`) before any benchmark game ran. The analysis is [`avatar-benchmark.mjs`](../../tools/hapa/experiments/avatar-benchmark.mjs); it reads the run journals and writes nothing to them.
 
+> **Update (December 6):** a [pre-registered extension on 12 more seeds](2026-12-06-avatar-model-benchmark-extension.md) replicated Red > Thor but not Leo > Red. Over 18 seeds Leo leads Red only narrowly, and still no model beats the stock bot.
+
 ## Answer
 
 - **Head-to-head, by the pre-registered rule:** Leo (Inkling 2 Mini) is stronger than Red (Qwen4 35B-A3B), and Red is stronger than Thor (Ornith 1.5 35B-A3B). The pairs are 9–3 and 8½–3½, and each 90% interval excludes 50%.
