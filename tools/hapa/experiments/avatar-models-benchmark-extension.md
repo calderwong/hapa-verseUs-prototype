@@ -42,3 +42,22 @@ A phase starts only when both runs of the previous phase have ended.
 - **Each head-to-head pair run:** ≤ 2,500 decision calls, ≤ 52 review calls, ≤ 4.5M input and 600k output tokens, ≤ 5 hours.
 - **Each stock-bot run:** ≤ 1,500 decision calls, ≤ 52 review calls, ≤ 2M input and 400k output tokens, ≤ 5 hours.
 - **On a cap:** the run stops, incomplete games are reported, and nothing is rerun.
+
+## Deviation recorded before any rerun (6 December 2026, 05:50 UTC)
+
+**What happened:**
+- At 04:27 UTC the Versus Harness refused every request with HTTP 503 `spool_full`. Its journal's queue of events for Second Brain sync had reached the 10,000-event cap; nothing drains that queue in the Versus supervisor.
+- Phase 1 was clean except its last game (seed 48, Thor seat A against Red): all 30 of its model decisions were unavailable.
+- Phases 2 and 3 ran entirely without a model: 100% of model decisions were unavailable, so every model seat was played by the stock bot.
+
+**Response (Calder chose a fresh state root):**
+- The full state folder was moved aside unchanged (`~/.hapa-harness-versus-spool-full-20261206`).
+- The Harness was restarted on an empty journal with the same private config and token.
+
+**Deviation from "excluded and not replayed":**
+- The rule exists so that no one chooses which results to keep. Here no model played at all in the affected games: this is an outage, not a selection.
+- So phases 2 and 3 are rerun in full as new runs, and the seed-48 Red–Thor pair is rerun as a fourth phase (both seat orders).
+- **Kept from the original runs:** phase 1 except that one game.
+- **Not used:** the outage runs (`run-6d1238d6…`, `run-6ea69369…`, `run-4c53050e…`, `run-df73c3aa…`) and the seed-48 Thor-seat-A game of `run-2ad883de…`. They are reported only as excluded.
+- **Seed-48 Red-seat-A:** already valid in phase 1, so its rerun counts only as a determinism check (same game expected) and is not scored twice.
+- **Pre-registered rule, now enforced by the analysis:** a game where more than 10% of a model's decisions failed for infrastructure reasons is excluded and listed. The analysis also counts each (pairing, seed, seat order) cell once.
