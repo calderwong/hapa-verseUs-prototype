@@ -134,6 +134,43 @@ Limits (in `~/.hapa-versus-nexus/policy.json`):
 
 The quick tunnel's address changes when it restarts; the page finds the new address through the signed pointer.
 
+### Keeping it running, and knowing when it's down (Dec 6)
+
+The Dec 6 outage happened because every part had been started from one agent session, and all of them stopped when that session ended. Silicon Nexus now runs as six macOS launchd user agents (`ai.hapa.versus.*`), independent of any terminal or session:
+
+| Agent | What it runs |
+| --- | --- |
+| `model-qwen4`, `model-ornith`, `model-inkling` | Red's, Thor's and Leo's MLX model hosts (Harness `scripts/start-mlx-game-host.sh`) |
+| `harness` | the Versus Harness on 127.0.0.1:61290, with its game config and Second Brain capture config |
+| `nexus-host` | `nexus-host.mjs serve --tunnel` |
+| `watch` | the watchdog, once a minute |
+
+The first five start at login and restart within seconds if they exit. Hosting policy is unchanged: `offer`, `pause`, `drain` and `stop` still work as above.
+
+**Commands:**
+- `npm run nexus:services -- install`: write the agents and start them (rerun after moving a checkout);
+- `npm run nexus:services -- status`, `restart <name>|all`, `uninstall`;
+- `npm run nexus:watch -- status`: whether visitors can start a game now, which part failed, and the recent changes;
+- `npm run nexus:watch -- test`: show a test alert.
+
+**What the watchdog checks:** it runs the page's own check (the signed pointer, then a fresh signed offer through the tunnel, verified against the key in `demo-nexus.json`), plus each local part: the three model hosts, the Harness and the host on 5310.
+
+**When it alerts:**
+- **Down:** after two failed checks in a row (about 2 minutes) while hosting is on. A macOS notification names the failed part, and it repeats every 6 hours while still down.
+- **Back:** when the page can start a game again.
+- **Never:** when hosting is off on purpose (`offer off`, `pause`, `drain`, `stop`).
+
+**Phone alerts (off by default):** create `~/.hapa-versus-nexus/watch-config.json` with `{"ntfyTopic": "<a long random name>"}` and subscribe to that topic in the ntfy app. The alert text names only the failed parts.
+
+**Records:**
+- the state: `~/.hapa-versus-nexus/watch.json`;
+- every change between up, down and off: `watch.log` in the same folder;
+- the services' logs: `~/Library/Logs/hapa-versus-nexus/`.
+
+**Limits:**
+- If the Mac is asleep, off or offline, nothing on it can send an alert. The page itself still shows "Not connected".
+- The model hosts start through `tools/hapa/nexus-run.mjs`, so they inherit Node's existing access to the Documents folder. Started directly by launchd, macOS refused `/bin/sh` access to that folder, and a new grant would mean another OS prompt.
+
 ## Playtesting chat and saved positions
 
 Silicon Nexus games have a compact **Chat** panel on the left. Its indicator says
