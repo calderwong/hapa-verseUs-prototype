@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { shared, collectOwned, release } from './resources.js';
 import { Sprite3D } from '../../../vendor/lumina/src/engine/sprite/Sprite3D.js';
 import { createCharacterSheet } from '../../../vendor/lumina/src/engine/pixel/CharacterSprites.js';
-import { territoryColors } from '../rules/economy.js';
+import { supplyOf, territoryColors } from '../rules/economy.js';
 import { surfaceBand } from '../rules/terrain.js';
 import { TerrainView, bandY, textLabel, standingOf } from './terrain-view.js';
 import { paintGround, PX } from './ground-painter.js';
@@ -92,29 +92,40 @@ function spriteSpec(role, mount, owner) {
   }
 }
 
-/** A Supply token sprite: a brass ration-crate icon with the loaded count, plus "+n" when planned. */
+// Stack the label over the count so nine adjacent opening parties fit at Home zoom.
 function supplyToken(have, plan) {
-  const txt = `${+have.toFixed(2)}`;
-  const extra = plan ? ` +${+plan.toFixed(2)}` : '';
-  const probe = document.createElement('canvas').getContext('2d');
-  probe.font = '800 34px system-ui, sans-serif';
-  const w = 62 + Math.ceil(probe.measureText(txt).width) + (extra ? Math.ceil(probe.measureText(extra).width) + 6 : 0) + 14;
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = 56;
+  const count = `${have}${have > 0 && have < 1 ? ' !' : ''}`;
+  const header = plan ? `SUPPLY · +${plan} PLANNED` : 'SUPPLY';
+  const cv = document.createElement('canvas');
   const g = cv.getContext('2d');
-  g.fillStyle = 'rgba(23,33,45,0.92)'; g.beginPath(); g.roundRect(2, 2, w - 4, 52, 14); g.fill();
-  g.lineWidth = 3; g.strokeStyle = plan ? '#8FD3A0' : '#C9A65E';
+  g.font = 'bold 21px system-ui, sans-serif';
+  const headerWidth = g.measureText(header).width;
+  g.font = 'bold 36px system-ui, sans-serif';
+  cv.width = Math.ceil(Math.max(headerWidth, g.measureText(count).width)) + 20;
+  cv.height = 68;
+  g.fillStyle = 'rgba(23,33,45,0.96)';
+  g.beginPath();
+  g.roundRect(2, 2, cv.width - 4, cv.height - 4, 10);
+  g.fill();
+  g.lineWidth = 3;
+  g.strokeStyle = plan ? '#8FD3A0' : have ? '#C9A65E' : '#84909B';
   if (plan) g.setLineDash([7, 5]);
-  g.stroke(); g.setLineDash([]);
-  // the icon: a small strapped crate
-  g.fillStyle = '#C9A65E'; g.fillRect(14, 14, 32, 28); g.strokeStyle = '#0D131B'; g.lineWidth = 3; g.strokeRect(14, 14, 32, 28);
-  g.beginPath(); g.moveTo(14, 28); g.lineTo(46, 28); g.moveTo(30, 14); g.lineTo(30, 42); g.stroke();
-  g.font = '800 34px system-ui, sans-serif'; g.textBaseline = 'middle';
-  g.fillStyle = '#F5F0E3'; g.fillText(txt, 56, 30);
-  if (extra) { g.fillStyle = '#8FD3A0'; g.fillText(extra, 56 + probe.measureText(txt).width + 4, 30); }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, toneMapped: false }));
-  spr.userData.w = 0.55 * (w / 56); spr.userData.h = 0.55;
-  spr.scale.set(spr.userData.w, spr.userData.h, 1);
+  g.stroke();
+  g.textAlign = 'center';
+  g.font = 'bold 21px system-ui, sans-serif';
+  g.fillStyle = plan ? '#A8E8B8' : '#E1D6BF';
+  g.fillText(header, cv.width / 2, 24);
+  g.font = 'bold 36px system-ui, sans-serif';
+  g.fillStyle = '#FFF9EC';
+  g.fillText(count, cv.width / 2, 59);
+
+  const texture = new THREE.CanvasTexture(cv);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, depthWrite: false, sizeAttenuation: false, transparent: true, toneMapped: false }));
+  spr.userData.aspect = cv.width / cv.height;
+  spr.center.set(0.5, 1);
+  spr.userData.label = `Supply ${have}${plan ? ` +${plan} planned` : ''}`;
+  spr.scale.setScalar(0.001);
   spr.renderOrder = 9;
   return spr;
 }
@@ -542,12 +553,12 @@ export class BoardView {
       const k = still ? 1 : 1 + Math.sin(this.dropRing.userData.t * 7) * 0.05; // a steady frame under reduced motion
       this.dropRing.scale.set(k, 1, k);
     }
+    // Supply values keep a readable screen size beside the party standards.
+    const badgeHeight = 2 * 26 / (camera.projectionMatrix.elements[5] * (this.viewportH || 720));
     for (const tok of this.supplyTokens?.values() ?? []) {
-      if (still) tok.userData.pop = 1; // the new value shows at once, without the pop
-      if (tok.userData.pop === undefined || tok.userData.pop >= 1) { tok.scale.set(tok.userData.w, tok.userData.h, 1); continue; }
-      tok.userData.pop = Math.min(1, tok.userData.pop + dt * 2.2);
-      const t = tok.userData.pop, k = 1 + Math.sin(t * Math.PI) * 0.6 * (1 - t);
-      tok.scale.set(tok.userData.w * k, tok.userData.h * k, 1);
+      tok.userData.pop = still ? 1 : Math.min(1, tok.userData.pop + dt * 2.2);
+      const k = 1 + Math.sin(tok.userData.pop * Math.PI) * 0.15;
+      tok.scale.set(badgeHeight * tok.userData.aspect * k, badgeHeight * k, 1);
     }
     for (const spr of this.sprites.values()) {
       if (!spr.visible) continue;
@@ -901,11 +912,12 @@ export class BoardView {
     this.supplyTokens ??= new Map();
     const U = this.ctx.U;
     for (const p of Object.values(state.parties)) {
-      const have = p.supply.reduce((n, x) => n + x.units, 0) / U;
+      const have = supplyOf(p) / U;
       const plan = (planned[p.id] ?? 0) / U;
       const key = `${have}|${plan}`;
       let tok = this.supplyTokens.get(p.id);
-      const show = p.alive && !p.retired && (have > 0 || plan > 0);
+      const mk = this.markers.get(p.id);
+      const show = mk?.userData.standard?.visible && !(this.terrain.cutaway === null && p.band < 0 && standingOf(state, this.ctx, p).kind === 'tunnel');
       if (!show) { if (tok) tok.visible = false; continue; }
       if (!tok || tok.userData.key !== key) {
         if (tok) { this.root.remove(tok); tok.material.map.dispose(); tok.material.dispose(); }
@@ -915,11 +927,8 @@ export class BoardView {
         this.supplyTokens.set(p.id, tok);
         this.root.add(tok);
       }
-      const mk = this.markers.get(p.id);
-      const base = mk ? mk.position : this.toWorld(p.x, p.y);
-      // to the formation's right in world terms of its facing
-      const F = FACINGS[p.facing] ?? FACINGS.N;
-      tok.position.set(base.x + F.rx * 2.0 * S, base.y + 0.95, base.z - F.ry * 2.0 * S);
+      tok.position.copy(mk.position);
+      tok.position.y += mk.userData.standard.position.y;
       tok.visible = true;
     }
   }

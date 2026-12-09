@@ -54,6 +54,7 @@ export function eventLine(state, e) {
     case 'mint_skipped': return null;
     case 'mana_expired': return `${e.seat}'s unspent ${fmtMana(e.mana)} expired at the Tick boundary`;
     case 'supply_loaded': return `${e.seat} loaded ${pts(e.units)} Supply from ${cardName(state, e.cardId)} into ${partyName(state, e.partyId)} (now ${pts(e.total)})`;
+    case 'supply_spent': return e.units > 0 ? `${partyName(state, e.partyId)} spent ${e.units / U} Supply moving (${e.remaining / U} left)` : null;
     case 'card_burned': return `${e.seat} burned ${cardName(state, e.cardId)} for ${fmtMana(e.mana)}`;
     case 'destination_set': return `${partyName(state, e.partyId)} → R${e.target.row}C${e.target.column} (${e.cost ? `${e.cost} Supply` : 'along its current segment'}${e.turn ? `, turns ${e.turn} first` : ''})`;
     case 'travel_blocked': if (e.reason === 'friendly_wait') return `${partyName(state, e.partyId)} · Waiting for friendly (${partyName(state, e.by)})`;

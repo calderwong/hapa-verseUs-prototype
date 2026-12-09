@@ -1143,7 +1143,7 @@ export class VersusApp {
     // advance the bodies and effects receive, so a speed change never splits them (R18-10)
     const duration = this.watch ? 0.9 : 1.4;
     this.view.setWalking(new Set()); // gait follows the displayed segment, frame by frame (VA-03)
-    for (const t of this.view.supplyTokens?.values() ?? []) t.visible = false; // they return at their new places after playback
+    this.view.syncSupplyTokens(before); // drafts have locked; display only held Supply during playback
     this.view.syncPlanLinks(this.state, []); // the planned relationship ends where the resolved landing begins
     return new Promise((resolve) => {
       this.playback = { t: 0, duration, all, events, resolve, shown: 0, paused: false, before, moments };
@@ -1187,6 +1187,14 @@ export class VersusApp {
       if (e.type === 'supply_loaded') { // the planned Supply actually lands
         const mk = this.view.markers.get(e.partyId);
         if (mk) this.view.fx.supply(mk.position.clone(), `+${pts(e.units)} landed · Supply ${pts(e.total)}`);
+        continue;
+      }
+      if (e.type === 'supply_spent' && e.units > 0) {
+        const p = this.state.parties[e.partyId];
+        if (this.view.supplyTokens?.get(p.id)?.visible && p.alive && !p.retired) {
+          const at = this.view.toWorld(p.x, p.y);
+          this.view.fx.partyTotal(at.setY(this.view.partyY(p)), `−${e.units / this.ctx.U} · Supply ${e.remaining / this.ctx.U}`);
+        }
         continue;
       }
       if (e.type === 'member_died') { this.view.down(e.memberId); continue; }
@@ -1262,12 +1270,15 @@ export class VersusApp {
       if (pb.prevPos) for (const [id, e] of Object.entries(pos)) { const p0 = pb.prevPos[id]; if (p0 && e[2] && (p0[0] !== e[0] || p0[1] !== e[1])) moving.add(id); }
       pb.prevPos = pos;
       this.view.setWalking(moving);
-      this.view.sync(this._displayState(), pos);
+      const shown = this._displayState();
+      this.view.sync(shown, pos);
+      this.view.syncSupplyTokens(shown);
     }
     if (k >= 1) {
       this.playback = null;
       this.view.setWalking(new Set());
       this.view.sync(this.state);
+      this.view.syncSupplyTokens(this.state);
       this.view.syncBanks(this.state, drawCardCanvas);
       pb.resolve();
     }
@@ -2430,7 +2441,7 @@ export class VersusApp {
       const living = Object.values(p.slots).filter((id) => id && s.members[id].alive).length;
       const planned = this._plannedSupply(p);
       if (this.tool?.kind === 'supply' && p.owner === this.viewSeat) return h('button', { class: 'rrow target', onclick: () => { if (this._addCommand(this.viewSeat, { type: 'load_supply', cardId: this.tool.cardId, partyId: p.id })) this._toast(`Supply planned for ${partyName(s, p.id)}`); this.tool = null; this._renderAll(); } }, `Load into ${partyShort(s, p.id)}`);
-      return subjectRow({ kind: 'party', id: p.id }, `${p.owner === this.viewSeat ? 'Your' : `${p.owner}'s`} ${p.mount ? cap(p.mount) : 'Pawn'}${p.commander ? ' Commander' : ''} at R${p.region.row}C${p.region.column}, ${living} of 9 members, Supply ${pts(supplyOf(p))}${planned ? ` plus ${pts(planned)} planned` : ''}${friendlyWait(p) ? ', Waiting for friendly' : p.state === 'engaged' ? ', in combat' : ''}`,
+      return subjectRow({ kind: 'party', id: p.id }, `${p.owner === this.viewSeat ? 'Your' : `${p.owner}'s`} ${p.mount ? cap(p.mount) : 'Pawn'}${p.commander ? ' Commander' : ''} at R${p.region.row}C${p.region.column}, ${living} of 9 members, Supply ${supplyOf(p) / this.ctx.U}${planned ? ` plus ${planned / this.ctx.U} planned` : ''}${friendlyWait(p) ? ', Waiting for friendly' : p.state === 'engaged' ? ', in combat' : ''}`,
         [h('span', { class: `dot ${p.owner.toLowerCase()}` }), h('b', {}, p.mount ? cap(p.mount) : 'Pawn'), p.commander ? ' ★' : '', h('span', { class: 'dim' }, ` R${p.region.row}C${p.region.column}`), ` ${living}/9`, h('span', { class: 'dim' }, ` S${pts(supplyOf(p))}`), planned ? h('span', { class: 'planned-supply' }, `+${pts(planned)}`) : null, friendlyWait(p) ? h('span', { class: 'badge' }, 'Ⅱ Waiting for friendly') : p.state === 'engaged' ? h('span', { class: 'badge' }, '⚔') : null]);
     });
     const cards = (seat) => {
