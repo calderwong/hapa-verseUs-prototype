@@ -18,6 +18,7 @@ import { paintGround, PX } from './ground-painter.js';
 import { HitFX } from './fx.js';
 import { attachGear, placeGear } from './gear.js';
 import { FACINGS } from '../rules/geometry.js';
+import { friendlyWait } from './explain.js';
 import { bodyVisible } from './playback.js';
 import { ResourceSites } from './firepit.js';
 import { buildBoardFrame } from './boardframe.js';
@@ -438,10 +439,13 @@ export class BoardView {
       // the chess standard replaces the small plaque (addendum 01 §5): one per party, at its
       // logical center, owner by value/shape; a lost Mount says so instead of implying travel
       if (mk.userData.crest) mk.userData.crest.visible = false;
-      const key = `${p.owner}:${pieceOf(p)}:${p.mountLost ? 'lost' : ''}`;
+      const standing = standingOf(state, this.ctx, p);
+      const covered = layer === null && standing.kind === 'tunnel';
+      const status = p.mountLost ? 'MOUNT LOST' : !covered && friendlyWait(p) ? 'Ⅱ WAIT' : null;
+      const key = `${p.owner}:${pieceOf(p)}:${status ?? ''}`;
       if (mk.userData.standardKey !== key) {
         if (mk.userData.standard) { mk.remove(mk.userData.standard); mk.userData.standard.material.dispose(); }
-        const sp = standardSprite(p.owner, pieceOf(p), { status: p.mountLost ? 'MOUNT LOST' : null });
+        const sp = standardSprite(p.owner, pieceOf(p), { status });
         sp.position.set(0, 2.1 * S, 0);
         sp.scale.set(0.001, 0.001, 1);
         mk.add(sp);
@@ -449,7 +453,7 @@ export class BoardView {
       }
       mk.userData.standard.visible = mk.visible && (layer === null || (p.band ?? 1) === layer || p.movementMode === 'air');
       // decisive terrain facts in words: hilltop, open pit, roofed tunnel or flying
-      const st0 = standingOf(state, this.ctx, p);
+      const st0 = standing;
       // a hilltop party needs no second sign: the hill's own label carries the height (R6-06)
       const st = st0.kind === 'hilltop' ? { ...st0, label: null } : st0;
       if (mk.userData.standing !== st.label) {

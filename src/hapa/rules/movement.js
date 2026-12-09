@@ -23,6 +23,7 @@ const sign = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
  * Enemy bodies still meet on contact for every Mount. Absent = v3 full body sweep (old manifests).
  */
 export const traversalPolicy = (profile) => profile.movement.traversal ?? 'body_sweep_v3';
+export const orderedTravel = (profile) => profile.movement.rightOfWay === 'accepted_order_v1';
 const centerToCenter = (profile) => traversalPolicy(profile) === 'center_to_center_v1';
 /** Knight L paths: `either_l_v1` lets an order choose short-axis-first; absent = long axis first only. */
 export const knightPathPolicy = (profile) => profile.movement.knightPaths ?? 'long_axis_first_v3';
@@ -331,6 +332,8 @@ export function setDestination(state, ctx, events, party, target, cause, via = n
   const { geo } = ctx;
   const { from } = plan;
   const nodes = plan.route.map((n) => ({ ...n, ...geo.center(n.column, n.row) }));
+  // eventSeq is match-wide and assigned during canonical plan execution (orderActions).
+  if (orderedTravel(ctx.profile)) party.travelOrder = state.eventSeq + 1;
   party.route = plan.path;
   party.destination = { column: target.column, row: target.row };
   if (reachableRecovery(ctx.profile)) party.blockedBy = null;
@@ -472,6 +475,52 @@ function bodiesAt(state, ctx, party, ax, ay, living = livingMembers(state, party
 
 const interiorOverlap = (a, b, U) => Math.abs(a.x - b.x) < U && Math.abs(a.y - b.y) < U;
 
+function faceKnightLeg(state, ctx, events, p, node, q) {
+  if (freeKnight(ctx, p) && p.movementMode !== 'air') {
+    const ddx = node.x - p.x, ddy = node.y - p.y;
+    if ((ddx || ddy) && (!ddx || !ddy)) {
+      const want = facingOf(ddx, ddy);
+      if (want !== p.facing) { const was = p.facing; p.facing = want; placeMembers(state, ctx, p); emit(state, events, 'facing_changed', { partyId: p.id, from: was, to: want, cause: 'knight_leg', quantum: q }); }
+    }
+  }
+}
+
+// Reserve the next friendly step before any body leaves its center. A Knight may
+// cross an occupied intermediate center only with a clear landing in this Tick.
+const claimKey = (p, n) => `${p.owner}:${n.column},${n.row}`;
+
+function acquireStep(state, ctx, p, others, claims, quantaLeft, affordable) {
+  const knight = ctx.profile.movement.patterns[p.mount] === 'knight_l';
+  const pending = [];
+  let crossed = null;
+  let band = p.band, x = p.x, y = p.y;
+  let crossingDistance = 0;
+  for (const node of p.route) {
+    const key = claimKey(p, node);
+    const claimant = claims.get(key);
+    if (claimant && claimant !== p && claimant.alive && !claimant.retired) return claimant;
+    const holder = others.find((o) => o !== p && o.owner === p.owner && holds(o, node)
+      && !(o.x === node.x && o.y === node.y && mergeCandidate(state, p, o, ctx)));
+    if (holder && (!knight || node === p.route.at(-1))) return holder;
+    pending.push(key);
+    if (holder || crossed) {
+      const [num, den] = ctx.profile.movement.speeds[p.mount];
+      const nextBand = surfaceBand(state.terrain, node.column, node.row);
+      const [up, down] = p.movementMode !== 'air' && nextBand > band ? ctx.profile.movement.uphillSpeed : [1, 1];
+      const distance = Math.max(Math.abs(node.x - x), Math.abs(node.y - y));
+      crossingDistance += distance;
+      if (crossingDistance > affordable) return 'supply';
+      quantaLeft -= Math.ceil(distance * ctx.profile.geometry.quantaPerTick * den * down / (ctx.geo.pitch * num * up));
+      if (quantaLeft < 0) return crossed ?? holder;
+      crossed ??= holder;
+      band = nextBand; x = node.x; y = node.y;
+    }
+    if (!holder) break;
+  }
+  for (const key of pending) claims.set(key, p);
+  return null;
+}
+
 /**
  * Simulate one Tick of movement in quanta. Calls `onContact(batch)` with every new enemy contact
  * found at the same quantum (the caller runs the immediate exchange and victory check) and
@@ -485,18 +534,26 @@ export function simulateMovement(state, ctx, events, onContact) {
   const tol = contactTolerance(ctx); // two quanta at Speed 2
   const parties = () => Object.values(state.parties).filter((p) => p.alive && !p.retired);
   const spentThisTick = {};
+  const ordered = orderedTravel(profile);
+  const claims = new Map();
+  const waiting = new Set();
+  // A slow leg or an enemy encounter may already occupy an edge when this Tick opens.
+  if (ordered) for (const p of parties()) {
+    if (p.route.length && !atNode(ctx, p)) claims.set(claimKey(p, p.route[0]), p);
+  }
 
   const movers = () => {
     const engaged = new Set();
     for (const e of Object.values(state.engagements)) if (e.active) { engaged.add(e.a); engaged.add(e.b); }
-    return parties().filter((p) => p.state === 'moving' && p.route.length && !engaged.has(p.id));
+    return parties().filter((p) => p.state === 'moving' && p.route.length && !engaged.has(p.id) && !waiting.has(p.id));
   };
   if (!movers().length) return;
 
   for (let q = 1; q <= Q; q++) {
     const list = movers();
     if (!list.length) break;
-    const proposals = [];
+    const others = parties();
+    let proposals = [];
     for (const p of list) {
       const free = !!p.freeFollow; // following a withdrawing defender costs no Supply
       const avail = free ? Number.MAX_SAFE_INTEGER : supplyOf(p);
@@ -507,14 +564,7 @@ export function simulateMovement(state, ctx, events, onContact) {
         continue;
       }
       const node = p.route[0];
-      // free_follow_v1: a Knight faces the leg it travels, at once (no Tick, no Supply)
-      if (freeKnight(ctx, p) && p.movementMode !== 'air') {
-        const ddx = node.x - p.x, ddy = node.y - p.y;
-        if ((ddx || ddy) && (!ddx || !ddy)) {
-          const want = facingOf(ddx, ddy);
-          if (want !== p.facing) { const was = p.facing; p.facing = want; placeMembers(state, ctx, p); emit(state, events, 'facing_changed', { partyId: p.id, from: was, to: want, cause: 'knight_leg', quantum: q }); }
-        }
-      }
+      if (!ordered) faceKnightLeg(state, ctx, events, p, node, q);
       const [num, den] = speedOf(ctx, p, state);
       const total = pitch * num + (p.moveRemainder ?? 0);
       let step = Math.floor(total / (Q * den));
@@ -529,15 +579,34 @@ export function simulateMovement(state, ctx, events, onContact) {
       if (priced) { const [pn, pd] = pricePerUnit(ctx, p); affordable = Math.floor(((avail + 1) * pd - 1 - (p.supplyRemainder ?? 0)) / pn); }
       else affordable = Math.floor((avail * pitch) / costPerPitch);
       step = Math.min(step, affordable);
-      if (step <= 0) {
+      if (step <= 0 || (ordered && affordable < along)) {
         p.state = 'waiting_supply';
         emit(state, events, 'travel_paused', { partyId: p.id, reason: 'no Supply', quantum: q, destination: p.destination });
         continue;
       }
-      proposals.push({ p, node, sx: sign(dx), sy: sign(dy), step });
+      proposals.push({ p, node, sx: sign(dx), sy: sign(dy), step, affordable });
+    }
+    // Only right-of-way claims use order priority. Combat keeps its usual batch order.
+    if (ordered) {
+      const contenders = proposals.filter(({ p, node }) => claims.get(claimKey(p, node)) !== p);
+      contenders.sort((a, b) => (a.p.travelOrder ?? 0) - (b.p.travelOrder ?? 0) || (a.p.id < b.p.id ? -1 : 1));
+      for (const { p, node, affordable } of contenders) {
+        const by = acquireStep(state, ctx, p, others, claims, Q - q + 1, affordable);
+        if (!by) continue;
+        waiting.add(p.id); // the existing route is eligible again next Tick
+        if (by === 'supply') {
+          p.state = 'waiting_supply';
+          emit(state, events, 'travel_paused', { partyId: p.id, reason: 'no Supply', quantum: q, destination: p.destination });
+          continue;
+        }
+        p.blockedTick = state.tick;
+        p.blockedBy = { reason: 'friendly_wait', partyId: by.id, region: { ...by.region }, tick: state.tick };
+        emit(state, events, 'travel_blocked', { partyId: p.id, by: by.id, byOwner: by.owner, at: { column: node.column, row: node.row }, quantum: q, destination: p.destination, reason: 'friendly_wait' });
+      }
+      proposals = proposals.filter(({ p }) => !waiting.has(p.id));
+      for (const { p, node } of proposals) faceKnightLeg(state, ctx, events, p, node, q);
     }
     // sweep each proposal against every other party's current bodies (order independent)
-    const others = parties();
     const bodies = new Map();
     const bodiesOf = (o) => { let b = bodies.get(o.id); if (!b) { b = livingMembers(state, o); bodies.set(o.id, b); } return b; };
     const contacts = [];
@@ -567,7 +636,7 @@ export function simulateMovement(state, ctx, events, onContact) {
       const final = p.route.length === 1;
       const near = others.filter((o) => o.id !== p.id && o !== mergeTarget && Math.abs(o.x - p.x) < reach && Math.abs(o.y - p.y) < reach);
       // center_to_center_v1: friendly bodies obstruct only when they hold the territory entered
-      const solid = near.filter((o) => friendlyObstacle(ctx, p, o, pr.node, final));
+      const solid = near.filter((o) => ordered ? o.owner !== p.owner : friendlyObstacle(ctx, p, o, pr.node, final));
       const hit = (s) => {
         const mine = bodiesAt(state, ctx, p, p.x + sx * s, p.y + sy * s, bodiesOf(p));
         for (const o of solid) for (const b of bodiesOf(o)) for (const a of mine) if (interiorOverlap(a, b, U)) return { o, b, a };
@@ -596,6 +665,7 @@ export function simulateMovement(state, ctx, events, onContact) {
       const a = proposals[i], b = proposals[j];
       const reach = 3 * U + a.step + b.step;
       if (Math.abs(a.p.x - b.p.x) >= reach || Math.abs(a.p.y - b.p.y) >= reach) continue;
+      if (ordered && a.p.owner === b.p.owner) continue; // friendly occupancy was resolved at the node
       if (a.mergeTarget === b.p || b.mergeTarget === a.p) continue;
       // center_to_center_v1: two friendly movers conflict only over the same territory
       if (centerToCenter(profile) && a.p.owner === b.p.owner && !(a.node.column === b.node.column && a.node.row === b.node.row) && !holds(b.p, a.node) && !holds(a.p, b.node)) continue;
@@ -626,6 +696,7 @@ export function simulateMovement(state, ctx, events, onContact) {
       }
       // arrival at a node
       if (p.x === pr.node.x && p.y === pr.node.y) {
+        if (ordered) claims.delete(claimKey(p, pr.node));
         p.route.shift();
         if (p.movementMode !== 'air') {
           const band = surfaceBand(state.terrain, pr.node.column, pr.node.row);

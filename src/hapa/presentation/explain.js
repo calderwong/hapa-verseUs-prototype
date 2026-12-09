@@ -6,6 +6,10 @@
 const U = 1e6;
 const pts = (u) => { const v = u / U; return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''); };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+export function friendlyWait(party) {
+  return !!(party?.alive && !party.retired && party.state === 'moving' && party.destination && party.blockedBy?.reason === 'friendly_wait');
+}
+
 export const fmtMana = (m) => Object.entries(m ?? {}).filter(([, n]) => n).map(([c, n]) => `${n} ${cap(c)}`).join(' + ') || 'no Mana';
 
 const ROLE = { swordsman: 'Swordsman', pikeman: 'Pikeman', archer: 'Archer', mage: 'Mage', priest: 'Priest', center: 'center' };
@@ -52,7 +56,8 @@ export function eventLine(state, e) {
     case 'supply_loaded': return `${e.seat} loaded ${pts(e.units)} Supply from ${cardName(state, e.cardId)} into ${partyName(state, e.partyId)} (now ${pts(e.total)})`;
     case 'card_burned': return `${e.seat} burned ${cardName(state, e.cardId)} for ${fmtMana(e.mana)}`;
     case 'destination_set': return `${partyName(state, e.partyId)} → R${e.target.row}C${e.target.column} (${e.cost ? `${e.cost} Supply` : 'along its current segment'}${e.turn ? `, turns ${e.turn} first` : ''})`;
-    case 'travel_blocked': return `${partyName(state, e.partyId)} stopped: ${partyName(state, e.by)} blocks its path (destination and Supply kept)`;
+    case 'travel_blocked': if (e.reason === 'friendly_wait') return `${partyName(state, e.partyId)} · Waiting for friendly (${partyName(state, e.by)})`;
+      return `${partyName(state, e.partyId)} stopped: ${partyName(state, e.by)} blocks its path (destination and Supply kept)`;
     case 'parties_merged': return `${partyName(state, e.partyId)} merged with ${state.parties[e.retired] ? `its ${state.parties[e.retired].mount ? cap(state.parties[e.retired].mount) : 'Pawn'}` : e.retired}: ${e.members.length} members, Supply ${pts(e.supply)}`;
     case 'destination_reached': return `${partyName(state, e.partyId)} arrived`;
     case 'travel_paused': return `${partyName(state, e.partyId)} paused: ${e.reason}`;

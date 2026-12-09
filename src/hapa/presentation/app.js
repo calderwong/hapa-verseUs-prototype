@@ -12,7 +12,7 @@ import { PostFX } from '../../../vendor/lumina/src/engine/render/PostFX.js';
 import { loadCharacterKit } from '../../../vendor/lumina/src/engine/pixel/CharacterSprites.js';
 import { BoardCamera } from './camera.js';
 import { BoardView, COLOR_HEX, OWNER_HEX, S as MEMBER_S } from './board-view.js';
-import { eventLine, explainHit, memberName, partyName, fmtMana } from './explain.js';
+import { friendlyWait, eventLine, explainHit, memberName, partyName, fmtMana } from './explain.js';
 import { createSession, createFixtureSession, openTick } from '../rules/session.js';
 import { validatePlan, resolveTick, responseOptions, projectPlan } from '../rules/match.js';
 import { legalDestinations, planPartyRoute, routeOrigin, routeFromHere, routeClearance, atNode, travelTicks, knightTurnPolicy, FACES4, touchingPairs, contactTolerance, quotedDestinations, quoteRoute, destinationPolicy } from '../rules/movement.js';
@@ -77,7 +77,7 @@ const STATE_NAME = { idle: 'waiting', moving: 'moving', engaged: 'in combat', tu
 const speedText = (ctx, p) => { const sp = p?.mount ? ctx.profile.movement.speeds[p.mount] : null; if (!sp) return null; const v = sp[0] / sp[1]; return v === 0.5 ? '½' : Number.isInteger(v) ? String(v) : v.toFixed(2); };
 const FACE_ARROW = { N: '↑', E: '→', S: '↓', W: '←' };
 /** A party's travel state in words; a known obstruction says so instead of "moving" (HF3-01). */
-const stateWord = (state, p) => (p?.blockedBy && p.destination && state.parties[p.blockedBy.partyId] ? `blocked by ${state.parties[p.blockedBy.partyId].owner === p.owner ? 'your' : `${state.parties[p.blockedBy.partyId].owner}'s`} ${state.parties[p.blockedBy.partyId].mount ? cap(state.parties[p.blockedBy.partyId].mount) : 'Pawn'} R${state.parties[p.blockedBy.partyId].region.row}C${state.parties[p.blockedBy.partyId].region.column}` : STATE_NAME[p?.state] ?? p?.state);
+const stateWord = (state, p) => friendlyWait(p) ? 'Waiting for friendly' : (p?.blockedBy && p.destination && state.parties[p.blockedBy.partyId] ? `blocked by ${state.parties[p.blockedBy.partyId].owner === p.owner ? 'your' : `${state.parties[p.blockedBy.partyId].owner}'s`} ${state.parties[p.blockedBy.partyId].mount ? cap(state.parties[p.blockedBy.partyId].mount) : 'Pawn'} R${state.parties[p.blockedBy.partyId].region.row}C${state.parties[p.blockedBy.partyId].region.column}` : STATE_NAME[p?.state] ?? p?.state);
 /** Attributes that make a click-driven element a keyboard button too (Enter / Space; review UX-14). */
 const kbd = (fn, label) => ({ tabindex: '0', role: 'button', ...(label ? { 'aria-label': label } : {}), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); fn(e); } } });
 const cap = (x) => (x ? x[0].toUpperCase() + x.slice(1) : x);
@@ -2430,8 +2430,8 @@ export class VersusApp {
       const living = Object.values(p.slots).filter((id) => id && s.members[id].alive).length;
       const planned = this._plannedSupply(p);
       if (this.tool?.kind === 'supply' && p.owner === this.viewSeat) return h('button', { class: 'rrow target', onclick: () => { if (this._addCommand(this.viewSeat, { type: 'load_supply', cardId: this.tool.cardId, partyId: p.id })) this._toast(`Supply planned for ${partyName(s, p.id)}`); this.tool = null; this._renderAll(); } }, `Load into ${partyShort(s, p.id)}`);
-      return subjectRow({ kind: 'party', id: p.id }, `${p.owner === this.viewSeat ? 'Your' : `${p.owner}'s`} ${p.mount ? cap(p.mount) : 'Pawn'}${p.commander ? ' Commander' : ''} at R${p.region.row}C${p.region.column}, ${living} of 9 members, Supply ${pts(supplyOf(p))}${planned ? ` plus ${pts(planned)} planned` : ''}${p.state === 'engaged' ? ', in combat' : ''}`,
-        [h('span', { class: `dot ${p.owner.toLowerCase()}` }), h('b', {}, p.mount ? cap(p.mount) : 'Pawn'), p.commander ? ' ★' : '', h('span', { class: 'dim' }, ` R${p.region.row}C${p.region.column}`), ` ${living}/9`, h('span', { class: 'dim' }, ` S${pts(supplyOf(p))}`), planned ? h('span', { class: 'planned-supply' }, `+${pts(planned)}`) : null, p.state === 'engaged' ? h('span', { class: 'badge' }, '⚔') : null]);
+      return subjectRow({ kind: 'party', id: p.id }, `${p.owner === this.viewSeat ? 'Your' : `${p.owner}'s`} ${p.mount ? cap(p.mount) : 'Pawn'}${p.commander ? ' Commander' : ''} at R${p.region.row}C${p.region.column}, ${living} of 9 members, Supply ${pts(supplyOf(p))}${planned ? ` plus ${pts(planned)} planned` : ''}${friendlyWait(p) ? ', Waiting for friendly' : p.state === 'engaged' ? ', in combat' : ''}`,
+        [h('span', { class: `dot ${p.owner.toLowerCase()}` }), h('b', {}, p.mount ? cap(p.mount) : 'Pawn'), p.commander ? ' ★' : '', h('span', { class: 'dim' }, ` R${p.region.row}C${p.region.column}`), ` ${living}/9`, h('span', { class: 'dim' }, ` S${pts(supplyOf(p))}`), planned ? h('span', { class: 'planned-supply' }, `+${pts(planned)}`) : null, friendlyWait(p) ? h('span', { class: 'badge' }, 'Ⅱ Waiting for friendly') : p.state === 'engaged' ? h('span', { class: 'badge' }, '⚔') : null]);
     });
     const cards = (seat) => {
       const out = [];
@@ -3039,6 +3039,7 @@ export class VersusApp {
     const b = p?.blockedBy;
     if (!b || !p.destination) return null;
     const by = this.state.parties[b.partyId];
+    if (friendlyWait(p)) return { at: null, text: 'Waiting for friendly. This route will try again next Tick.' };
     const c = routeClearance(this.state, this.ctx, p, p.route);
     const who = by ? `${by.owner === p.owner ? 'Your' : `${by.owner}'s`} ${by.mount ? cap(by.mount) : 'Pawn'} at R${by.region.row}C${by.region.column}` : 'A formation';
     return { at: c.clear ? null : c.at, label: `${by ? (by.mount ? cap(by.mount) : 'Pawn') : 'Body'} R${by?.region.row ?? '?'}C${by?.region.column ?? '?'}`, text: `${who} blocks its path — destination and Supply kept. When its column is active, order a clear route (returning to the territory it left is one).`, who };
@@ -3164,7 +3165,7 @@ export class VersusApp {
       if (d) { list.push({ partyId: p.id, owner: p.owner, piece: pieceOf(p), target: d.target, band: bandAt(p, d.target), status: d.bad ? 'UNFUNDED' : d.retreat ? 'RETREAT' : 'PLANNED', bad: d.bad }); continue; }
       if (!p.destination) continue;
       const engaged = p.state === 'engaged';
-      const status = p.state === 'waiting_supply' ? 'PAUSED · SUPPLY' : engaged ? 'PAUSED · COMBAT' : (p.blockedTick ?? -9) >= s.tick - 1 ? 'BLOCKED' : 'TRAVELLING';
+      const status = friendlyWait(p) ? 'Ⅱ WAIT' : p.state === 'waiting_supply' ? 'PAUSED · SUPPLY' : engaged ? 'PAUSED · COMBAT' : (p.blockedTick ?? -9) >= s.tick - 1 ? 'BLOCKED' : 'TRAVELLING';
       list.push({ partyId: p.id, owner: p.owner, piece: pieceOf(p), target: p.destination, band: bandAt(p, p.destination), status });
     }
     const hov = this.inspect.transientSubject, pin = this.inspect.pinnedSubject;

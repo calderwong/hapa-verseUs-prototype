@@ -15,7 +15,7 @@ import { emit } from './context.js';
 import { clone } from './encoding.js';
 import { SEATS, other, livingMembers } from './state.js';
 import { activeColumnsAt, roundOf, mintAndClear, planPayment, supplyOf } from './economy.js';
-import { setDestination, simulateMovement, placeMembers, planRoute, planPartyRoute, routeOrigin, touchingPairs, contactTolerance, rearrangementError, engagementBetween, fundingError, routeFromHere, destinationHeldError, arrivalFacingError } from './movement.js';
+import { orderedTravel, setDestination, simulateMovement, placeMembers, planRoute, planPartyRoute, routeOrigin, touchingPairs, contactTolerance, rearrangementError, engagementBetween, fundingError, routeFromHere, destinationHeldError, arrivalFacingError } from './movement.js';
 import { resolveExchange, openEngagements, checkVictory, refreshEngagements, applyCardHit, killMember, applyBreaches, applyCornerHelpers, returnHelpers } from './combat.js';
 import { workError, startWork, completeWork } from './terrain.js';
 import { EMBER_OPERATION_TYPES, emberActionError, resolveEmber, emberAfterCount, emberAfterTick, emberMentorEcho } from './ember.js';
@@ -255,7 +255,7 @@ function execute(state, ctx, events, seat, cmd, opts = {}) {
       emit(state, events, 'formation_change_started', { partyId: P.id, facing: cmd.facing, completesAtEndOfTick: P.formationChange.completeTick });
       return { ok: true };
     case 'retreat':
-      state.pendingRetreats = [...(state.pendingRetreats ?? []), { seat, partyId: P.id, target: cmd.target }];
+      state.pendingRetreats = [...(state.pendingRetreats ?? []), { seat, partyId: P.id, target: cmd.target, ...(orderedTravel(ctx.profile) ? { travelOrder: state.eventSeq + 1 } : {}) }];
       emit(state, events, 'retreat_ordered', { partyId: P.id, target: cmd.target });
       return { ok: true };
     case 'begin_work':
@@ -404,6 +404,9 @@ export function* resolveTick(state, ctx, plans) {
   if (ctx.observeEvents) Object.defineProperty(events, 'observe', { value: ctx.observeEvents, enumerable: false });
   if (state.outcome) return events;
   state.phase = 'resolving';
+  for (const p of Object.values(state.parties)) {
+    if (p.blockedBy?.reason === 'friendly_wait') p.blockedBy = null;
+  }
   emit(state, events, 'plans_locked', { plans: { A: plans.A ?? [], B: plans.B ?? [] } });
   const { first, order } = orderActions(state.tick, plans);
   for (const { seat, cmd } of order) {
@@ -482,6 +485,7 @@ function applyRetreats(state, ctx, events) {
     if (P.alive && P.mount && !P.mountLost) {
       P.state = 'idle';
       setDestination(state, ctx, events, P, r.target, { seat: r.seat, command: 'retreat' });
+      if (r.travelOrder != null) P.travelOrder = r.travelOrder;
       P.state = 'moving';
     }
   }
