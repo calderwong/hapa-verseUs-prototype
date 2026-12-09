@@ -29,7 +29,8 @@ const at = (s, id) => { const p = s.state.parties[id]; return [p.region.row, p.r
 
 test('v3_04 validates; the default carries its travel rules forward', () => {
   assert.equal(DEFAULT_PROFILE_ID, 'hapa_open_10x9_v3_08');
-  const { knightTurn, absorption, rightOfWay, ...rest } = profileById(DEFAULT_PROFILE_ID).movement;
+  const { knightTurn, absorption, rightOfWay, settlement, ...rest } = profileById(DEFAULT_PROFILE_ID).movement;
+  assert.equal(settlement, 'attained_square_v1');
   assert.equal(rightOfWay, 'accepted_order_v1');
   assert.deepEqual(rest, profileById(V304).movement);
   assert.deepEqual([knightTurn, absorption], ['free_follow_v1', 'living_reserved_v1']);

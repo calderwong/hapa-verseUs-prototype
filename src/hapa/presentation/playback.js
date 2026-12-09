@@ -41,6 +41,7 @@ export function timeline(start, frames, eventCount, before = 0, end = null) {
   // final pose, even when the movement trace ended before the Tick's final rules operations
   const last = all.at(-1);
   if (all.length === 1 || last.evLen < eventCount || last.q < 1000) all.push({ q: 1000, pos: end ?? last.pos, evLen: eventCount });
+  else if (end) all[all.length - 1] = { ...last, pos: end };
   return all;
 }
 

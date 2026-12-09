@@ -15,7 +15,7 @@ import { emit } from './context.js';
 import { clone } from './encoding.js';
 import { SEATS, other, livingMembers } from './state.js';
 import { activeColumnsAt, roundOf, mintAndClear, planPayment, supplyOf } from './economy.js';
-import { orderedTravel, setDestination, simulateMovement, placeMembers, planRoute, planPartyRoute, routeOrigin, touchingPairs, contactTolerance, rearrangementError, engagementBetween, fundingError, routeFromHere, destinationHeldError, arrivalFacingError } from './movement.js';
+import { resumeSteps, settleSteps, orderedTravel, setDestination, simulateMovement, placeMembers, planRoute, planPartyRoute, routeOrigin, touchingPairs, contactTolerance, rearrangementError, engagementBetween, fundingError, routeFromHere, destinationHeldError, arrivalFacingError } from './movement.js';
 import { resolveExchange, openEngagements, checkVictory, refreshEngagements, applyCardHit, killMember, applyBreaches, applyCornerHelpers, returnHelpers } from './combat.js';
 import { workError, startWork, completeWork } from './terrain.js';
 import { EMBER_OPERATION_TYPES, emberActionError, resolveEmber, emberAfterCount, emberAfterTick, emberMentorEcho } from './ember.js';
@@ -174,6 +174,7 @@ const fmtMana = (m) => Object.entries(m).map(([c, n]) => `${n} ${c}`).join(' + '
  */
 export function validatePlan(state, ctx, seat, commands) {
   const scratch = clone(state);
+  resumeSteps(scratch, ctx);
   const sink = [];
   const accepted = [];
   const errors = [];
@@ -194,6 +195,7 @@ export function validatePlan(state, ctx, seat, commands) {
  */
 export function projectPlan(state, ctx, seat, commands) {
   const scratch = clone(state);
+  resumeSteps(scratch, ctx);
   const sink = [];
   const accepted = [];
   const errors = [];
@@ -203,6 +205,7 @@ export function projectPlan(state, ctx, seat, commands) {
     accepted.push(cmd);
     execute(scratch, ctx, sink, seat, cmd, { dryRun: true });
   });
+  settleSteps(scratch, ctx);
   return { ok: errors.length === 0, accepted, errors, state: scratch, events: sink };
 }
 
@@ -408,6 +411,7 @@ export function* resolveTick(state, ctx, plans) {
     if (p.blockedBy?.reason === 'friendly_wait') p.blockedBy = null;
   }
   emit(state, events, 'plans_locked', { plans: { A: plans.A ?? [], B: plans.B ?? [] } });
+  resumeSteps(state, ctx);
   const { first, order } = orderActions(state.tick, plans);
   for (const { seat, cmd } of order) {
     if (state.outcome) break;
@@ -417,6 +421,7 @@ export function* resolveTick(state, ctx, plans) {
   }
   if (!state.outcome) simulateTick(state, ctx, events);
   if (!state.outcome) finishTick(state, ctx, events);
+  else settleSteps(state, ctx);
   state.phase = state.outcome ? 'ended' : 'resolved';
   return events;
 }
@@ -546,6 +551,7 @@ function finishTick(state, ctx, events) {
   completeWork(state, ctx, events);
   refreshEngagements(state, ctx, events);
   emberAfterTick(state, ctx, events);
+  settleSteps(state, ctx);
   emit(state, events, 'tick_finished', { parties: Object.values(state.parties).filter((p) => p.alive && !p.retired).length, members: Object.values(state.members).filter((m) => m.alive).length });
   emberMajorAfterEvents(state, ctx, events);
 }

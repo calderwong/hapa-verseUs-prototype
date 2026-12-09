@@ -24,6 +24,11 @@ const sign = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
  */
 export const traversalPolicy = (profile) => profile.movement.traversal ?? 'body_sweep_v3';
 export const orderedTravel = (profile) => profile.movement.rightOfWay === 'accepted_order_v1';
+const holdsAttainedSquare = (profile) => profile.movement.settlement === 'attained_square_v1';
+
+// Planning exposes occupied centers. Route quotes and combat use the paid sweep
+// position, which can be partway up a ramp or at an enemy's first body contact.
+const sweepPose = (party) => party.pendingStep ? { ...party, ...party.pendingStep, pendingStep: null } : party;
 const centerToCenter = (profile) => traversalPolicy(profile) === 'center_to_center_v1';
 /** Knight L paths: `either_l_v1` lets an order choose short-axis-first; absent = long axis first only. */
 export const knightPathPolicy = (profile) => profile.movement.knightPaths ?? 'long_axis_first_v3';
@@ -73,6 +78,7 @@ const reachableRecovery = (profile) => recoveryPolicy(profile) === 'reachable_se
  * it). Null at a node, or when the anchor is not strictly between two adjacent centers.
  */
 export function currentEdge(ctx, party) {
+  party = sweepPose(party);
   if (!party.route?.length || atNode(ctx, party)) return null;
   const n = party.route[0], { geo } = ctx;
   const back = { column: n.column - sign(n.x - party.x), row: n.row - sign(n.y - party.y) };
@@ -91,6 +97,7 @@ export function currentEdge(ctx, party) {
  * direct destinations (`routeFromHere`).
  */
 export function routeOrigin(state, ctx, party) {
+  party = sweepPose(party);
   const { geo } = ctx;
   if (party.route.length && !atNode(ctx, party)) {
     const edge = reachableRecovery(ctx.profile) ? currentEdge(ctx, party) : null;
@@ -239,7 +246,8 @@ export function pricePerUnit(ctx, party) {
 export function quoteRoute(state, ctx, party, target, via = null) {
   const plan = routeFromHere(state, ctx, party, target, via);
   if (plan.error) return { error: plan.error };
-  let distance = 0, x = party.x, y = party.y;
+  let distance = 0;
+  let { x, y } = sweepPose(party);
   for (const p of plan.path) { distance += Math.max(Math.abs(p.x - x), Math.abs(p.y - y)); x = p.x; y = p.y; }
   const [num, den] = pricePerUnit(ctx, party);
   const required = Math.floor((distance * num + (party.supplyRemainder ?? 0)) / den);
@@ -319,6 +327,39 @@ export function placeMembers(state, ctx, party) {
     const off = slotOffset(m.slot, party.facing);
     m.x = party.x + off.dx * U;
     m.y = party.y + off.dy * U;
+  }
+}
+
+function moveFormationTo(state, ctx, party, pose) {
+  party.x = pose.x;
+  party.y = pose.y;
+  if (pose.band !== party.band) {
+    party.band = pose.band;
+    for (const m of livingMembers(state, party)) if (!m.helperAway) m.band = pose.band;
+  }
+  placeMembers(state, ctx, party);
+}
+
+/** Restore the measured positions for the quantum sweep, exchanges, and retreat. */
+export function resumeSteps(state, ctx) {
+  if (!holdsAttainedSquare(ctx.profile)) return;
+  for (const p of Object.values(state.parties)) {
+    if (!p.pendingStep) continue;
+    moveFormationTo(state, ctx, p, p.pendingStep);
+    delete p.pendingStep;
+  }
+}
+
+/** Publish the last acquired squares. Progress has already been paid for. */
+export function settleSteps(state, ctx) {
+  if (!holdsAttainedSquare(ctx.profile)) return;
+  for (const p of Object.values(state.parties)) {
+    const center = ctx.geo.center(p.region.column, p.region.row);
+    if (p.x === center.x && p.y === center.y) continue;
+    if (p.alive && !p.retired && (inEngagement(state, p.id) || (p.route.length && p.mount && !p.mountLost))) {
+      p.pendingStep = { x: p.x, y: p.y, band: p.band };
+    }
+    moveFormationTo(state, ctx, p, { ...center, band: p.heldBand ?? p.band });
   }
 }
 
@@ -473,6 +514,11 @@ function bodiesAt(state, ctx, party, ax, ay, living = livingMembers(state, party
   });
 }
 
+// At a settled boundary, contact previews use the same bodies as the next exchange.
+function sweepBodies(state, ctx, p) {
+  return p.pendingStep ? bodiesAt(state, ctx, p, p.pendingStep.x, p.pendingStep.y) : livingMembers(state, p);
+}
+
 const interiorOverlap = (a, b, U) => Math.abs(a.x - b.x) < U && Math.abs(a.y - b.y) < U;
 
 function faceKnightLeg(state, ctx, events, p, node, q) {
@@ -535,6 +581,7 @@ export function simulateMovement(state, ctx, events, onContact) {
   const parties = () => Object.values(state.parties).filter((p) => p.alive && !p.retired);
   const spentThisTick = {};
   const ordered = orderedTravel(profile);
+  const attained = holdsAttainedSquare(profile);
   const claims = new Map();
   const waiting = new Set();
   // A slow leg or an enemy encounter may already occupy an edge when this Tick opens.
@@ -579,7 +626,7 @@ export function simulateMovement(state, ctx, events, onContact) {
       if (priced) { const [pn, pd] = pricePerUnit(ctx, p); affordable = Math.floor(((avail + 1) * pd - 1 - (p.supplyRemainder ?? 0)) / pn); }
       else affordable = Math.floor((avail * pitch) / costPerPitch);
       step = Math.min(step, affordable);
-      if (step <= 0 || (ordered && affordable < along)) {
+      if ((step <= 0 && !(attained && along === 0)) || (ordered && affordable < along)) {
         p.state = 'waiting_supply';
         emit(state, events, 'travel_paused', { partyId: p.id, reason: 'no Supply', quantum: q, destination: p.destination });
         continue;
@@ -688,7 +735,7 @@ export function simulateMovement(state, ctx, events, onContact) {
         acc.units += cost;
         for (const s of spent) acc.portions[s.cardId] = (acc.portions[s.cardId] ?? 0) + s.units;
         const prevRegion = p.region;
-        p.region = ctx.geo.region(p.x, p.y, p.region);
+        if (!attained) p.region = ctx.geo.region(p.x, p.y, p.region);
         placeMembers(state, ctx, p);
         if (prevRegion.column !== p.region.column || prevRegion.row !== p.region.row) {
           emit(state, events, 'region_entered', { partyId: p.id, from: prevRegion, to: p.region, quantum: q });
@@ -696,6 +743,26 @@ export function simulateMovement(state, ctx, events, onContact) {
       }
       // arrival at a node
       if (p.x === pr.node.x && p.y === pr.node.y) {
+        if (attained) {
+          // Keep the departure territory occupied until a legal center is attained,
+          // even when a Knight crosses a friendly formation or combat interrupts it.
+          const holder = others.find((o) => o !== p && o !== pr.mergeTarget && o.alive && !o.retired
+            && o.region.column === pr.node.column && o.region.row === pr.node.row);
+          if (holder) {
+            if (holder.owner !== p.owner || profile.movement.patterns[p.mount] !== 'knight_l' || p.route.length === 1) {
+              waiting.add(p.id);
+              continue;
+            }
+            p.heldBand ??= p.band;
+          } else {
+            const from = p.region;
+            p.region = { column: pr.node.column, row: pr.node.row };
+            delete p.heldBand;
+            if (from.column !== p.region.column || from.row !== p.region.row) {
+              emit(state, events, 'region_entered', { partyId: p.id, from, to: p.region, quantum: q });
+            }
+          }
+        }
         if (ordered) claims.delete(claimKey(p, pr.node));
         p.route.shift();
         if (p.movementMode !== 'air') {
@@ -755,6 +822,7 @@ export function simulateMovement(state, ctx, events, onContact) {
  * @returns {{ clear: true } | { clear: false, friendly: boolean, partyId: string, memberId: string, moverId: string, region: {column:number,row:number}, at: {x:number,y:number}, along: number, segment: number }}
  */
 export function routeClearance(state, ctx, party, path) {
+  party = sweepPose(party);
   const U = ctx.U;
   const mine = livingMembers(state, party).filter((m) => !m.helperAway).map((m) => ({ id: m.id, off: slotOffset(m.slot, party.facing) }));
   const others = Object.values(state.parties).filter((o) => o.id !== party.id && o.alive && !o.retired);
@@ -771,8 +839,9 @@ export function routeClearance(state, ctx, party, path) {
     for (const o of others) {
       if (gone.has(o.id) || o === join) continue;
       if (!friendlyObstacle(ctx, party, o, n, final)) continue;
-      if (Math.min(Math.abs(o.x - x), Math.abs(o.x - n.x)) > 3 * U + Math.abs(dx) || Math.min(Math.abs(o.y - y), Math.abs(o.y - n.y)) > 3 * U + Math.abs(dy)) continue;
-      for (const b of livingMembers(state, o)) for (const a of mine) {
+      const anchor = o.pendingStep ?? o;
+      if (Math.min(Math.abs(anchor.x - x), Math.abs(anchor.x - n.x)) > 3 * U + Math.abs(dx) || Math.min(Math.abs(anchor.y - y), Math.abs(anchor.y - n.y)) > 3 * U + Math.abs(dy)) continue;
+      for (const b of sweepBodies(state, ctx, o)) for (const a of mine) {
         const t = sweepEntry(x + a.off.dx * U, y + a.off.dy * U, dx, dy, b.x, b.y, U);
         if (t !== null && (!best || t < best.t)) best = { t, o, b, a };
       }
@@ -808,7 +877,8 @@ export const contactTolerance = (ctx) => 4 * (ctx.geo.pitch / ctx.profile.geomet
 export function touchingPairs(state, ctx, p, o, tol) {
   const U = ctx.U;
   const pairs = [];
-  for (const a of livingMembers(state, p)) for (const b of livingMembers(state, o)) {
+  const mine = sweepBodies(state, ctx, p), theirs = sweepBodies(state, ctx, o);
+  for (const a of mine) for (const b of theirs) {
     const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
     if (dx <= U + tol && dy <= U + tol && !(dx > U && dy > U)) {
       // face contact when the bodies overlap on the other axis; otherwise a corner

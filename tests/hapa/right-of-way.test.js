@@ -6,7 +6,9 @@ import { createFixtureSession, openTick, closeTick, verifyReplay } from '../../s
 import { validatePlan } from '../../src/hapa/rules/match.js';
 import { supplyOf } from '../../src/hapa/rules/economy.js';
 import { friendlyWait } from '../../src/hapa/presentation/explain.js';
-import { snapshot } from '../../src/hapa/presentation/playback.js';
+import { raiseTerritory } from '../../src/hapa/rules/terrain.js';
+import { quoteRoute, touchingPairs } from '../../src/hapa/rules/movement.js';
+import { poseAt, timeline, snapshot } from '../../src/hapa/presentation/playback.js';
 
 const pass = () => ({ pass: true });
 const command = (id, column) => ({ type: 'set_destination', partyId: id, target: { column, row: 5 } });
@@ -78,5 +80,58 @@ test('a Knight waits at the last attained center, then crosses its friendly inte
   assert.deepEqual(xy(p), tile(s, 2, 5));
   assert.equal(supplyOf(p), 0);
   assert.equal(friendlyWait(p), false);
+  assert.equal(verifyReplay(s.replay).ok, true);
+});
+
+function ramp(withEnemy) {
+  const slot = { 2: 'swordsman', 5: 'center' };
+  const fixture = scenario({ profileId: DEFAULT_PROFILE_ID, parties: [
+    { id: 'climber', owner: 'A', mount: 'castle', column: 1, row: 4, slots: slot, supply: 1 },
+    ...(withEnemy ? [{ id: 'guard', owner: 'B', mount: 'castle', column: 1, row: 5, slots: slot }] : []),
+  ] });
+  raiseTerritory(fixture.state, fixture.ctx, 1, 5, 1, [{ column: 1, row: 4 }]);
+  for (const m of Object.values(fixture.state.members)) m.hp = m.maxHp = 30 * fixture.ctx.U;
+  const s = createFixtureSession(fixture, { id: 'ramp', title: 'Half-speed ascent' });
+  openTick(s);
+  const frames = [], start = snapshot(s.state);
+  s.ctx.trace = (st, q, events) => {
+    if (q % 100 === 0) frames.push({ q, pos: snapshot(st), evLen: events.length });
+  };
+  const target = { column: 1, row: 5 };
+  const result = closeTick(s, { A: [{ type: 'set_destination', partyId: 'climber', target }], B: [] }, pass);
+  assert.deepEqual(result.rejected.A, []);
+  const end = poseAt(timeline(start, frames, result.events.length, 0, snapshot(s.state)), 1000, (b) => b);
+  return { s, p: s.state.parties.climber, target, end, events: result.events };
+}
+
+test('a half-speed ramp keeps the last square at the boundary and completes on the second Tick for one Supply', () => {
+  const { s, p, target, end } = ramp(false);
+  assert.equal(supplyOf(p), s.ctx.U / 2);
+  assert.deepEqual(xy(p), tile(s, 1, 4));
+  assert.deepEqual(end.pos['party:climber'].slice(0, 2), xy(p));
+  assert.deepEqual(end.pos[p.slots[5]].slice(0, 2), xy(p));
+  assert.equal(quoteRoute(s.state, s.ctx, p, target).required, s.ctx.U / 2);
+  advance(s);
+  assert.deepEqual(xy(p), tile(s, 1, 5));
+  assert.deepEqual([p.region, p.band, supplyOf(p), p.destination], [target, 2, 0, null]);
+  assert.equal(verifyReplay(s.replay).ok, true);
+});
+
+test('contact on a ramp retains its charge and subsequent melee while both boundary formations stand on their own squares', () => {
+  const { s, p, end, events } = ramp(true);
+  const contact = events.find((e) => e.type === 'contact');
+  assert.equal(contact.quantum, 500);
+  assert.equal(touchingPairs(s.state, s.ctx, p, s.state.parties.guard, 0).length, contact.pairs);
+  assert.deepEqual(contact.approach.climber, [1, 2]);
+  assert.ok(events.find((e) => e.type === 'exchange').hits.some((h) => h.source === p.slots[2] && h.damage > 0));
+  assert.equal(supplyOf(p), 3 * s.ctx.U / 4);
+  assert.deepEqual(xy(p), tile(s, 1, 4));
+  assert.deepEqual(xy(s.state.parties.guard), tile(s, 1, 5));
+  assert.deepEqual(end.pos[p.slots[5]].slice(0, 2), xy(p));
+  assert.equal(friendlyWait(p), false);
+  const { events: next } = advance(s);
+  assert.ok(next.some((e) => e.type === 'exchange' && e.hits.some((h) => h.source === p.slots[2] && h.damage > 0)));
+  assert.deepEqual(xy(p), tile(s, 1, 4));
+  assert.equal(supplyOf(p), 3 * s.ctx.U / 4);
   assert.equal(verifyReplay(s.replay).ok, true);
 });

@@ -226,7 +226,7 @@ export const PROFILE_VARIANTS = Object.freeze({
     revision: 1,
     rulesVersion: 'hapa-versus-rules/0.8.0',
     board: { columnMap: COLUMN_MAP.map((c) => (c.column === 4 ? { ...c, mount: 'queen' } : { ...c })) },
-    movement: { destinationFunding: 'full_route_funded_v1', debit: 'route_price_v1', recovery: 'reachable_segment_v1', traversal: 'center_to_center_v1', knightPaths: 'either_l_v1', knightTurn: 'free_follow_v1', absorption: 'living_reserved_v1', rightOfWay: 'accepted_order_v1' },
+    movement: { destinationFunding: 'full_route_funded_v1', debit: 'route_price_v1', recovery: 'reachable_segment_v1', traversal: 'center_to_center_v1', knightPaths: 'either_l_v1', knightTurn: 'free_follow_v1', absorption: 'living_reserved_v1', rightOfWay: 'accepted_order_v1', settlement: 'attained_square_v1' },
     planning: { agreement: 'own_plan_ready_v1' },
   },
   hapa_open_9x9_v3_01: {
