@@ -95,7 +95,7 @@ function spriteSpec(role, mount, owner) {
 // Stack the label over the count so nine adjacent opening parties fit at Home zoom.
 function supplyToken(have, plan) {
   const count = `${have}${have > 0 && have < 1 ? ' !' : ''}`;
-  const header = plan ? `SUPPLY · +${plan} PLANNED` : 'SUPPLY';
+  const header = plan ? `+${plan} PLAN` : 'SUPPLY';
   const cv = document.createElement('canvas');
   const g = cv.getContext('2d');
   g.font = 'bold 21px system-ui, sans-serif';
@@ -123,10 +123,10 @@ function supplyToken(have, plan) {
   texture.colorSpace = THREE.SRGBColorSpace;
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, depthWrite: false, sizeAttenuation: false, transparent: true, toneMapped: false }));
   spr.userData.aspect = cv.width / cv.height;
-  spr.center.set(0.5, 1);
+  spr.center.set(0, 0.4); // to the right of the crest, within the same rank
   spr.userData.label = `Supply ${have}${plan ? ` +${plan} planned` : ''}`;
   spr.scale.setScalar(0.001);
-  spr.renderOrder = 9;
+  spr.renderOrder = 10;
   return spr;
 }
 
@@ -553,8 +553,9 @@ export class BoardView {
       const k = still ? 1 : 1 + Math.sin(this.dropRing.userData.t * 7) * 0.05; // a steady frame under reduced motion
       this.dropRing.scale.set(k, 1, k);
     }
-    // Supply values keep a readable screen size beside the party standards.
-    const badgeHeight = 2 * 26 / (camera.projectionMatrix.elements[5] * (this.viewportH || 720));
+    // The Home camera fits both ranks. Labels share a row with their crest.
+    const heightPx = this.zoom === 'overview' ? 22 : 26;
+    const badgeHeight = 2 * heightPx / (camera.projectionMatrix.elements[5] * (this.viewportH || 720));
     for (const tok of this.supplyTokens?.values() ?? []) {
       tok.userData.pop = still ? 1 : Math.min(1, tok.userData.pop + dt * 2.2);
       const k = 1 + Math.sin(tok.userData.pop * Math.PI) * 0.15;
@@ -810,7 +811,10 @@ export class BoardView {
       const sp = mk.userData.standard;
       if (!sp) continue;
       const k = this.emphasis === mk.userData.partyId ? 1.15 : 1;
-      const h = size(STANDARD_PX[this.zoom] * (sp.userData.tall ? 1.17 : 1) * k);
+      const besideSupply = this.supplyTokens?.get(mk.userData.partyId)?.visible;
+      sp.center.set(besideSupply ? 1 : 0.5, besideSupply ? 0.3 : 0);
+      const px = besideSupply && this.zoom === 'overview' ? Math.min(STANDARD_PX.overview, Math.max(23, territoryPx * 0.48)) : STANDARD_PX[this.zoom];
+      const h = size(px * (sp.userData.tall ? 1.17 : 1) * k);
       sp.scale.set(h * sp.userData.aspect, h, 1);
       sp.material.opacity = this.emphasis === mk.userData.partyId ? 1 : STANDARD_OPACITY[this.zoom];
     }
