@@ -221,6 +221,14 @@ export const PROFILE_VARIANTS = Object.freeze({
     movement: { destinationFunding: 'full_route_funded_v1', debit: 'route_price_v1', recovery: 'reachable_segment_v1', traversal: 'center_to_center_v1', knightPaths: 'either_l_v1', knightTurn: 'free_follow_v1', absorption: 'living_reserved_v1' },
     planning: { agreement: 'own_plan_ready_v1' },
   },
+  hapa_open_10x9_v3_08: {
+    title: 'Open 10×9, v3 fixture 08 — friendly right of way',
+    revision: 1,
+    rulesVersion: 'hapa-versus-rules/0.8.0',
+    board: { columnMap: COLUMN_MAP.map((c) => (c.column === 4 ? { ...c, mount: 'queen' } : { ...c })) },
+    movement: { destinationFunding: 'full_route_funded_v1', debit: 'route_price_v1', recovery: 'reachable_segment_v1', traversal: 'center_to_center_v1', knightPaths: 'either_l_v1', knightTurn: 'free_follow_v1', absorption: 'living_reserved_v1', rightOfWay: 'accepted_order_v1', settlement: 'attained_square_v1' },
+    planning: { agreement: 'own_plan_ready_v1' },
+  },
   hapa_open_9x9_v3_01: {
     title: 'Open 9×9 comparison',
     board: { rows: 9, manaRows: [3, 4, 5, 6, 7], dualRows: [5], geographyBoundary: 4, rankCap: 10 },
@@ -269,4 +277,4 @@ export function profileById(id) {
 export const PROFILE_IDS = [BASE_PROFILE.id, ...Object.keys(PROFILE_VARIANTS)];
 
 /** The profile new local matches, bots and peer tools start with. */
-export const DEFAULT_PROFILE_ID = 'hapa_open_10x9_v3_07';
+export const DEFAULT_PROFILE_ID = 'hapa_open_10x9_v3_08';

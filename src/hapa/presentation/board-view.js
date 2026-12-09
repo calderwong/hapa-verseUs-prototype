@@ -11,13 +11,14 @@ import * as THREE from 'three';
 import { shared, collectOwned, release } from './resources.js';
 import { Sprite3D } from '../../../vendor/lumina/src/engine/sprite/Sprite3D.js';
 import { createCharacterSheet } from '../../../vendor/lumina/src/engine/pixel/CharacterSprites.js';
-import { territoryColors } from '../rules/economy.js';
+import { supplyOf, territoryColors } from '../rules/economy.js';
 import { surfaceBand } from '../rules/terrain.js';
 import { TerrainView, bandY, textLabel, standingOf } from './terrain-view.js';
 import { paintGround, PX } from './ground-painter.js';
 import { HitFX } from './fx.js';
 import { attachGear, placeGear } from './gear.js';
 import { FACINGS } from '../rules/geometry.js';
+import { friendlyWait } from './explain.js';
 import { bodyVisible } from './playback.js';
 import { ResourceSites } from './firepit.js';
 import { buildBoardFrame } from './boardframe.js';
@@ -91,30 +92,41 @@ function spriteSpec(role, mount, owner) {
   }
 }
 
-/** A Supply token sprite: a brass ration-crate icon with the loaded count, plus "+n" when planned. */
+// Stack the label over the count so nine adjacent opening parties fit at Home zoom.
 function supplyToken(have, plan) {
-  const txt = `${+have.toFixed(2)}`;
-  const extra = plan ? ` +${+plan.toFixed(2)}` : '';
-  const probe = document.createElement('canvas').getContext('2d');
-  probe.font = '800 34px system-ui, sans-serif';
-  const w = 62 + Math.ceil(probe.measureText(txt).width) + (extra ? Math.ceil(probe.measureText(extra).width) + 6 : 0) + 14;
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = 56;
+  const count = `${have}${have > 0 && have < 1 ? ' !' : ''}`;
+  const header = plan ? `+${plan} PLAN` : 'SUPPLY';
+  const cv = document.createElement('canvas');
   const g = cv.getContext('2d');
-  g.fillStyle = 'rgba(23,33,45,0.92)'; g.beginPath(); g.roundRect(2, 2, w - 4, 52, 14); g.fill();
-  g.lineWidth = 3; g.strokeStyle = plan ? '#8FD3A0' : '#C9A65E';
+  g.font = 'bold 21px system-ui, sans-serif';
+  const headerWidth = g.measureText(header).width;
+  g.font = 'bold 36px system-ui, sans-serif';
+  cv.width = Math.ceil(Math.max(headerWidth, g.measureText(count).width)) + 20;
+  cv.height = 68;
+  g.fillStyle = 'rgba(23,33,45,0.96)';
+  g.beginPath();
+  g.roundRect(2, 2, cv.width - 4, cv.height - 4, 10);
+  g.fill();
+  g.lineWidth = 3;
+  g.strokeStyle = plan ? '#8FD3A0' : have ? '#C9A65E' : '#84909B';
   if (plan) g.setLineDash([7, 5]);
-  g.stroke(); g.setLineDash([]);
-  // the icon: a small strapped crate
-  g.fillStyle = '#C9A65E'; g.fillRect(14, 14, 32, 28); g.strokeStyle = '#0D131B'; g.lineWidth = 3; g.strokeRect(14, 14, 32, 28);
-  g.beginPath(); g.moveTo(14, 28); g.lineTo(46, 28); g.moveTo(30, 14); g.lineTo(30, 42); g.stroke();
-  g.font = '800 34px system-ui, sans-serif'; g.textBaseline = 'middle';
-  g.fillStyle = '#F5F0E3'; g.fillText(txt, 56, 30);
-  if (extra) { g.fillStyle = '#8FD3A0'; g.fillText(extra, 56 + probe.measureText(txt).width + 4, 30); }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, toneMapped: false }));
-  spr.userData.w = 0.55 * (w / 56); spr.userData.h = 0.55;
-  spr.scale.set(spr.userData.w, spr.userData.h, 1);
-  spr.renderOrder = 9;
+  g.stroke();
+  g.textAlign = 'center';
+  g.font = 'bold 21px system-ui, sans-serif';
+  g.fillStyle = plan ? '#A8E8B8' : '#E1D6BF';
+  g.fillText(header, cv.width / 2, 24);
+  g.font = 'bold 36px system-ui, sans-serif';
+  g.fillStyle = '#FFF9EC';
+  g.fillText(count, cv.width / 2, 59);
+
+  const texture = new THREE.CanvasTexture(cv);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, depthWrite: false, sizeAttenuation: false, transparent: true, toneMapped: false }));
+  spr.userData.aspect = cv.width / cv.height;
+  spr.center.set(0, 0.4); // to the right of the crest, within the same rank
+  spr.userData.label = `Supply ${have}${plan ? ` +${plan} planned` : ''}`;
+  spr.scale.setScalar(0.001);
+  spr.renderOrder = 10;
   return spr;
 }
 
@@ -438,10 +450,13 @@ export class BoardView {
       // the chess standard replaces the small plaque (addendum 01 §5): one per party, at its
       // logical center, owner by value/shape; a lost Mount says so instead of implying travel
       if (mk.userData.crest) mk.userData.crest.visible = false;
-      const key = `${p.owner}:${pieceOf(p)}:${p.mountLost ? 'lost' : ''}`;
+      const standing = standingOf(state, this.ctx, p);
+      const covered = layer === null && standing.kind === 'tunnel';
+      const status = p.mountLost ? 'MOUNT LOST' : !covered && friendlyWait(p) ? 'Ⅱ WAIT' : null;
+      const key = `${p.owner}:${pieceOf(p)}:${status ?? ''}`;
       if (mk.userData.standardKey !== key) {
         if (mk.userData.standard) { mk.remove(mk.userData.standard); mk.userData.standard.material.dispose(); }
-        const sp = standardSprite(p.owner, pieceOf(p), { status: p.mountLost ? 'MOUNT LOST' : null });
+        const sp = standardSprite(p.owner, pieceOf(p), { status });
         sp.position.set(0, 2.1 * S, 0);
         sp.scale.set(0.001, 0.001, 1);
         mk.add(sp);
@@ -449,7 +464,7 @@ export class BoardView {
       }
       mk.userData.standard.visible = mk.visible && (layer === null || (p.band ?? 1) === layer || p.movementMode === 'air');
       // decisive terrain facts in words: hilltop, open pit, roofed tunnel or flying
-      const st0 = standingOf(state, this.ctx, p);
+      const st0 = standing;
       // a hilltop party needs no second sign: the hill's own label carries the height (R6-06)
       const st = st0.kind === 'hilltop' ? { ...st0, label: null } : st0;
       if (mk.userData.standing !== st.label) {
@@ -538,12 +553,13 @@ export class BoardView {
       const k = still ? 1 : 1 + Math.sin(this.dropRing.userData.t * 7) * 0.05; // a steady frame under reduced motion
       this.dropRing.scale.set(k, 1, k);
     }
+    // The Home camera fits both ranks. Labels share a row with their crest.
+    const heightPx = this.zoom === 'overview' ? 22 : 26;
+    const badgeHeight = 2 * heightPx / (camera.projectionMatrix.elements[5] * (this.viewportH || 720));
     for (const tok of this.supplyTokens?.values() ?? []) {
-      if (still) tok.userData.pop = 1; // the new value shows at once, without the pop
-      if (tok.userData.pop === undefined || tok.userData.pop >= 1) { tok.scale.set(tok.userData.w, tok.userData.h, 1); continue; }
-      tok.userData.pop = Math.min(1, tok.userData.pop + dt * 2.2);
-      const t = tok.userData.pop, k = 1 + Math.sin(t * Math.PI) * 0.6 * (1 - t);
-      tok.scale.set(tok.userData.w * k, tok.userData.h * k, 1);
+      tok.userData.pop = still ? 1 : Math.min(1, tok.userData.pop + dt * 2.2);
+      const k = 1 + Math.sin(tok.userData.pop * Math.PI) * 0.15;
+      tok.scale.set(badgeHeight * tok.userData.aspect * k, badgeHeight * k, 1);
     }
     for (const spr of this.sprites.values()) {
       if (!spr.visible) continue;
@@ -795,7 +811,10 @@ export class BoardView {
       const sp = mk.userData.standard;
       if (!sp) continue;
       const k = this.emphasis === mk.userData.partyId ? 1.15 : 1;
-      const h = size(STANDARD_PX[this.zoom] * (sp.userData.tall ? 1.17 : 1) * k);
+      const besideSupply = this.supplyTokens?.get(mk.userData.partyId)?.visible;
+      sp.center.set(besideSupply ? 1 : 0.5, besideSupply ? 0.3 : 0);
+      const px = besideSupply && this.zoom === 'overview' ? Math.min(STANDARD_PX.overview, Math.max(23, territoryPx * 0.48)) : STANDARD_PX[this.zoom];
+      const h = size(px * (sp.userData.tall ? 1.17 : 1) * k);
       sp.scale.set(h * sp.userData.aspect, h, 1);
       sp.material.opacity = this.emphasis === mk.userData.partyId ? 1 : STANDARD_OPACITY[this.zoom];
     }
@@ -897,11 +916,12 @@ export class BoardView {
     this.supplyTokens ??= new Map();
     const U = this.ctx.U;
     for (const p of Object.values(state.parties)) {
-      const have = p.supply.reduce((n, x) => n + x.units, 0) / U;
+      const have = supplyOf(p) / U;
       const plan = (planned[p.id] ?? 0) / U;
       const key = `${have}|${plan}`;
       let tok = this.supplyTokens.get(p.id);
-      const show = p.alive && !p.retired && (have > 0 || plan > 0);
+      const mk = this.markers.get(p.id);
+      const show = mk?.userData.standard?.visible && !(this.terrain.cutaway === null && p.band < 0 && standingOf(state, this.ctx, p).kind === 'tunnel');
       if (!show) { if (tok) tok.visible = false; continue; }
       if (!tok || tok.userData.key !== key) {
         if (tok) { this.root.remove(tok); tok.material.map.dispose(); tok.material.dispose(); }
@@ -911,11 +931,8 @@ export class BoardView {
         this.supplyTokens.set(p.id, tok);
         this.root.add(tok);
       }
-      const mk = this.markers.get(p.id);
-      const base = mk ? mk.position : this.toWorld(p.x, p.y);
-      // to the formation's right in world terms of its facing
-      const F = FACINGS[p.facing] ?? FACINGS.N;
-      tok.position.set(base.x + F.rx * 2.0 * S, base.y + 0.95, base.z - F.ry * 2.0 * S);
+      tok.position.copy(mk.position);
+      tok.position.y += mk.userData.standard.position.y;
       tok.visible = true;
     }
   }

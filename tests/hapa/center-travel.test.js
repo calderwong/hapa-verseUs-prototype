@@ -27,9 +27,11 @@ function play(profileId, upTo, plansAt) {
 }
 const at = (s, id) => { const p = s.state.parties[id]; return [p.region.row, p.region.column, p.x === s.ctx.geo.center(p.region.column, p.region.row).x && p.y === s.ctx.geo.center(p.region.column, p.region.row).y]; };
 
-test('v3_04 validates; the default v3_07 keeps its travel rules', () => {
-  assert.equal(DEFAULT_PROFILE_ID, 'hapa_open_10x9_v3_07');
-  const { knightTurn, absorption, ...rest } = profileById(DEFAULT_PROFILE_ID).movement;
+test('v3_04 validates; the default carries its travel rules forward', () => {
+  assert.equal(DEFAULT_PROFILE_ID, 'hapa_open_10x9_v3_08');
+  const { knightTurn, absorption, rightOfWay, settlement, ...rest } = profileById(DEFAULT_PROFILE_ID).movement;
+  assert.equal(settlement, 'attained_square_v1');
+  assert.equal(rightOfWay, 'accepted_order_v1');
   assert.deepEqual(rest, profileById(V304).movement);
   assert.deepEqual([knightTurn, absorption], ['free_follow_v1', 'living_reserved_v1']);
   const p = profileById(V304);
@@ -124,6 +126,7 @@ test('enemies still meet on body contact under center-to-center travel (same out
   const now = run(V304);
   assert.ok(now.some((x) => x.includes(':contact:')), 'an enemy in the neighbouring territory is met by body contact');
   assert.deepEqual(now, run('hapa_open_10x9_v3_03'));
+  assert.deepEqual(run(DEFAULT_PROFILE_ID), now);
 });
 
 test('v3_06 Knights turn for free: no Tick, no Supply; they face each leg and the chosen arrival facing', () => {

@@ -22,6 +22,8 @@ const ENUMS = {
 const OPTIONAL_ENUMS = {
   'movement.destinationFunding': ['partial_supply_v3', 'full_route_funded_v1'],
   'movement.debit': ['step_cost_per_pitch_v3', 'route_price_v1'],
+  'movement.settlement': ['attained_square_v1'],
+  'movement.rightOfWay': ['accepted_order_v1'],
   'movement.recovery': ['nearest_node_v3', 'reachable_segment_v1'],
   'movement.traversal': ['body_sweep_v3', 'center_to_center_v1'],
   'movement.knightPaths': ['long_axis_first_v3', 'either_l_v1'],
