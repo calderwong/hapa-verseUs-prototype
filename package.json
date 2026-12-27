@@ -1,6 +1,7 @@
 {
   "name": "hapa-versus",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "description": "Hapa Versus: a two-player tactical Card battlefield on a 2.5D Luminati diorama. Territory mints public Minor Arcana that become Supply, Mana or Card abilities; formations meet member by member.",
   "type": "module",

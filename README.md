@@ -215,3 +215,7 @@ The [versioned EMBER V2 tuning](docs/cards/ember-v2-playable-update.md) adds sel
 The [policy-only League 03](docs/reviews/2026-11-30-ember-league-03-v21.md) compared **identical V2 Cards and Major setups** with the original V2 vs experimental V2.1 deterministic AI controller on new seeds 13,17. All 32 replay fingerprints verified. V2.1 restored **Blue** (58 casts, 10 correct hypotheses) and **Orange** (4 casts, 3 Heat releases) but displaced **192 movement/Supply orders vs V2's 118**, **failing the frozen 1.5× opportunity-cost guardrail**. Yellow had no matured training under either policy on those seeds.
 
 **Do not make V2.1 the default.** The game and playable V2 Cards are unchanged; V2.1 exists only as opt-in research tooling. Reproduce with `npm run league:ember:v21 -- --seeds 13,17 --ticks 72`. The [full Actions artifact](https://github.com/calderwong/hapa-verseUs-prototype/actions/runs/46524573226) preserves the 32 replays and decision records. A [V2.2 calibration task](https://github.com/calderwong/hapa-verseUs-prototype/issues/19) tracks more judicious Blue/Orange selection.
+
+## License
+
+[MIT](LICENSE): free to use, change and sell. The notice stays with it. Who made it, what is in it from others and what is not given: [NOTICE.md](NOTICE.md). Why this license: [Licenses and credit](https://github.com/calderwong/hapa/blob/main/docs/LICENSING.md).
